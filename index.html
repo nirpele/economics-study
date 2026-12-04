@@ -245,6 +245,71 @@ svg text{unicode-bidi:plaintext;paint-order:stroke;stroke:var(--panel);stroke-wi
 .studio.dragging,.studio.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 .studio.dragging .st-h .hr{r:13}
 .st-draghint{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent);border-radius:999px;padding:3px 10px;margin-top:4px}
+
+/* ===== readability & bidi pass ===== */
+.ltr{direction:ltr;unicode-bidi:isolate}
+.m{display:inline;white-space:normal}
+.m .fr{white-space:nowrap}
+.eq{overflow-x:visible;padding:14px 16px;margin:14px 0;line-height:2}
+.eq .m{white-space:normal}
+body{line-height:1.8}
+p{margin:10px 0}
+.q{padding:20px 22px;margin:22px 0}
+.q .qt{font-size:17.5px;line-height:1.9;margin:4px 0 6px}
+.opts{gap:10px;margin-top:14px}
+.opt{padding:12px 14px;line-height:1.7;align-items:center}
+.qtools{margin-top:14px;gap:10px}
+.sol{margin-top:18px;padding-top:14px;line-height:1.9}
+.verdict{margin-bottom:10px;font-size:17px}
+.hint{padding:12px 16px;margin-top:12px;font-size:16px;line-height:1.85}
+.box{padding:16px 18px;margin:18px 0;line-height:1.85}
+.box b.t{margin-bottom:8px}
+.card{padding:20px 22px;margin:18px 0}
+.toolgrid{grid-template-columns:1fr!important;gap:12px}
+.tq{padding:14px 16px;margin:10px 0;line-height:1.85}
+.steps li{margin:12px 0}
+table.t th,table.t td{padding:9px 12px;line-height:1.6}
+/* solutions laid out one step per line */
+.stps-col{display:flex;flex-direction:column;gap:0;margin:6px 0}
+.stp{padding:9px 0;border-bottom:1px dashed var(--line)}
+.stp:last-child{border-bottom:none}
+.stp-head{margin:6px 0 4px;font-weight:600}
+ol.stps{list-style:none;counter-reset:st;padding:0;margin:8px 0}
+ol.stps>li{counter-increment:st;position:relative;padding:8px 40px 8px 0;margin:0;border-bottom:1px dashed var(--line)}
+ol.stps>li:last-child{border-bottom:none}
+ol.stps>li::before{content:counter(st);position:absolute;right:0;top:9px;width:26px;height:26px;border-radius:50%;background:var(--idea);color:var(--brand);border:1.5px solid var(--idealine);font-size:13px;font-weight:700;display:grid;place-items:center}
+@media (max-width:700px){
+  body{font-size:16.5px}
+  .q{padding:16px 14px}
+  .card{padding:16px}
+  .box{padding:14px}
+  main{padding:16px 14px 70px}
+}
+
+.pp{margin:10px 0}
+
+.eq{overflow-x:auto}
+.eq .m{white-space:nowrap;display:inline-block;margin:2px 0}
+.eqgap{display:inline-block;width:2.2em}
+@media (max-width:900px){
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:8px 2px;margin-inline:-14px;padding-inline:14px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;white-space:nowrap;padding:7px 14px}
+}
+
+/* ===== glossary terms ===== */
+.term{border-bottom:1.5px dotted var(--brand2);cursor:help;text-decoration:none}
+.term:hover,.term:focus{background:var(--idea);outline:none;border-radius:3px}
+.gloss-pop{position:absolute;z-index:60;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px 10px;font-size:15.5px;line-height:1.75;direction:rtl;text-align:right}
+.gloss-pop .gp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.gloss-pop .gp-h b{color:var(--brand);font-size:16.5px}
+.gloss-pop .gp-x{border:none;background:var(--code);color:var(--muted);border-radius:8px;width:28px;height:28px;flex:0 0 28px;font-size:13px}
+.gloss-pop .gp-a{display:inline-block;margin-top:8px;font-size:13.5px;text-decoration:none}
+.gl-search{width:100%;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;margin:6px 0 16px}
+.gl-search:focus{outline:none;border-color:var(--brand2)}
+.gl-list{display:grid;grid-template-columns:1fr;gap:12px}
+.gl-item{background:var(--panel);border:1px solid var(--line);border-inline-start:5px solid var(--brand);border-radius:12px;padding:14px 18px;line-height:1.85}
+.gl-item h3{margin:0 0 6px;font-size:18px;color:var(--brand)}
 </style></head><body>
 <div class="topbar"><button id="menuBtn">☰ תפריט</button><b>תורת המחירים א'</b></div>
 <div class="layout"><nav class="side"></nav><main></main></div>
@@ -262,7 +327,7 @@ const fmt = (x, d = 2) => { if (!isFinite(x)) return '—'; const v = R1(x, d); 
 function mathToHtml(src) {
   let s = src.split('{,}').join(',');
   const rep = [['\\cdot', '·'], ['\\Delta', 'Δ'], ['\\le', '≤'], ['\\ge', '≥'], ['\\to', '→'], ['\\neq', '≠'], ['\\approx', '≈'],
-    ['\\times', '×'], ['\\infty', '∞'], ['\\partial', '∂'], ['\\pm', '±'], ['\\alpha', 'α'], ['\\beta', 'β'], ['\\Leftrightarrow', '⇔'], ['\\int', '∫'], ['\\Rightarrow', '⇒'], ['\\succ', '≻'], ['\\sim', '~'], ['\\succeq', '≽'], ['\\,', ' '], ['\\min', 'min'], ['\\ln', 'ln'], ['\\uparrow', '↑'], ['\\downarrow', '↓'], ['\\quad', ' '], ['\\lambda', 'λ'], ['\\%', '%'], ['\\qquad', '  '], ['\\left', ''], ['\\right', ''], ['\\sum', 'Σ'], ['\\prod', 'Π'], ['\\pi', 'π'], ['\\rho', 'ρ'], ['\\;', ' '], ['\\Big', ''], ['\\sigma', 'σ'], ['\\cdots', '⋯'], ['\\dots', '…'], ['\\mu', 'μ']];
+    ['\\times', '×'], ['\\infty', '∞'], ['\\partial', '∂'], ['\\pm', '±'], ['\\alpha', 'α'], ['\\beta', 'β'], ['\\Leftrightarrow', '⇔'], ['\\int', '∫'], ['\\Rightarrow', '⇒'], ['\\succ', '≻'], ['\\sim', '~'], ['\\succeq', '≽'], ['\\,', ' '], ['\\min', 'min'], ['\\ln', 'ln'], ['\\uparrow', '↑'], ['\\downarrow', '↓'], ['\\quad', ' '], ['\\lambda', 'λ'], ['\\%', '%'], ['\\qquad', '  '], ['\\left', ''], ['\\right', ''], ['\\sum', 'Σ'], ['\\prod', 'Π'], ['\\pi', 'π'], ['\\rho', 'ρ'], ['\\;', ' '], ['\\Big', ''], ['\\sigma', 'σ'], ['\\cdots', '⋯'], ['\\dots', '…'], ['\\mu', 'μ'], ['\\varepsilon', 'ε'], ['\\epsilon', 'ε'], ['\\eta', 'η'], ['\\gamma', 'γ'], ['\\theta', 'θ']];
   rep.sort((a, b) => b[0].length - a[0].length).forEach(([a, b]) => { s = s.split(a).join(b); });
   // fractions (support one nesting level by looping)
   const grab = (str, i) => { // str[i]=='{'
@@ -297,10 +362,48 @@ function mathToHtml(src) {
 function rich(html) {
   if (!html) return '';
   html = html.replace(/\\\$/g, '&#36;');
-  html = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => `<span class="eq"><span class="m">${mathToHtml(m)}</span></span>`);
+  html = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => `<span class="eq">${m.split(/\\qquad|\\quad|;\s*\\;|,\s*\\;/).map(x => `<span class="m">${mathToHtml(x.trim().replace(/,$/, ''))}</span>`).join('<span class="eqgap"></span>')}</span>`);
   html = html.replace(/\$([^$]+?)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`);
   return html;
 }
+
+/* ===== Step layout: break long solutions / methods into one step per line ===== */
+function stepify(src) {
+  if (!src || typeof src !== 'string') return src;
+  // work chunk by chunk between block-level tags; never inside lists/tables
+  const parts = src.replace(/<p(\s[^>]*)?>/gi, '<div class="pp">').replace(/<\/p>/gi, '</div>').split(/(<\/?(?:ol|ul|li|br|div|table|tr|td|th|thead|tbody|h\d|dl|dt|dd|details|summary)\b[^>]*>)/i);
+  let depth = 0;
+  return parts.map(part => {
+    if (/^<\/?(ol|ul|table)\b/i.test(part)) { depth += part[1] === '/' ? -1 : 1; return part; }
+    if (/^<[^>]*>$/.test(part)) return part;
+    return depth > 0 ? part : stepChunk(part);
+  }).join('');
+}
+function stepChunk(src) {
+  if (!src.trim() || src.length < 60) return src;
+  const keep = []; let s = src.replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$|<[^>]+>/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
+  const back = t => t.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[+i]).trim();
+  const bal = t => { const x = back(t); return (x.match(/<(b|i|strong|em|span|a|u|sub|sup|small)\b/gi) || []).length - (x.match(/<\/(b|i|strong|em|span|a|u|sub|sup|small)>/gi) || []).length; };
+  const join = arr => { const out = []; let acc = '', b = 0; arr.forEach(x => { acc = acc ? acc + ' ' + x : x; b = bal(acc); if (b === 0) { out.push(acc); acc = ''; } }); if (acc) out.push(acc); return out; };
+  const nums = s.match(/(^|[\s:.])\d\)\s/g);
+  if (nums && nums.length >= 2) {
+    let ps = s.split(/(?:^|(?<=[\s:.]))(?=\d\)\s)/);
+    const head = /^\d\)\s/.test(ps[0]) ? '' : ps.shift();
+    ps = join(ps);
+    return (head.trim() ? `<div class="stp-head">${back(head)}</div>` : '') + `<ol class="stps">${ps.map(x => `<li>${back(x.replace(/^\d\)\s*/, ''))}</li>`).join('')}</ol>`;
+  }
+  let sent = s.split(/(?<=[.!?])\s+(?=[^\s\d)])/).map(x => x.trim()).filter(Boolean);
+  if (sent.length < 2 && s.length < 140) return src;
+  const lines = [];
+  sent.forEach(x => {
+    if (x.length > 110 && /\s⇒\s/.test(x)) { x.split(/\s(?=⇒\s)/).forEach((p, k) => lines.push((k ? '\u0005' : '') + p)); }
+    else lines.push(x);
+  });
+  const L = join(lines);
+  if (L.length < 2) return src;
+  return `<div class="stps-col">${L.map(x => `<div class="stp">${back(x).replace(/\u0005/g, '')}</div>`).join('')}</div>`;
+}
+const richS = x => rich(stepify(x));
 
 /* ===== SVG plotting ===== */
 function Plot(o) {
@@ -416,7 +519,7 @@ function renderQuestion(q, idx, opts = {}) {
   const reveal = (chosen) => {
     $$('.opt', el).forEach((b, i) => { b.disabled = true; if (i === q.a) b.classList.add('right'); if (chosen !== null && i === chosen && i !== q.a) b.classList.add('wrong'); });
     const ok = chosen === q.a;
-    $('.solbox', el).innerHTML = `<div class="sol">${chosen === null ? '' : `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? '✔ נכון! ' : '✘ לא נכון. '}התשובה הנכונה: ${LETTERS[q.a]}</div>`}${rich(q.s)}</div>`;
+    $('.solbox', el).innerHTML = `<div class="sol">${chosen === null ? '' : `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? '✔ נכון! ' : '✘ לא נכון. '}התשובה הנכונה: ${LETTERS[q.a]}</div>`}${richS(q.s)}</div>`;
     const sb = $('.sbtn', el); if (sb) sb.remove();
   };
   $$('.opt', el).forEach(b => b.onclick = () => {
@@ -425,8 +528,8 @@ function renderQuestion(q, idx, opts = {}) {
     store.set(quizKey(q.id), { c: i, ok: i === q.a });
     reveal(i); opts.onAnswer && opts.onAnswer(q, i === q.a);
   });
-  const fbb = $('.fbtn', el); if (fbb) fbb.onclick = () => { $('.frmbox', el).innerHTML = rich(q.f); fbb.remove(); };
-  const hb = $('.hbtn', el); if (hb) hb.onclick = () => { $('.hintbox', el).innerHTML = `<div class="hint">${rich(q.h)}</div>`; hb.remove(); };
+  const fbb = $('.fbtn', el); if (fbb) fbb.onclick = () => { $('.frmbox', el).innerHTML = richS(q.f); fbb.remove(); };
+  const hb = $('.hbtn', el); if (hb) hb.onclick = () => { $('.hintbox', el).innerHTML = `<div class="hint">${richS(q.h)}</div>`; hb.remove(); };
   const sb = $('.sbtn', el); if (sb) sb.onclick = () => reveal(null);
   if (saved && !opts.exam && !opts.fresh) reveal(saved.c);
   el._reveal = reveal;
@@ -473,7 +576,7 @@ function gameChoice(host, items, title, choices, intro) {
         if (!ok) b.classList.add('wrong');
         if (ok) { score++; streak++; if (streak > best) { best = streak; store.set('best:' + title, best); } } else streak = 0;
         $('.sc', host).textContent = score; $('.st', host).textContent = streak; $('.bs', host).textContent = best;
-        $('.gexp', host).innerHTML = `<div class="box ${ok ? 'idea' : 'trap'}">${ok ? '✔ ' : '✘ '}${rich(it.e || '')}</div>`;
+        $('.gexp', host).innerHTML = `<div class="box ${ok ? 'idea' : 'trap'}">${ok ? '✔ ' : '✘ '}${richS(it.e || '')}</div>`;
         $('.nxt', host).style.display = 'inline-block';
       }; box.appendChild(b);
     });
@@ -496,7 +599,7 @@ function gameSigns(host, items, title) {
       let all = true;
       $$('td[data-r]', card).forEach(td => { const ans = it.rows[+td.dataset.r][1 + +td.dataset.c]; const v = $('select', td).value; const ok = v === ans; if (!ok) all = false; td.className = ok ? 'ok' : 'no'; if (!ok) td.insertAdjacentHTML('beforeend', `<div class="small">✔ ${ans}</div>`); $('select', td).disabled = true; });
       if (all) score++; $('.sc', host).textContent = score;
-      $('.gexp', card).innerHTML = `<div class="box ${all ? 'idea' : 'trap'}">${all ? '✔ מושלם! ' : ''}${rich(it.e || '')}</div>`;
+      $('.gexp', card).innerHTML = `<div class="box ${all ? 'idea' : 'trap'}">${all ? '✔ מושלם! ' : ''}${richS(it.e || '')}</div>`;
       $('.chk', card).remove(); $('.nxt', card).style.display = 'inline-block';
     };
     $('.nxt', card).onclick = () => { i++; show(); };
@@ -525,6 +628,7 @@ function nav() {
   <a href="${P('booklet')}" data-r="booklet"><span class="num">📘</span>חוברת התרגילים – מדריך</a>
   <h6>כלים</h6>
   ${C.studios ? `<a href="${P('studio')}" data-r="studio"><span class="num">📈</span>סטודיו גרפים</a>` : ''}
+  <a href="${P('glossary')}" data-r="glossary"><span class="num">📖</span>מילון מושגים</a>
   <a href="${P('games')}" data-r="games"><span class="num">🎮</span>משחקים ומעבדות</a>
   <a href="${P('formulas')}" data-r="formulas"><span class="num">∑</span>דף נוסחאות</a>
   <a href="${P('mistakes')}" data-r="mistakes"><span class="num">↺</span>השאלות שטעיתי בהן</a>
@@ -572,6 +676,7 @@ ROUTES.home = (m) => {
    <a class="tile" href="#/bank"><span class="n">אתגר</span><b>בנק השאלות הקשות</b><span class="small">כל שאלות הקורס במקום אחד, עם סינון לפי נושא.</span></a></div>
   <h2>כלים</h2><div class="grid3">
    ${C.studios ? `<a class="tile" href="#/studio"><span class="n">חדש</span><b>📈 סטודיו גרפים</b><span class="small">גרפים אינטראקטיביים: סליידרים לכל פרמטר, הדלקה וכיבוי של שכבות, לפני/אחרי והסבר לכל שינוי.</span></a>` : ''}
+   <a class="tile" href="#/glossary"><span class="n">חדש</span><b>📖 מילון מושגים</b><span class="small">כל מושג בקורס (למשל IS, LM, גמישות, NPV) מוסבר בשפה פשוטה. בכל האתר אפשר ללחוץ על מושג מסומן ולראות את ההסבר.</span></a>
    <a class="tile" href="#/games"><b>🎮 משחקים ומעבדות</b><span class="small">מעבדות אינטראקטיביות, משחקי סיווג, נכון/לא נכון, זיכרון ועוד.</span></a>
    <a class="tile" href="#/formulas"><b>∑ דף נוסחאות</b><span class="small">כל מה שצריך על דף ה-A4 שלך, מסודר.</span></a>
    <a class="tile" href="#/mistakes"><b>↺ השאלות שטעיתי בהן</b><span class="small">חזרה ממוקדת רק על מה שעוד לא יושב.</span></a></div>`;
@@ -677,8 +782,8 @@ function renderInvestigation(host, G) {
       <div class="qtools">${S.f ? `<button class="btn frmb">📐 נוסחה ושיטה</button>` : ''}<button class="btn note">📝 פתק</button><button class="btn expl">🔍 תסביר לי</button></div><div class="fb"></div><div class="frmbox"></div><div class="notebox"></div><div class="explbox"></div><div class="nextbox"></div>`;
     sh.appendChild(el);
     let wrong = 0; const fb = $('.fb', el);
-    const openNote = () => { if (!$('.notebox', el).innerHTML) $('.notebox', el).innerHTML = `<div class="hint">📝 <b>פתק:</b> ${rich(S.hint)}</div>`; const b = $('.note', el); if (b) b.remove(); };
-    const openExpl = (auto) => { if (!$('.explbox', el).innerHTML) $('.explbox', el).innerHTML = `<div class="box tip"><b class="t">🔍 ההסבר המלא</b>${rich(S.why)}${S.type === 'num' ? `<p><b>התשובה: ${fmt(S.a, 3)}${S.unit ? ' ' + S.unit : ''}</b></p>` : `<p><b>התשובה: ${rich(S.o[S.a])}</b></p>`}</div>`; const b = $('.expl', el); if (b) b.remove(); if (!auto && !st.help.includes(i)) { st.help.push(i); store_.set(key, st); } };
+    const openNote = () => { if (!$('.notebox', el).innerHTML) $('.notebox', el).innerHTML = `<div class="hint">📝 <b>פתק:</b> ${richS(S.hint)}</div>`; const b = $('.note', el); if (b) b.remove(); };
+    const openExpl = (auto) => { if (!$('.explbox', el).innerHTML) $('.explbox', el).innerHTML = `<div class="box tip"><b class="t">🔍 ההסבר המלא</b>${richS(S.why)}${S.type === 'num' ? `<p><b>התשובה: ${fmt(S.a, 3)}${S.unit ? ' ' + S.unit : ''}</b></p>` : `<p><b>התשובה: ${rich(S.o[S.a])}</b></p>`}</div>`; const b = $('.expl', el); if (b) b.remove(); if (!auto && !st.help.includes(i)) { st.help.push(i); store_.set(key, st); } };
     const solve = (fromSave) => {
       el.classList.add('solved'); $$('.opt,.numin,.chk', el).forEach(x => x.disabled = true);
       if (S.type === 'mc') $$('.opt', el)[S.a].classList.add('right');
@@ -690,7 +795,7 @@ function renderInvestigation(host, G) {
     const fail = () => { wrong++; fb.innerHTML = `<div class="verdict no">✘ לא בדיוק${wrong >= 2 ? ' – פתחתי לך את ההסבר המלא, קרא ונסה שוב' : ' – פתחתי לך פתק, נסה שוב'}.</div>`; openNote(); if (wrong >= 2) openExpl(false); };
     if (S.type === 'mc') $$('.opt', el).forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === S.a) solve(); else { b.classList.add('wrong'); fail(); } });
     else { const go = () => { const v = numParse($('.numin', el).value); if (isNaN(v)) { fb.innerHTML = '<div class="verdict no">כתוב מספר.</div>'; return; } const tol = S.tol ?? Math.max(0.011 * Math.abs(S.a), 0.011); if (Math.abs(v - S.a) <= tol) solve(); else fail(); }; $('.chk', el).onclick = go; $('.numin', el).onkeydown = e => { if (e.key === 'Enter') go(); }; }
-    const fb2 = $('.frmb', el); if (fb2) fb2.onclick = () => { $('.frmbox', el).innerHTML = rich(S.f); fb2.remove(); };
+    const fb2 = $('.frmb', el); if (fb2) fb2.onclick = () => { $('.frmbox', el).innerHTML = richS(S.f); fb2.remove(); };
     $('.note', el).onclick = openNote; $('.expl', el).onclick = () => openExpl(false);
     if (solvedAlready) { if (S.type === 'num') $('.numin', el).value = fmt(S.a, 3); solve(true); }
   };
@@ -708,7 +813,7 @@ function renderTools(host, L) {
     <div class="toolgrid"><div class="tq"><b>🔎 מה זה?</b>${rich(t.what)}</div><div class="tq"><b>🎯 מה זה פותר לי? מתי משתמשים?</b>${rich(t.solves)}</div></div>
     ${t.how ? `<div class="tq"><b>🛠 איך – צעד אחר צעד</b><ol class="steps">${t.how.map(x => `<li>${rich(x)}</li>`).join('')}</ol></div>` : ''}
     ${t.logic ? `<div class="box idea"><b class="t">🧠 ההיגיון – למה זה עובד</b>${rich(t.logic)}</div>` : ''}
-    ${t.ex ? `<div class="box ex"><b class="t">✍ דוגמה</b>${rich(t.ex)}</div>` : ''}
+    ${t.ex ? `<div class="box ex"><b class="t">✍ דוגמה</b>${richS(t.ex)}</div>` : ''}
     ${t.trap ? `<div class="box trap"><b class="t">⚠ המלכודת</b>${rich(t.trap)}</div>` : ''}</div>`).join('') + (T.outro ? rich(T.outro) : '');
 }
 function renderDrills(host, L) {
@@ -1217,6 +1322,414 @@ ROUTES.studio = (m, [which]) => {
   <div class="st-pick">${L.map(s => `<a class="tile${s === cur ? ' on' : ''}" href="#/studio/${s.id}"><b>${s.icon || '📈'} ${s.t}</b><span class="small">${s.d}</span></a>`).join('')}</div><div id="stHost"></div>`;
   cur.run($('#stHost', m));
 };
+
+/* ===== Glossary: every term with a plain-Hebrew definition. Terms are auto-highlighted in the text (tap / hover to see). =====
+   t = display name, k = strings to find in the text (Latin: exact word; Hebrew: may take a prefix ב/ה/ו/ל/מ/ש/כ), d = definition */
+window.GLOSSARY = {
+  prices: [
+    { t: 'מגבלת התקציב (קו התקציב)', k: ['קו התקציב', 'קו תקציב', 'מגבלת התקציב', 'מגבלת תקציב'], d: 'כל הסלים שהצרכן יכול לקנות כשהוא מוציא את כל ההכנסה: $P_X X + P_Y Y = I$. החותכים: $I/P_X$ על ציר X ו-$I/P_Y$ על ציר Y. השיפוע $-P_X/P_Y$ = המחיר היחסי: כמה יחידות Y צריך לוותר כדי לקבל עוד יחידת X.' },
+    { t: 'מחיר יחסי', k: ['מחיר יחסי', 'המחיר היחסי'], d: 'היחס $P_X/P_Y$ – כמה יחידות Y "עולה" יחידה אחת של X בשוק. זה (בערך מוחלט) שיפוע קו התקציב.' },
+    { t: 'סל', k: ['סל תצרוכת', 'סלים'], d: 'צירוף של כמויות מהמוצרים, $(X, Y)$ – נקודה במרחב הסלים.' },
+    { t: 'פונקציית תועלת', k: ['פונקציית תועלת', 'פונקציית התועלת'], d: 'פונקציה $U(X,Y)$ שנותנת מספר גבוה יותר לסל שהצרכן מעדיף. רק הסדר חשוב (תועלת סדורה), לא הערך עצמו.' },
+    { t: 'עקומת אדישות', k: ['עקומת אדישות', 'עקומות אדישות', 'עקומת האדישות', 'מפת אדישות'], d: 'כל הסלים שנותנים לצרכן אותה תועלת. עקומה רחוקה יותר מהראשית = תועלת גבוהה יותר. עקומות אדישות לא נחתכות.' },
+    { t: 'MRS – שיעור התחלופה השולי', k: ['MRS', 'שיעור התחלופה השולי'], d: 'כמה יחידות Y הצרכן <b>מוכן</b> לוותר תמורת עוד יחידה אחת של X ולהישאר באותה תועלת. שווה לשיפוע עקומת האדישות (בערך מוחלט): $MRS = MU_X/MU_Y$.' },
+    { t: 'תועלת שולית (MU)', k: ['תועלת שולית', 'MU'], d: 'כמה התועלת עולה כשמוסיפים עוד יחידה אחת של המוצר (הנגזרת של U לפיו).' },
+    { t: 'שיווי משקל של הצרכן (סל אופטימלי)', k: ['סל אופטימלי', 'הסל האופטימלי', 'שיווי משקל של הצרכן'], d: 'הסל הטוב ביותר על קו התקציב. בפתרון פנימי – נקודת ההשקה: $MRS = P_X/P_Y$ (מה שהצרכן מוכן לשלם = מה שהשוק דורש).' },
+    { t: 'פתרון פינתי', k: ['פתרון פינתי', 'פתרון פינה'], d: 'כשהסל האופטימלי נמצא על אחד הצירים (קונים רק X או רק Y). קורה למשל בתחליפים מושלמים או בקוואזי-ליניארית בהכנסה נמוכה.' },
+    { t: 'פונקציית ביקוש (מרשל)', k: ['ביקוש מרשל', 'פונקציית ביקוש', 'פונקציית הביקוש', 'עקומת ביקוש', 'עקומת הביקוש'], d: 'הכמות שהצרכן קונה בכל מחיר כשההכנסה הכספית קבועה: $X = X(P_X, P_Y, I)$. כוללת גם השפעת תחלופה וגם השפעת הכנסה.' },
+    { t: 'ביקוש מפוצה (היקס)', k: ['ביקוש מפוצה', 'ביקוש היקס'], d: 'הכמות שהצרכן קונה בכל מחיר אם מפצים אותו כך שתועלתו לא משתנה. כולל רק השפעת תחלופה – ולכן תמיד יורד.' },
+    { t: 'גמישות מחיר', k: ['גמישות מחיר', 'גמישות המחיר', 'גמישות הביקוש'], d: '$\\varepsilon = \\frac{\\%\\Delta X}{\\%\\Delta P_X}$ – באיזה אחוז הכמות משתנה כשהמחיר עולה ב-1%. $|\\varepsilon| > 1$ ביקוש גמיש (ההוצאה יורדת כשהמחיר עולה), $|\\varepsilon| < 1$ קשיח.' },
+    { t: 'גמישות הכנסה', k: ['גמישות הכנסה', 'גמישות ההכנסה'], d: '$\\eta = \\frac{\\%\\Delta X}{\\%\\Delta I}$. חיובית = מוצר נורמלי (מעל 1 = מותרות, בין 0 ל-1 = מוצר הכרחי), אפס = ניטרלי, שלילית = נחות.' },
+    { t: 'גמישות צולבת', k: ['גמישות צולבת'], d: 'באיזה אחוז הביקוש ל-X משתנה כשמחיר Y עולה ב-1%. חיובית = תחליפים, שלילית = משלימים, אפס = בלתי תלויים.' },
+    { t: 'מוצר נורמלי', k: ['מוצר נורמלי', 'נורמלי'], d: 'מוצר שהביקוש אליו עולה כשההכנסה עולה (גמישות הכנסה חיובית).' },
+    { t: 'מוצר נחות', k: ['מוצר נחות', 'נחות'], d: 'מוצר שהביקוש אליו <b>יורד</b> כשההכנסה עולה (גמישות הכנסה שלילית). למשל תחבורה ציבורית אצל מי שמתעשר וקונה רכב.' },
+    { t: 'מוצר ניטרלי', k: ['מוצר ניטרלי', 'ניטרלי'], d: 'מוצר שהביקוש אליו לא משתנה כשההכנסה משתנה (גמישות הכנסה 0). עקומת אנגל אופקית, ICC אנכי.' },
+    { t: 'מוצר גיפן', k: ['גיפן'], d: 'מוצר נחות במיוחד: כשמחירו עולה הכמות המבוקשת <b>עולה</b>, כי השפעת ההכנסה (ההפוכה) גדולה מהשפעת התחלופה. עקומת הביקוש עולה.' },
+    { t: 'מותרות', k: ['מותרות'], d: 'מוצר נורמלי עם גמישות הכנסה גדולה מ-1: כשההכנסה עולה ב-1%, הכמות עולה ביותר מ-1%.' },
+    { t: 'תחליפים', k: ['תחליפים', 'תחליפים מושלמים'], d: 'מוצרים שאפשר להחליף זה בזה: מחיר Y עולה ⇒ קונים יותר X. תחליפים מושלמים: עקומות אדישות ישרות.' },
+    { t: 'משלימים', k: ['משלימים', 'משלימים מושלמים'], d: 'מוצרים שצורכים יחד: מחיר Y עולה ⇒ קונים פחות X. משלימים מושלמים: עקומות אדישות בצורת L, צורכים ביחס קבוע.' },
+    { t: 'קוב-דאגלס', k: ['קוב-דאגלס', 'קוב דאגלס'], d: 'פונקציית תועלת $U = X^a Y^{1-a}$. הצרכן מוציא תמיד חלק קבוע a מההכנסה על X: $X = aI/P_X$.' },
+    { t: 'קוואזי-ליניארית', k: ['קוואזי-ליניארית', 'קוואזי ליניארית', 'קוואזי-ליניארי'], d: 'פונקציית תועלת שליניארית במוצר אחד (למשל $U = 2c\\sqrt{X} + Y$). בפתרון פנימי הביקוש ל-X לא תלוי בהכנסה – X ניטרלי.' },
+    { t: 'ICC – עקומת הכנסה-תצרוכת', k: ['ICC'], d: 'כל הסלים האופטימליים כשההכנסה משתנה והמחירים קבועים. נוטה ימינה ⇒ X נורמלי; אנכית ⇒ ניטרלי; נוטה אחורה ⇒ נחות.' },
+    { t: 'PCC – עקומת מחיר-תצרוכת', k: ['PCC'], d: 'כל הסלים האופטימליים כשמחיר X משתנה (I ו-$P_Y$ קבועים). ממנה בונים את עקומת הביקוש. PCC יורדת ⇒ ביקוש גמיש; אופקית ⇒ גמישות 1; עולה ⇒ קשיח.' },
+    { t: 'עקומת אנגל', k: ['עקומת אנגל', 'אנגל'], d: 'הקשר בין ההכנסה לכמות של מוצר (המחירים קבועים). עולה = נורמלי, אופקית = ניטרלי, יורדת = נחות.' },
+    { t: 'השפעת תחלופה', k: ['השפעת תחלופה', 'השפעת התחלופה', 'אפקט תחלופה'], d: 'החלק בשינוי הכמות שנובע רק מהשינוי <b>במחיר היחסי</b> (אחרי שמפצים את הצרכן). תמיד בכיוון הפוך למחיר: מחיר עולה ⇒ X יורד.' },
+    { t: 'השפעת הכנסה', k: ['השפעת הכנסה', 'השפעת ההכנסה', 'אפקט הכנסה'], d: 'החלק בשינוי הכמות שנובע מכך שכוח הקנייה (ההכנסה הריאלית) השתנה. מחיר עולה ⇒ הצרכן "עני" יותר ⇒ קונה פחות ממוצר נורמלי, יותר ממוצר נחות.' },
+    { t: 'פיצוי היקס', k: ['היקס'], d: 'פירוק לפי היקס: נותנים לצרכן בדיוק מספיק הכנסה כדי לחזור <b>לאותה עקומת אדישות</b> (אותה תועלת) במחירים החדשים.' },
+    { t: 'פיצוי סלוצקי', k: ['סלוצקי'], d: 'פירוק לפי סלוצקי: נותנים לצרכן בדיוק מספיק הכנסה כדי לקנות שוב <b>את הסל הישן</b> במחירים החדשים: $\\Delta I = X_0 \\cdot \\Delta P$.' },
+    { t: 'הכנסה ריאלית', k: ['הכנסה ריאלית', 'ההכנסה הריאלית'], d: 'כוח הקנייה – כמה סחורה ההכנסה הכספית קונה. עולה כשמחירים יורדים גם אם ההכנסה הכספית לא השתנתה.' },
+    { t: 'היצע עבודה', k: ['היצע עבודה', 'היצע העבודה'], d: 'כמה שעות אדם רוצה לעבוד בכל שכר. נגזר מבחירה בין פנאי לצריכה: שכר עולה ⇒ השפעת תחלופה (פנאי יקר יותר ⇒ עובדים יותר) והשפעת הכנסה (עשיר יותר ⇒ רוצה יותר פנאי).' },
+    { t: 'פנאי', k: ['פנאי'], d: 'שעות שלא עובדים. "המחיר" של שעת פנאי = השכר שמוותרים עליו. לרוב פנאי הוא מוצר נורמלי.' },
+    { t: 'עקומת היצע עבודה נוטה לאחור', k: ['נוטה לאחור'], d: 'בשכר גבוה השפעת ההכנסה על הפנאי גוברת על השפעת התחלופה, ולכן עלייה בשכר <b>מקטינה</b> את שעות העבודה.' },
+    { t: 'שיעור היוון / ריבית בין-תקופתית', k: ['תצרוכת לאורך זמן', 'בין-תקופתית'], d: 'בחירה בין צריכה היום ($C_1$) לצריכה מחר ($C_2$). המחיר היחסי של צריכה היום הוא $1+r$: כל שקל שצורכים היום מוותר על $1+r$ שקלים מחר.' },
+    { t: 'עודף הצרכן', k: ['עודף הצרכן', 'עודף צרכן'], d: 'ההפרש בין מה שהצרכן <b>מוכן</b> לשלם לבין מה שהוא משלם בפועל – השטח שמתחת לעקומת הביקוש ומעל המחיר.' },
+    { t: 'מוצר מסובסד / מס', k: ['סובסידיה', 'סבסוד'], d: 'סובסידיה מורידה את המחיר שהצרכן משלם ומסובבת את קו התקציב החוצה; מס עושה את ההפך.' }
+  ],
+  macro: [
+    { t: 'תוצר (תמ"ג, GDP)', k: ['תמ"ג', 'GDP', 'תוצר מקומי גולמי'], d: 'שווי כל המוצרים והשירותים הסופיים שיוצרו במשק בתקופה. אפשר למדוד מצד ההוצאה: $Y = C + I + G + X - N$.' },
+    { t: 'תוצר ריאלי ונומינלי', k: ['תוצר ריאלי', 'תוצר נומינלי'], d: '<b>נומינלי</b> = במחירים של אותה שנה. <b>ריאלי</b> = במחירים קבועים של שנת בסיס – מודד את הכמות, בלי השפעת עליית המחירים.' },
+    { t: 'מדד מחירים / מכפיל התוצר', k: ['מדד המחירים', 'מדד מחירים', 'מכפיל התוצר'], d: 'מודד את רמת המחירים. מכפיל התוצר = $\\frac{\\text{תוצר נומינלי}}{\\text{תוצר ריאלי}}$ (פעמים 100). שינויו = האינפלציה.' },
+    { t: 'AE – ההוצאה המצרפית', k: ['AE', 'ההוצאה המצרפית', 'הוצאה מצרפית'], d: 'סך מה שכולם רוצים להוציא על התוצר המקומי: $AE = C + I + G + X - N$. שיווי משקל בשוק המוצרים: $Y = AE$ (חיתוך עם קו ה-45°).' },
+    { t: 'C – צריכה פרטית', k: ['צריכה פרטית'], d: 'הוצאות משקי הבית. בדרך כלל $C = C_0 + c\\cdot Y_d$: חלק קבוע ועוד חלק c מההכנסה הפנויה.' },
+    { t: 'הכנסה פנויה ($Y_d$)', k: ['הכנסה פנויה', 'ההכנסה הפנויה'], d: 'ההכנסה אחרי מסים (ועם תשלומי העברה): $Y_d = Y - T$.' },
+    { t: 'MPC – הנטייה השולית לצרוך', k: ['MPC', 'נטייה שולית לצרוך', 'הנטייה השולית לצרוך'], d: 'כמה מכל שקל נוסף של הכנסה פנויה הולך לצריכה (המקדם c, בין 0 ל-1).' },
+    { t: 'MPS – הנטייה השולית לחסוך', k: ['MPS'], d: 'החלק מכל שקל נוסף של הכנסה פנויה שנחסך: $MPS = 1 - MPC$.' },
+    { t: 'MPI – הנטייה השולית להשקיע', k: ['MPI'], d: 'כמה ההשקעה עולה כשהתוצר עולה בשקל.' },
+    { t: 'MPM – הנטייה השולית לייבא', k: ['MPM'], d: 'כמה היבוא עולה כשהתוצר עולה בשקל.' },
+    { t: 'MPE – הנטייה השולית להוציא', k: ['MPE'], d: 'כמה ההוצאה המצרפית עולה כשהתוצר עולה בשקל – השיפוע של AE: $MPE = MPC(1-t) + MPI - MPM$.' },
+    { t: 'מכפיל (K)', k: ['מכפיל', 'המכפיל', 'המכפיל הפשוט'], d: 'פי כמה התוצר משתנה כשהוצאה אוטונומית משתנה בשקל: $K = \\frac{1}{1 - MPE}$. "פשוט" = כשהריבית קבועה. המכפיל המשולב (עם שוק הכסף) קטן ממנו בגלל הדחיקה.' },
+    { t: 'IS – שיווי משקל בשוק המוצרים', k: ['IS', 'עקומת IS'], d: 'כל הצירופים של תוצר (Y) וריבית (i) שבהם שוק המוצרים בשיווי משקל ($Y = AE$). יורדת: ריבית נמוכה ⇒ יותר השקעה ⇒ תוצר גבוה יותר. מדיניות פיסקלית (G↑, T↓) מזיזה אותה ימינה.' },
+    { t: 'LM – שיווי משקל בשוק הכסף', k: ['LM', 'עקומת LM'], d: 'כל הצירופים של תוצר (Y) וריבית (i) שבהם ביקוש הכסף שווה להיצע הכסף ($M/P = L(Y,i)$). עולה: תוצר גבוה ⇒ צריך יותר כסף לעסקאות ⇒ הריבית עולה. M↑ או P↓ מזיזים אותה ימינה.' },
+    { t: 'IS-LM', k: ['IS-LM'], d: 'המודל שמחבר את שוק המוצרים (IS) ושוק הכסף (LM). החיתוך נותן את התוצר והריבית בשיווי משקל, ברמת מחירים נתונה.' },
+    { t: 'ביקוש לכסף (L)', k: ['ביקוש לכסף', 'הביקוש לכסף'], d: 'כמה כסף (נזיל) הציבור רוצה להחזיק: עולה עם התוצר (עסקאות) ויורד עם הריבית (מחיר ההחזקה בכסף = הריבית שמוותרים עליה).' },
+    { t: 'היצע כסף (M)', k: ['היצע כסף', 'היצע הכסף', 'כמות הכסף'], d: 'כמות הכסף במשק – נקבעת על ידי הבנק המרכזי. ההיצע <b>הריאלי</b> הוא $M/P$.' },
+    { t: 'באומול-טובין', k: ['באומול-טובין', 'באומול טובין'], d: 'מודל לביקוש לכסף לעסקאות: מאזנים בין עלות המשיכות (עמלה b) לבין הריבית שמפסידים. המשיכה האופטימלית $\\sqrt{2bY/i}$, והחזקת הכסף הממוצעת היא חצי ממנה.' },
+    { t: 'מדיניות פיסקלית', k: ['מדיניות פיסקלית', 'פיסקלית'], d: 'מדיניות הממשלה דרך <b>הוצאות (G) ומסים (T)</b>. מרחיבה = G↑ או T↓ ⇒ IS ימינה.' },
+    { t: 'מדיניות מוניטרית', k: ['מדיניות מוניטרית', 'מוניטרית'], d: 'מדיניות הבנק המרכזי דרך <b>כמות הכסף או הריבית</b>. מרחיבה = M↑ (או הורדת ריבית) ⇒ LM ימינה.' },
+    { t: 'דחיקה (Crowding out)', k: ['דחיקה', 'אפקט הדחיקה'], d: 'כשהממשלה מגדילה הוצאות, התוצר עולה ⇒ הביקוש לכסף עולה ⇒ הריבית עולה ⇒ ההשקעה הפרטית יורדת. לכן התוצר עולה פחות ממה שהמכפיל הפשוט מנבא.' },
+    { t: 'מלכודת נזילות', k: ['מלכודת נזילות', 'מלכודת הנזילות'], d: 'מצב שבו הביקוש לכסף רגיש מאוד לריבית (LM כמעט אופקית). הגדלת M כמעט לא מורידה ריבית ⇒ מדיניות מוניטרית חלשה, פיסקלית חזקה.' },
+    { t: 'AD – הביקוש המצרפי', k: ['AD', 'הביקוש המצרפי', 'ביקוש מצרפי'], d: 'לכל רמת מחירים P – התוצר בשיווי משקל IS-LM. יורדת כי P↓ ⇒ $M/P$↑ ⇒ i↓ ⇒ השקעה↑ ⇒ Y↑. G או M מזיזים אותה.' },
+    { t: 'AS – ההיצע המצרפי', k: ['AS', 'ההיצע המצרפי', 'היצע מצרפי'], d: 'כמה תוצר הפירמות מייצרות בכל רמת מחירים. בטווח הקצר עולה (SRAS), בטווח הארוך אנכי (LRAS).' },
+    { t: 'SRAS – היצע מצרפי לטווח קצר', k: ['SRAS'], d: 'השכר הנומינלי W קבוע: P↑ ⇒ השכר הריאלי W/P יורד ⇒ מעסיקים יותר עובדים ⇒ Y↑. עליית W מזיזה אותה שמאלה.' },
+    { t: 'LRAS – היצע מצרפי לטווח ארוך', k: ['LRAS'], d: 'קו אנכי בתוצר התעסוקה המלאה $Y_F$. בטווח הארוך שכר ומחירים גמישים, ולכן התוצר נקבע בשוק העבודה ובפריון – לא ברמת המחירים.' },
+    { t: 'תוצר תעסוקה מלאה ($Y_F$)', k: ['תעסוקה מלאה', 'תוצר התעסוקה המלאה', 'תוצר פוטנציאלי'], d: 'התוצר כשכל מי שרוצה לעבוד בשכר הריאלי של שיווי המשקל מועסק. LRAS עומדת בו.' },
+    { t: 'שכר ריאלי', k: ['שכר ריאלי', 'השכר הריאלי'], d: '$W/P$ – כמה מוצרים אפשר לקנות בשכר. מעסיקים מגייסים עד ש-$MPL = W/P$.' },
+    { t: 'שכר נומינלי', k: ['שכר נומינלי', 'השכר הנומינלי'], d: 'השכר בשקלים (W), בלי להתחשב במחירים.' },
+    { t: 'MPL – התפוקה השולית של העבודה', k: ['MPL'], d: 'כמה תוצר נוסף מייצר עובד נוסף. יורדת ככל שמעסיקים יותר. עקומת הביקוש לעבודה היא בעצם MPL.' },
+    { t: 'אבטלה', k: ['אבטלה'], d: 'אנשים שרוצים לעבוד בשכר הקיים ולא מוצאים עבודה – כשהשכר הריאלי גבוה משיווי המשקל (היצע עבודה > ביקוש).' },
+    { t: 'נייטרליות הכסף', k: ['נייטרליות הכסף', 'נייטרליות'], d: 'בטווח הארוך שינוי בכמות הכסף משנה רק את המחירים (באותו אחוז), ולא את התוצר, הריבית או השכר הריאלי.' },
+    { t: 'סטגפלציה', k: ['סטגפלציה'], d: 'מצב של אינפלציה (P↑) ביחד עם ירידה בתוצר ועלייה באבטלה – קורה אחרי זעזוע היצע שלילי (למשל עליית שכר או ירידת פריון).' },
+    { t: 'מאזן התשלומים', k: ['מאזן התשלומים'], d: 'רישום של כל העסקאות בין המשק לחו"ל: חשבון שוטף (סחורות, שירותים, הכנסות) וחשבון פיננסי/הון. סכומם (כולל שינוי ביתרות) = 0.' },
+    { t: 'חשבון שוטף', k: ['חשבון שוטף', 'החשבון השוטף'], d: 'יצוא פחות יבוא של סחורות ושירותים, ועוד הכנסות והעברות נטו מחו"ל. עודף = המשק חוסך יותר משהוא משקיע.' },
+    { t: 'יתרות מט"ח', k: ['יתרות מט"ח', 'יתרות המט"ח'], d: 'מטבע חוץ שמחזיק הבנק המרכזי. עולות כשהבנק קונה דולרים (למשל כדי לבלום ייסוף).' },
+    { t: 'שער חליפין (E)', k: ['שער חליפין', 'שער החליפין'], d: 'כמה שקלים עולה דולר. E↑ = <b>פיחות</b> (השקל נחלש), E↓ = <b>ייסוף</b> (השקל מתחזק).' },
+    { t: 'שער חליפין נייד', k: ['שער נייד', 'שער חליפין נייד'], d: 'השער נקבע בשוק לפי היצע וביקוש למט"ח; הבנק המרכזי לא מתערב, וכמות הכסף נשלטת על ידו.' },
+    { t: 'שער חליפין קבוע', k: ['שער קבוע', 'שער חליפין קבוע'], d: 'הבנק המרכזי מתחייב לשער מסוים וקונה/מוכר מט"ח כדי להחזיק אותו. לכן כמות הכסף כבר לא בשליטתו.' },
+    { t: 'פיחות', k: ['פיחות'], d: 'עלייה בשער החליפין (יותר שקלים לדולר) – השקל נחלש. מעודד יצוא ומייקר יבוא.' },
+    { t: 'ייסוף', k: ['ייסוף'], d: 'ירידה בשער החליפין – השקל מתחזק. מייקר יצוא ומוזיל יבוא.' },
+    { t: 'שוויון ריביות', k: ['שוויון ריביות', 'שוויון הריביות'], d: 'עם תנועות הון חופשיות, הריבית המקומית שווה לריבית בחו"ל ועוד הפיחות הצפוי (ועוד פרמיית סיכון).' },
+    { t: 'פרמיית סיכון', k: ['פרמיית סיכון', 'פרמיית הסיכון'], d: 'תוספת ריבית שמשקיעים דורשים כדי להחזיק נכסים מקומיים מסוכנים יותר.' },
+    { t: 'גירעון ממשלתי', k: ['גירעון ממשלתי', 'גירעון', 'הגירעון'], d: 'הוצאות הממשלה פחות הכנסותיה ממסים: $G - T$. מימון בהדפסת כסף מגדיל את M; מימון באג"ח – לא.' },
+    { t: 'תנועות הון מושלמות', k: ['תנועות הון מושלמות', 'ניידות הון מושלמת', 'תנועות הון'], d: 'הון עובר בחופשיות בין מדינות, ולכן הריבית המקומית לא יכולה לסטות מהריבית העולמית (בתוספת פיחות צפוי ופרמיית סיכון).' },
+    { t: 'X, N – יצוא ויבוא', k: ['יצוא נטו'], d: 'יצוא (X) תלוי בשער החליפין ובתוצר העולמי. יבוא (N) עולה כשהתוצר המקומי עולה. יצוא נטו הוא ההפרש ביניהם: $X - N$.' }
+  ],
+  stat: [
+    { t: 'דיאגרמת פיזור', k: ['דיאגרמת פיזור', 'דיאגרמת הפיזור'], d: 'גרף שבו כל תצפית היא נקודה $(x_i, y_i)$. ממנו רואים אם יש קשר ובאיזה כיוון לפני שמחשבים משהו.' },
+    { t: 'מתאם פירסון (r)', k: ['מתאם פירסון', 'מקדם המתאם', 'מתאם'], d: 'מודד עוצמה וכיוון של קשר <b>ליניארי</b>, בין −1 ל-1: $r = \\frac{S_{xy}}{\\sqrt{S_{xx} S_{yy}}}$. קרוב ל-0 = אין קשר ליניארי (יכול להיות קשר אחר).' },
+    { t: 'שונות משותפת', k: ['שונות משותפת', 'קווריאנס'], d: 'ממוצע המכפלות של הסטיות מהממוצעים. חיובית = x ו-y נוטים לעלות יחד. תלויה ביחידות המדידה, ולכן מנרמלים אותה למתאם.' },
+    { t: 'רגרסיה ליניארית פשוטה', k: ['רגרסיה ליניארית', 'מודל הרגרסיה', 'רגרסיה פשוטה'], d: 'מודל $Y_i = \\beta_0 + \\beta_1 X_i + \\varepsilon_i$ שמסביר משתנה אחד (Y) בעזרת משתנה אחד (X), ועוד טעות מקרית.' },
+    { t: 'משתנה מוסבר / מסביר', k: ['משתנה מוסבר', 'משתנה מסביר', 'משתנה תלוי', 'משתנה בלתי תלוי'], d: 'המוסבר (תלוי, Y) הוא מה שרוצים להסביר/לחזות; המסביר (בלתי תלוי, X) הוא מה שמשתמשים בו כדי להסביר.' },
+    { t: 'OLS – שיטת הריבועים הפחותים', k: ['OLS', 'ריבועים פחותים', 'הריבועים הפחותים'], d: 'בוחרת את הקו שממזער את סכום ריבועי השאריות. בפשוטה: $b_1 = S_{xy}/S_{xx}$, $b_0 = \\bar{y} - b_1\\bar{x}$.' },
+    { t: 'חותך ($\\beta_0$)', k: ['חותך', 'החותך'], d: 'הערך החזוי של Y כש-X = 0. לפעמים אין לו פירוש כלכלי (אם X = 0 מחוץ לטווח הנתונים).' },
+    { t: 'שיפוע ($\\beta_1$)', k: ['שיפוע', 'השיפוע'], d: 'בכמה Y משתנה בממוצע כש-X עולה ביחידה אחת.' },
+    { t: 'שארית (e)', k: ['שארית', 'שאריות'], d: 'ההפרש בין הערך בפועל לערך החזוי: $e_i = y_i - \\hat{y}_i$. הערכה לטעות המקרית.' },
+    { t: 'ההנחות הקלאסיות', k: ['ההנחות הקלאסיות', 'הנחות קלאסיות', 'המודל הקלאסי'], d: 'תוחלת הטעות 0, שונות קבועה (הומוסקדסטיות), אין מתאם בין הטעויות, X לא מקרי/לא קשור לטעות, ולרוב גם נורמליות. בזכותן OLS הוא האומד הטוב ביותר (BLUE).' },
+    { t: 'BLUE', k: ['BLUE'], d: 'Best Linear Unbiased Estimator – בין כל האומדים הליניאריים חסרי ההטיה, לאומד OLS יש את השונות הקטנה ביותר (משפט גאוס-מרקוב).' },
+    { t: 'חוסר הטיה', k: ['חסר הטיה', 'חסרי הטיה', 'חוסר הטיה'], d: 'אומד שבממוצע (על פני הרבה מדגמים) שווה לערך האמיתי: $E(b) = \\beta$.' },
+    { t: 'טעות תקן', k: ['טעות תקן', 'טעות התקן', 'SE'], d: 'סטיית התקן של אומד – כמה הוא "קופץ" ממדגם למדגם. ככל שהיא קטנה, האומד מדויק יותר.' },
+    { t: 'מבחן t', k: ['מבחן t', 'סטטיסטי t'], d: 'בודק השערה על מקדם בודד: $t = \\frac{b - \\beta_0}{SE(b)}$. אם $|t|$ גדול מהערך בטבלה – דוחים את $H_0$.' },
+    { t: 'השערת אפס ($H_0$)', k: ['השערת האפס', 'השערת אפס', 'H0'], d: 'הטענה שבודקים ומנסים להפריך – בדרך כלל "אין השפעה" ($\\beta_1 = 0$).' },
+    { t: 'מובהקות', k: ['מובהקות', 'מובהק', 'רמת מובהקות'], d: 'תוצאה מובהקת = לא סביר שהיא נובעת ממקריות בלבד אם $H_0$ נכונה. רמת המובהקות α (למשל 5%) = הסיכוי לדחות $H_0$ בטעות.' },
+    { t: 'P-value', k: ['P-value', 'p-value', 'Sig'], d: 'הסיכוי לקבל תוצאה קיצונית לפחות כמו זו שקיבלנו, אם $H_0$ נכונה. קטן מ-α ⇒ דוחים את $H_0$.' },
+    { t: 'דרגות חופש', k: ['דרגות חופש', 'דרגות החופש'], d: 'מספר התצפיות פחות מספר הפרמטרים שאמדנו ($n - k - 1$). קובע באיזו שורה בטבלת t או F מסתכלים.' },
+    { t: 'רווח סמך', k: ['רווח סמך', 'רווח הסמך', 'רווחי סמך'], d: 'טווח שבתוכו נמצא הפרמטר האמיתי ברמת ביטחון נתונה: אומד ± (ערך מהטבלה) × טעות תקן.' },
+    { t: 'R² – מקדם הקביעה', k: ['R²', 'R2', 'מקדם הקביעה', 'מקדם ההסבר'], d: 'איזה חלק מהשונות של Y המודל מסביר: $R^2 = SSR/SST = 1 - SSE/SST$. בין 0 ל-1.' },
+    { t: 'R² מתוקן', k: ['R² מתוקן', 'R2 מתוקן'], d: 'R² שנענש על כל משתנה נוסף. עולה רק אם המשתנה החדש באמת מוסיף הסבר – טוב להשוואה בין מודלים.' },
+    { t: 'SST, SSR, SSE', k: ['SST', 'SSR', 'SSE'], d: 'SST = סך השונות של Y (סביב הממוצע). SSR = החלק שהרגרסיה מסבירה. SSE = החלק שלא הוסבר (סכום ריבועי השאריות). $SST = SSR + SSE$.' },
+    { t: 'לוח ניתוח שונות (ANOVA)', k: ['ANOVA', 'ניתוח שונות'], d: 'טבלה שמפרקת את SST ל-SSR ו-SSE, עם דרגות החופש והממוצעים, ונותנת את סטטיסטי F.' },
+    { t: 'מבחן F', k: ['מבחן F', 'סטטיסטי F'], d: 'בודק אם המודל כולו מובהק (כל המקדמים יחד שונים מ-0): $F = \\frac{SSR/k}{SSE/(n-k-1)}$.' },
+    { t: 'מבחן Wald', k: ['Wald', 'מבחן וולד'], d: 'בודק כמה מגבלות על המקדמים <b>יחד</b> (למשל $\\beta_2 = \\beta_3 = 0$ או $\\beta_1 + \\beta_2 = 1$), על ידי השוואת SSE של המודל המוגבל והלא-מוגבל.' },
+    { t: 'תחזית נקודתית', k: ['תחזית נקודתית'], d: 'הצבת ערך של X בקו הרגרסיה: $\\hat{y}_0 = b_0 + b_1 x_0$.' },
+    { t: 'רווח סמך לתחזית', k: ['רווח סמך לתחזית', 'רווח חיזוי'], d: 'טווח לערך עתידי של Y (תצפית בודדת) או לממוצע שלו. לתצפית בודדת הוא רחב יותר, וככל ש-$x_0$ רחוק מהממוצע – רחב עוד יותר.' },
+    { t: 'רגרסיה רבת משתנים', k: ['רגרסיה רבת משתנים', 'רבת משתנים', 'רגרסיה מרובה'], d: 'כמה משתנים מסבירים: $Y = \\beta_0 + \\beta_1 X_1 + \\dots + \\beta_k X_k + \\varepsilon$. כל מקדם = ההשפעה של המשתנה <b>כששאר המשתנים קבועים</b>.' },
+    { t: 'משתנה דמה', k: ['משתנה דמה', 'משתני דמה'], d: 'משתנה שמקבל 0 או 1 (למשל גבר/אישה). המקדם שלו = ההפרש הממוצע בין הקבוצות.' },
+    { t: 'מודל לוג-לוג', k: ['לוג-לוג'], d: '$\\ln Y = \\beta_0 + \\beta_1 \\ln X$: המקדם הוא <b>גמישות</b> – X עולה ב-1% ⇒ Y משתנה ב-$\\beta_1$%.' },
+    { t: 'מודל לוג-ליניארי', k: ['לוג-ליניארי'], d: '$\\ln Y = \\beta_0 + \\beta_1 X$: X עולה ביחידה ⇒ Y משתנה בערך ב-$100\\beta_1$%.' },
+    { t: 'מודל ליניארי-לוג', k: ['ליניארי-לוג'], d: '$Y = \\beta_0 + \\beta_1 \\ln X$: X עולה ב-1% ⇒ Y משתנה בערך ב-$\\beta_1/100$ יחידות.' },
+    { t: 'SPSS', k: ['SPSS'], d: 'תוכנה סטטיסטית. בפלט: Coefficients (המקדמים, טעויות התקן, t ו-Sig), Model Summary (R, R²) ו-ANOVA (מבחן F).' }
+  ],
+  fin: [
+    { t: 'ערך הזמן של הכסף', k: ['ערך הזמן של הכסף'], d: 'שקל היום שווה יותר משקל בעתיד, כי אפשר להשקיע אותו ולקבל ריבית. לכן משווים סכומים רק אחרי שמביאים אותם לאותה נקודת זמן.' },
+    { t: 'ריבית', k: ['ריבית', 'שער ריבית'], d: 'המחיר של כסף לאורך זמן: כמה אחוז מקבלים (או משלמים) לתקופה.' },
+    { t: 'ריבית דריבית', k: ['ריבית דריבית'], d: 'מקבלים ריבית גם על הריבית שנצברה בתקופות הקודמות: $FV = PV(1+r)^n$.' },
+    { t: 'ריבית פשוטה', k: ['ריבית פשוטה'], d: 'ריבית רק על הקרן המקורית: $FV = PV(1 + r\\cdot n)$.' },
+    { t: 'FV – ערך עתידי', k: ['FV', 'ערך עתידי', 'הערך העתידי'], d: 'כמה יהיה שווה סכום של היום בנקודה עתידית: $FV = PV(1+r)^n$.' },
+    { t: 'PV – ערך נוכחי', k: ['PV', 'ערך נוכחי', 'הערך הנוכחי'], d: 'כמה שווה היום סכום שיתקבל בעתיד (היוון): $PV = \\frac{FV}{(1+r)^n}$.' },
+    { t: 'היוון', k: ['היוון', 'מהוון', 'להוון'], d: 'הבאת סכום עתידי להיום – חלוקה ב-$(1+r)^n$.' },
+    { t: 'סדרת תשלומים (אנונה)', k: ['סדרת תשלומים', 'סדרת תשלומים שווים', 'אנונה'], d: 'תשלומים שווים (a) בכל תקופה, לאורך n תקופות. מחשבים את שוויה בעזרת מקדמי FVFA ו-PVFA.' },
+    { t: 'FVFA', k: ['FVFA'], d: 'מקדם הערך העתידי של סדרה: כמה יצטברו n תשלומים של 1 ש"ח בסוף התקופה האחרונה: $FVFA = \\frac{(1+r)^n - 1}{r}$.' },
+    { t: 'PVFA', k: ['PVFA'], d: 'מקדם הערך הנוכחי של סדרה: כמה שווים היום n תשלומים של 1 ש"ח: $PVFA = \\frac{1 - (1+r)^{-n}}{r}$.' },
+    { t: 'סוף תקופה / תחילת תקופה', k: ['תחילת תקופה', 'סוף תקופה'], d: 'הנוסחאות הרגילות מניחות תשלום ב<b>סוף</b> כל תקופה. תשלום בתחילת תקופה = כל תשלום מוקדם בתקופה ⇒ מכפילים ב-$(1+r)$.' },
+    { t: 'סדרה נדחית', k: ['סדרה נדחית', 'סדרות נדחות'], d: 'סדרת תשלומים שמתחילה רק אחרי כמה תקופות. מחשבים את שוויה בנקודת ההתחלה שלה ומהוונים אחורה.' },
+    { t: 'סדרה אינסופית (פרפטואיטי)', k: ['סדרה אינסופית', 'סדרות אינסופיות', 'פרפטואיטי'], d: 'תשלום קבוע לנצח. הערך הנוכחי: $PV = \\frac{a}{r}$. עם צמיחה g: $PV = \\frac{a}{r - g}$.' },
+    { t: 'ריבית נקובה', k: ['ריבית נקובה', 'ריבית שנתית נקובה'], d: 'הריבית ה"מוצהרת" לשנה, לפני התחשבות בצבירה בתוך השנה (למשל 12% לשנה שנצברת חודשית = 1% לחודש).' },
+    { t: 'ריבית אפקטיבית', k: ['ריבית אפקטיבית', 'אפקטיבית'], d: 'הריבית שבאמת משלמים/מקבלים בשנה, כולל ריבית דריבית בתוך השנה: $(1 + \\frac{r}{m})^m - 1$.' },
+    { t: 'ריבית מראש', k: ['ריבית מראש'], d: 'הריבית מנוכה בתחילת התקופה (מקבלים פחות כסף). הריבית האפקטיבית: $\\frac{d}{1-d}$.' },
+    { t: 'ריבית ריאלית', k: ['ריבית ריאלית'], d: 'הריבית אחרי ניכוי האינפלציה: $1 + r_{real} = \\frac{1 + r_{nom}}{1 + \\pi}$.' },
+    { t: 'אינפלציה', k: ['אינפלציה'], d: 'עלייה ברמת המחירים לאורך זמן – אותו סכום קונה פחות.' },
+    { t: 'NPV – ערך נוכחי נקי', k: ['NPV', 'ערך נוכחי נקי'], d: 'הערך הנוכחי של כל התזרימים (הכנסות פחות השקעה) במחיר ההון. $NPV > 0$ ⇒ הפרויקט מוסיף ערך – כדאי.' },
+    { t: 'IRR – שיעור תשואה פנימי', k: ['IRR', 'שיעור תשואה פנימי', 'שת"פ'], d: 'הריבית שבה $NPV = 0$. אם IRR גדול ממחיר ההון – הפרויקט כדאי. בפרויקטים לא קונבנציונליים יכולים להיות כמה IRR.' },
+    { t: 'מחיר ההון / שיעור היוון', k: ['מחיר ההון', 'מחיר הון', 'שיעור היוון', 'שיעור ההיוון'], d: 'התשואה שאפשר לקבל בהשקעה חלופית באותה רמת סיכון – הריבית שבה מהוונים את התזרימים.' },
+    { t: 'פרויקטים מוציאים זה את זה', k: ['מוציאים זה את זה', 'מוציאים זה את זו'], d: 'אפשר לבחור רק פרויקט אחד מתוכם. בוחרים לפי NPV הגבוה ביותר (לא לפי IRR).' },
+    { t: 'תזרים תוספתי', k: ['תזרים תוספתי', 'תוספתי'], d: 'ההפרש בתזרימים בין שני פרויקטים. ה-IRR שלו (נקודת פישר) אומר באיזו ריבית שני הפרויקטים שקולים.' },
+    { t: 'שווה ערך שנתי (EAA)', k: ['שווה ערך שנתי', 'EAA'], d: 'הופכים את ה-NPV לתשלום שנתי קבוע: $NPV / PVFA$. משמש להשוואת פרויקטים עם אורך חיים שונה.' },
+    { t: 'שרשור', k: ['שרשור'], d: 'חזרה על פרויקט קצר כמה פעמים כדי להשוות לפרויקט ארוך על אותו טווח זמן.' },
+    { t: 'מדד הרווחיות (PI)', k: ['מדד הרווחיות', 'PI'], d: 'הערך הנוכחי של ההכנסות חלקי ההשקעה. גדול מ-1 ⇒ כדאי. שימושי כשיש מגבלת תקציב.' },
+    { t: 'לוח שפיצר', k: ['שפיצר', 'לוח שפיצר'], d: 'הלוואה עם <b>תשלום חודשי קבוע</b>: $PMT = L / PVFA$. בהתחלה רוב התשלום ריבית, ובהמשך רובו קרן.' },
+    { t: 'לוח קרן שווה (רגיל)', k: ['קרן שווה', 'לוח רגיל'], d: 'בכל תקופה מחזירים <b>אותו חלק מהקרן</b> ($L/n$) ועוד ריבית על היתרה – התשלום יורד עם הזמן.' },
+    { t: 'יתרת הלוואה', k: ['יתרת הלוואה', 'יתרת ההלוואה'], d: 'כמה עוד חייבים: הערך הנוכחי של התשלומים שנותרו ($PMT \\cdot PVFA$ לתקופות שנותרו).' },
+    { t: 'הצמדה למדד', k: ['הצמדה למדד', 'צמוד למדד', 'צמודה'], d: 'הקרן (והתשלומים) מתעדכנים לפי שינוי מדד המחירים, והריבית היא ריאלית.' },
+    { t: 'אגרת חוב (אג"ח)', k: ['אג"ח', 'אגרת חוב', 'אגרות חוב'], d: 'הלוואה שהמנפיק לוקח מהמשקיעים: משלם קופון כל תקופה ואת הערך הנקוב בסוף. המחיר = הערך הנוכחי של כל התשלומים.' },
+    { t: 'קופון', k: ['קופון'], d: 'תשלום הריבית התקופתי של אג"ח – אחוז מהערך הנקוב.' },
+    { t: 'ערך נקוב', k: ['ערך נקוב', 'הערך הנקוב'], d: 'הסכום שהאג"ח מחזירה בפדיון, ועליו מחשבים את הקופון.' },
+    { t: 'תשואה לפדיון (YTM)', k: ['תשואה לפדיון', 'YTM'], d: 'הריבית שבה הערך הנוכחי של כל תשלומי האג"ח שווה למחירה – ה-IRR של קניית האג"ח. מחיר עולה ⇒ תשואה יורדת.' },
+    { t: 'אג"ח קופון אפס', k: ['קופון אפס'], d: 'אג"ח בלי קופונים – משלמת רק את הערך הנקוב בסוף: $P = \\frac{F}{(1+r)^n}$.' },
+    { t: 'מודל גורדון', k: ['גורדון', 'מודל גורדון'], d: 'מחיר מניה לפי דיבידנדים שצומחים בקצב קבוע g: $P_0 = \\frac{D_1}{r - g}$.' },
+    { t: 'דיבידנד', k: ['דיבידנד', 'דיבידנדים'], d: 'החלק מהרווח שהחברה מחלקת לבעלי המניות.' },
+    { t: 'תזרים מזומנים', k: ['תזרים מזומנים', 'תזרים', 'תזרימים'], d: 'הכסף שבאמת נכנס ויוצא בכל תקופה (לא רווח חשבונאי). את זה מהוונים בניתוח פרויקטים.' },
+    { t: 'פחת', k: ['פחת'], d: 'הוצאה חשבונאית על שחיקת ציוד. לא יוצא כסף בפועל, אבל הפחת מקטין את המס.' },
+    { t: 'מגן מס', k: ['מגן מס', 'מגן המס'], d: 'החיסכון במס בזכות הוצאה מוכרת (כמו פחת): פחת × שיעור המס. זה תזרים חיובי.' },
+    { t: 'הון חוזר', k: ['הון חוזר'], d: 'כסף שנקשר במלאי ובלקוחות בזמן הפרויקט. יוצא בהתחלה וחוזר בסוף הפרויקט.' },
+    { t: 'ערך גרט', k: ['ערך גרט', 'גרט'], d: 'הסכום שמקבלים ממכירת הציוד בסוף הפרויקט. אם הוא גבוה מהערך בספרים – משלמים מס רווחי הון על ההפרש.' },
+    { t: 'עלות שקועה', k: ['עלות שקועה', 'עלויות שקועות'], d: 'כסף שכבר הוצא ולא יחזור, מה שלא נחליט. <b>לא</b> נכנס לניתוח הכדאיות.' },
+    { t: 'עלות אלטרנטיבית', k: ['עלות אלטרנטיבית', 'עלויות אלטרנטיביות'], d: 'מה שמוותרים עליו כשבוחרים בפרויקט (למשל שכירות שהיו מקבלים על המבנה). <b>כן</b> נכנסת לתזרים.' }
+  ]
+};
+
+/* ===== Terms: highlight glossary terms in the text; tap / hover shows the definition ===== */
+(function () {
+  const curCK = () => { try { return CK; } catch (e) { return 'prices'; } };
+  const cache = {};
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function build(ck) {
+    if (cache[ck]) return cache[ck];
+    const G = (window.GLOSSARY || {})[ck] || [];
+    const keys = [];
+    G.forEach((g, i) => g.k.forEach(k => keys.push([k, i])));
+    keys.sort((a, b) => b[0].length - a[0].length);
+    const map = new Map(keys.map(([k, i]) => [k, i]));
+    const alt = keys.map(([k]) => esc(k)).join('|');
+    // group 1 = Hebrew prefix letters (kept outside the highlight), group 2 = the term
+    const re = alt ? new RegExp(`(?<![\\u0590-\\u05FFA-Za-z0-9])([ובכלמשה]{0,2}-?)?(${alt})(?![\\u0590-\\u05FFA-Za-z0-9²])`, 'g') : null;
+    return (cache[ck] = { G, map, re });
+  }
+  const NOT = 'svg,.m,button,a,select,textarea,input,.term,.tabs,.st-ctrl,.st-layers,.st-presets,.st-tip,.gloss-pop,nav,.topbar,.gl-page,h1,.qh,.verdict,.k,.st-h';
+  const SCOPE = '.card,.box,.q,.lab,.tq,.st-out,.gcard,.st-card,details,li,section,.hero,.tile';
+  let marked = new WeakMap();
+  window.addEventListener('hashchange', () => { marked = new WeakMap(); });
+  function mark(root) {
+    const ck = curCK(); const T = build(ck); if (!T.re) return;
+    const main = document.querySelector('main'); if (!main) return;
+    let start = root && root.nodeType === 1 ? root : main; if (start.contains(main)) start = main;
+    if (!main.contains(start) && start !== main) return;
+    if (start.closest && start.closest(NOT)) return;
+    const walker = document.createTreeWalker(start, NodeFilter.SHOW_TEXT, { acceptNode: n => (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest(NOT))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(tn => {
+      const txt = tn.nodeValue; T.re.lastIndex = 0; let m; const hits = [];
+      const scope = tn.parentElement.closest(SCOPE) || main;
+      let used = marked.get(scope); if (!used) { used = new Set(); marked.set(scope, used); }
+      while ((m = T.re.exec(txt))) {
+        const idx = T.map.get(m[2]); if (idx === undefined || used.has(idx)) continue;
+        used.add(idx); hits.push([m.index + (m[1] || '').length, m[2].length, idx]);
+      }
+      if (!hits.length) return;
+      const frag = document.createDocumentFragment(); let pos = 0;
+      hits.forEach(([at, len, idx]) => {
+        if (at > pos) frag.appendChild(document.createTextNode(txt.slice(pos, at)));
+        const sp = document.createElement('span'); sp.className = 'term'; sp.dataset.g = idx; sp.tabIndex = 0; sp.textContent = txt.substr(at, len);
+        frag.appendChild(sp); pos = at + len;
+      });
+      if (pos < txt.length) frag.appendChild(document.createTextNode(txt.slice(pos)));
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+  window.markTerms = mark;
+
+  // popover
+  let pop = null, pinned = false;
+  function show(el, pin) {
+    const T = build(curCK()); const g = T.G[+el.dataset.g]; if (!g) return;
+    if (!pop) { pop = document.createElement('div'); pop.className = 'gloss-pop'; document.body.appendChild(pop); }
+    pop.innerHTML = `<div class="gp-h"><b>${g.t.replace(/\$([^$]+)\$/g, (_, x) => `<span class="m">${mathToHtml(x)}</span>`)}</b><button class="gp-x" aria-label="סגור">✕</button></div><div class="gp-d">${rich(g.d)}</div><a class="gp-a" href="#/${curCK()}/glossary">📖 כל המושגים של הקורס ←</a>`;
+    pop.hidden = false; pinned = !!pin;
+    const r = el.getBoundingClientRect(); const W = Math.min(340, window.innerWidth - 24);
+    pop.style.width = W + 'px';
+    let left = r.left + r.width / 2 - W / 2; left = Math.max(12, Math.min(window.innerWidth - W - 12, left));
+    pop.style.left = (left + window.scrollX) + 'px';
+    const h = pop.offsetHeight; let top = r.bottom + 8; if (top + h > window.innerHeight - 8 && r.top - h - 8 > 8) top = r.top - h - 8;
+    pop.style.top = (top + window.scrollY) + 'px';
+    pop.querySelector('.gp-x').onclick = e => { e.stopPropagation(); hide(true); };
+  }
+  function hide(force) { if (pop && (force || !pinned)) { pop.hidden = true; pinned = false; } }
+  document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.term'); if (t && !pinned) show(t, false); else if (!t && !pinned && !(e.target.closest && e.target.closest('.gloss-pop'))) hide(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('.term');
+    if (t) { e.preventDefault(); show(t, true); return; }
+    if (!(e.target.closest && e.target.closest('.gloss-pop'))) hide(true);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(true); if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('term')) { e.preventDefault(); show(document.activeElement, true); } });
+  window.addEventListener('hashchange', () => hide(true));
+  window.addEventListener('scroll', () => { if (!pinned) hide(); }, { passive: true });
+})();
+
+/* ===== Glossary page ===== */
+ROUTES.glossary = (m) => {
+  const ck = CK; const G = (window.GLOSSARY || {})[ck] || [];
+  const mt = s => s.replace(/\$([^$]+)\$/g, (_, x) => `<span class="m">${mathToHtml(x)}</span>`);
+  const list = G.map((g, i) => ({ g, i })).sort((a, b) => a.g.t.replace(/^[A-Za-z]+[ –-]*/, '').localeCompare(b.g.t.replace(/^[A-Za-z]+[ –-]*/, ''), 'he'));
+  m.innerHTML = `<div class="gl-page"><h1>📖 מילון מושגים – ${window.COURSE.name}</h1>
+  <p class="sub">כל המושגים של הקורס, כל אחד בשפה פשוטה. בכל האתר המושגים האלה מסומנים בקו מנוקד – לחיצה (או מעבר עכבר) על מושג פותחת את ההסבר שלו.</p>
+  <input class="gl-search" type="search" placeholder="🔍 חפש מושג… (למשל IS, גמישות, NPV)">
+  <div class="gl-list">${list.map(({ g }) => `<div class="gl-item" data-s="${(g.t + ' ' + g.k.join(' ')).toLowerCase().replace(/"/g, '&quot;')}"><h3>${mt(g.t)}</h3><div>${rich(g.d)}</div></div>`).join('')}</div>
+  <p class="gl-none small" hidden>לא נמצא מושג כזה.</p></div>`;
+  const inp = m.querySelector('.gl-search');
+  inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); let n = 0; m.querySelectorAll('.gl-item').forEach(it => { const ok = !q || it.dataset.s.includes(q); it.hidden = !ok; if (ok) n++; }); m.querySelector('.gl-none').hidden = n > 0; });
+};
+
+/* ===== Bidi fixer: keeps English / math runs in left-to-right order inside Hebrew text,
+   and points cause→effect arrows the right way in Hebrew sentences. Runs automatically on every render. ===== */
+(function () {
+  const HEB = /[֐-׿]/;
+  const LAT = /[A-Za-zͰ-Ͽ]/;           // Latin + Greek letters
+  const NEU_CH = "\\s0-9.,:;=+\\-−–*/^()\\[\\]%'’·×⇒→⟶⇔↔↑↓≤≥≠≈<>|!?&_₀-₉⁰-⁹√∑$€₪";
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'svg', 'SVG', 'CODE', 'PRE']);
+  const NOGO = 'svg,.m,.ltr,.btn,button:not(.opt),select,.st-ctrl,.st-layers,.st-presets,nav,.nav';
+  const done = new WeakSet();
+  const BLOCK = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'TABLE', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BR', 'SECTION', 'ARTICLE', 'DETAILS', 'SUMMARY', 'DL', 'DT', 'DD', 'HR', 'BLOCKQUOTE', 'LABEL', 'NAV', 'ASIDE', 'MAIN', 'HEADER', 'FOOTER', 'FIGURE']);
+  const LTR_EL = el => el.classList && (el.classList.contains('m') || el.classList.contains('ltr') || el.classList.contains('eq'));
+  const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SUB', 'SUP', 'SPAN', 'U', 'SMALL', 'MARK', 'ABBR', 'A', 'BDI']);
+
+  // split a text into pieces: R (has Hebrew), L (has Latin, no Hebrew), N (neutral: digits, spaces, operators)
+  const tokRe = new RegExp(`([\\u0590-\\u05FF][\\u0590-\\u05FF"'״׳\\-]*)|([A-Za-z\\u0370-\\u03FF∆][A-Za-z\\u0370-\\u03FF0-9₀-₉⁰-⁹'’_]*)|([${NEU_CH}]+)|([\\s\\S])`, 'g');
+  function pieces(text) {
+    const out = []; let m; tokRe.lastIndex = 0;
+    while ((m = tokRe.exec(text))) {
+      const t = m[0]; const k = m[1] ? 'R' : m[2] ? 'L' : m[3] ? 'N' : 'N';
+      if (out.length && out[out.length - 1].k === k) out[out.length - 1].t += t; else out.push({ k, t });
+    }
+    return out;
+  }
+  const isFlipCtx = el => { const d = getComputedStyle(el).direction; return d === 'rtl'; };
+  const flipArrows = s => s.replace(/⇒/g, '⇐').replace(/→/g, '←').replace(/⟶/g, '⟵');
+
+  function processBlock(el) {
+    if (!el || el.nodeType !== 1 || SKIP.has(el.nodeName) || LTR_EL(el) || done.has(el) || el.closest(NOGO)) return;
+    done.add(el);
+    // build unit list from direct children
+    const units = []; // {k:'R'|'L'|'N'|'B', node?, text?, parent text node}
+    for (const n of [...el.childNodes]) {
+      if (n.nodeType === 3) { pieces(n.nodeValue).forEach(p => units.push({ k: p.k, t: p.t, tn: n })); continue; }
+      if (n.nodeType !== 1) continue;
+      if (SKIP.has(n.nodeName) || n.nodeName === 'svg') { units.push({ k: 'B', node: n }); continue; }
+      if (LTR_EL(n)) { units.push({ k: n.classList.contains('eq') ? 'B' : 'L', node: n }); continue; }
+      if (BLOCK.has(n.nodeName) || !INLINE.has(n.nodeName) || getComputedStyle(n).display.indexOf('inline') !== 0) { processBlock(n); units.push({ k: 'B', node: n }); continue; }
+      const txt = n.textContent;
+      if (HEB.test(txt)) { processBlock(n); units.push({ k: 'R', node: n }); }
+      else if (LAT.test(txt) || /[=+^]/.test(txt)) units.push({ k: 'L', node: n });
+      else units.push({ k: 'N', node: n, t: txt, el: 1 });
+    }
+    if (!units.some(u => u.k === 'L')) { flipOnly(el, units); return; }
+    // a line with no Hebrew at all (e.g. a solution step "IS: 0.2Y = 750 − 10000i."): lay it out left-to-right, aligned to the right edge
+    if (!units.some(u => u.k === 'R' || u.k === 'B') && el.childNodes.length) {
+      el.dir = 'ltr'; const ta = getComputedStyle(el).textAlign; if (ta === 'start' || ta === 'left' || ta === 'right' || ta === '-webkit-right') el.style.textAlign = 'right';
+      return;
+    }
+    const hasR = units.some(u => u.k === 'R' || (u.k === 'B' && HEB.test(u.node.textContent || '')));
+    // find groups: L (N* L)* plus attached weak neutrals
+    const groups = []; let i = 0;
+    while (i < units.length) {
+      if (units[i].k !== 'L') { i++; continue; }
+      let s = i, e = i, j = i + 1;
+      while (j < units.length) {
+        if (units[j].k === 'L') { e = j; j++; continue; }
+        if (units[j].k === 'N') { let k = j; let brk = false; while (k < units.length && units[k].k === 'N') { const tt = units[k].t || ''; if ((/[.;!?]\s|\d\)\s/.test(tt) && !/^\s*[=<>]/.test(tt)) || (hasR && /[⇒→⟶]/.test(tt))) brk = true; k++; } if (!brk && k < units.length && units[k].k === 'L') { e = k; j = k + 1; continue; } }
+        break;
+      }
+      groups.push([s, e]); i = e + 1;
+    }
+    // single run, no Hebrew around, block already flows right: still isolate so punctuation stays put
+    if (!groups.length) return;
+    // rebuild children
+    const frag = document.createDocumentFragment();
+    const used = new Set();
+    let gi = 0;
+    const emit = (u, flip) => {
+      if (u.node) { frag.appendChild(u.node); return; }
+      frag.appendChild(document.createTextNode(flip ? flipArrows(u.t) : u.t));
+    };
+    const rtl = isFlipCtx(el);
+    for (let x = 0; x < units.length; x++) {
+      const g = groups[gi];
+      if (g && x === g[0]) {
+        // extend start with leading neutral that carries meaning (digits/operators), not spaces/punct
+        let lead = '';
+        const prev = frag.lastChild;
+        if (prev && prev.nodeType === 3) {
+          const mm = prev.nodeValue.match(/((?:[0-9(√Δ∆−\-+][0-9.,\s]*)?[0-9(√Δ∆][0-9.,]*\s*[=+\-−*/·×^]\s*)$/);
+          if (mm) { lead = mm[1]; prev.nodeValue = prev.nodeValue.slice(0, -lead.length); }
+        }
+        // trailing meaningful neutral after group (e.g. "%", "↑", ")" or "= 5")
+        let tail = ''; const nx = units[g[1] + 1];
+        if (nx && nx.k === 'N' && !nx.node) {
+          const mm = nx.t.match(/^(\s*(?:[=<>≤≥≈]\s*-?[0-9]+(?:[.,][0-9]+)*%?|[0-9.,]*[%↑↓'’]+|[0-9]+(?:\.[0-9]+)?(?![.,]\s)))/);
+          if (mm && mm[1].trim()) { tail = mm[1]; nx.t = nx.t.slice(tail.length); }
+        }
+        const span = document.createElement('span'); span.className = 'ltr'; span.dir = 'ltr';
+        if (lead) span.appendChild(document.createTextNode(lead));
+        for (let y = g[0]; y <= g[1]; y++) { const u = units[y]; if (u.node) span.appendChild(u.node); else span.appendChild(document.createTextNode(u.t)); }
+        if (tail) span.appendChild(document.createTextNode(tail));
+        // balance parentheses: if more ')' than '(' move trailing ')' out
+        const tc = span.textContent; const op = (tc.match(/\(/g) || []).length, cl = (tc.match(/\)/g) || []).length;
+        if (op > cl && span.firstChild && span.firstChild.nodeType === 3 && span.firstChild.nodeValue.startsWith('(') && op - cl === 1) { span.firstChild.nodeValue = span.firstChild.nodeValue.slice(1); frag.appendChild(document.createTextNode('(')); }
+        // single existing ltr element — don't double wrap
+        if (span.childNodes.length === 1 && span.firstChild.nodeType === 1 && LTR_EL(span.firstChild)) frag.appendChild(span.firstChild);
+        else frag.appendChild(span);
+        x = g[1]; gi++; continue;
+      }
+      emit(units[x], rtl && hasR && !units[x].node && /[⇒→⟶]/.test(units[x].t));
+    }
+    el.textContent = '';
+    el.appendChild(frag);
+  }
+  function flipOnly(el, units) {
+    if (!isFlipCtx(el)) return;
+    if (!units.some(u => u.k === 'R' || (u.node && u.k === 'R'))) return;
+    units.forEach(u => { if (!u.node && u.tn && /[⇒→⟶]/.test(u.t)) u.flip = 1; });
+    const tns = new Set(units.filter(u => u.flip).map(u => u.tn));
+    tns.forEach(tn => {
+      // flip only arrows in this text node that sit between Hebrew/neutral (no Latin in node)
+      const ps = pieces(tn.nodeValue); tn.nodeValue = ps.map(p => p.k === 'N' ? flipArrows(p.t) : p.t).join('');
+    });
+  }
+
+  let busy = false, obs = null;
+  function run(root) {
+    if (busy) return; busy = true;
+    try {
+      if (window.markTerms) { try { window.markTerms(root); } catch (e) { console.warn('terms', e); } }
+      const blocks = root.nodeType === 1 ? [root, ...root.querySelectorAll('p,li,td,th,dd,dt,h1,h2,h3,h4,h5,h6,label,summary,.qt,.hint,.sol,.box,.tq,.stmt,.verdict,.small,.sub,div')] : [];
+      const seen = new Set();
+      for (const b of blocks) {
+        if (seen.has(b) || b.closest(NOGO)) continue;
+        // only process "leaf-ish" blocks: those with direct non-empty text
+        if (![...b.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
+        seen.add(b); processBlock(b);
+      }
+    } catch (e) { console.warn('bidi', e); }
+    if (obs) obs.takeRecords();
+    busy = false;
+  }
+  window.bidiFix = run;
+  let pend = new Set(), t = null;
+  obs = new MutationObserver(ms => {
+    if (busy) return;
+    ms.forEach(m => { if (m.type === 'characterData') return; if (m.target && m.target.nodeType === 1) done.delete(m.target); m.addedNodes.forEach(n => { const el = n.nodeType === 1 ? n : n.parentElement; if (el && !el.closest('svg,.ltr,.m')) { if (n.nodeType === 3) done.delete(el); pend.add(el); } }); });
+    if (pend.size && !t) t = requestAnimationFrame(() => { t = null; const list = [...pend]; pend = new Set(); list.forEach(el => { if (el.isConnected) run(el); }); });
+  });
+  const start = () => { run(document.body); obs.observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+})();
 
 window.COURSES = window.COURSES || {};
 window.COURSE = { key: 'prices', name: "תורת המחירים א'", short: 'מחירים א\'', logo: '₪', lessons: [], questions: {}, exams: {}, games: [],
