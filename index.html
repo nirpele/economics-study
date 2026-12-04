@@ -237,6 +237,14 @@ svg text{unicode-bidi:plaintext;paint-order:stroke;stroke:var(--panel);stroke-wi
 .st-legend dd{margin:0 0 4px;color:var(--ink)}
 .st-card .axnote{font-size:12.5px}
 @media(max-width:900px){.st-body{grid-template-columns:1fr}.st-ctrl{position:static;max-height:none}.st-out{grid-template-columns:1fr}.st-panels{grid-template-columns:1fr}}
+
+/* drag handles */
+.st-h{cursor:grab;touch-action:none}
+.st-h .hr{transition:r .15s}
+.st-h:hover .hr{r:13}
+.studio.dragging,.studio.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.studio.dragging .st-h .hr{r:13}
+.st-draghint{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent);border-radius:999px;padding:3px 10px;margin-top:4px}
 </style></head><body>
 <div class="topbar"><button id="menuBtn">☰ תפריט</button><b>תורת המחירים א'</b></div>
 <div class="layout"><nav class="side"></nav><main></main></div>
@@ -974,10 +982,11 @@ const stF = (v, d = 2) => { if (!isFinite(v)) return '—'; const a = Math.abs(v
 /* ---------- one panel (SVG builder) ---------- */
 function StPanel(o) {
   const W = o.w || 540, H = o.h || 380, pl = 62, pr = 26, pt = 34, pb = 48;
+  const fz = window.__stFz; if (fz) { o = { ...o, xmin: fz[0], xmax: fz[1], ymin: fz[2], ymax: fz[3] }; }
   const x0 = o.xmin || 0, y0 = o.ymin || 0, xm = isFinite(o.xmax) && o.xmax > x0 ? o.xmax : x0 + 1, ym = isFinite(o.ymax) && o.ymax > y0 ? o.ymax : y0 + 1;
   const X = x => pl + (x - x0) / (xm - x0) * (W - pl - pr), Y = y => H - pb - (y - y0) / (ym - y0) * (H - pt - pb);
   const cid = 'cp' + Math.random().toString(36).slice(2, 9);
-  const G = [], T = [], MK = {};
+  const G = [], T = [], H_ = [], MK = {};
   const mk = c => { const v = stCol(c); if (!MK[v]) MK[v] = cid + 'm' + Object.keys(MK).length; return MK[v]; };
   const tipA = t => t ? ` data-tip="${stEsc(t)}"` : '';
   const sty = (q = {}) => `stroke="${stCol(q.c)}" stroke-width="${q.w || 2.6}"${q.dash ? ` stroke-dasharray="${q.dash === 2 ? '2 5' : '8 6'}"` : ''}${q.ghost ? ' opacity=".35"' : ''} fill="none" stroke-linecap="round" stroke-linejoin="round"`;
@@ -1031,6 +1040,13 @@ function StPanel(o) {
       if (ly !== undefined && ly !== null) T.push(`<text x="${pl - 6}" y="${Y(y) - 5}" font-size="11.5" fill="${stCol(q.c || 'm')}" text-anchor="end" font-weight="700"${q.ghost ? ' opacity=".55"' : ''}>${ly}</text>`);
       return api;
     },
+    handle(x, y, key, q = {}) {
+      if (!inb(x, y)) return api; x = Math.min(xm, Math.max(x0, x)); y = Math.min(ym, Math.max(y0, y));
+      const cx = X(x), cy = Y(y), c = stCol(q.c || 1), d = q.dir || 'x';
+      const g = d === 'x' ? '⇆' : d === 'y' ? '⇅' : '✥';
+      H_.push(`<g class="st-h" data-h="${key}"${tipA((q.tip ? q.tip + '<br>' : '') + '<b>✋ גרור אותי</b>')}><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/><circle class="hr" cx="${cx}" cy="${cy}" r="10" fill="var(--panel)" stroke="${c}" stroke-width="3.2"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="${c}"/><text x="${cx}" y="${cy - 15}" text-anchor="middle" font-size="15" font-weight="700" fill="${c}">${g}</text></g>`);
+      return api;
+    },
     raw(s) { G.push(s); return api; },
     svg() {
       const xt = stTicks(x0, xm, o.xn || 6), yt = stTicks(y0, ym, o.yn || 5);
@@ -1041,7 +1057,7 @@ function StPanel(o) {
       const ax = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr + 8}" y2="${H - pb}" stroke="var(--gaxis)" stroke-width="1.6" marker-end="url(#${cid}x)"/><line x1="${pl}" y1="${H - pb}" x2="${pl}" y2="${pt - 10}" stroke="var(--gaxis)" stroke-width="1.6" marker-end="url(#${cid}x)"/>
       <text class="axl" x="${W - pr}" y="${H - 6}" font-size="14" fill="var(--gaxis)" text-anchor="end" font-weight="700">${o.xl || 'X'}</text>
       <text class="ayl" x="${pl - 8}" y="${pt - 18}" font-size="14" fill="var(--gaxis)" text-anchor="start" font-weight="700">${o.yl || 'Y'}</text>`;
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" class="stsvg">${defs}${grid}${ax}<g clip-path="url(#${cid})">${G.join('')}</g>${T.join('')}</svg>`;
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" class="stsvg" data-m="${[pl, pr, pt, pb, W, H, x0, xm, y0, ym].join(',')}">${defs}${grid}${ax}<g clip-path="url(#${cid})">${G.join('')}</g>${T.join('')}${H_.join('')}</svg>`;
     }
   };
   return api;
@@ -1058,6 +1074,7 @@ function runStudio(host, cfg) {
   let base = null, baseS = null;
   const layers = {}; cfg.panels.forEach(pn => pn.layers.forEach(l => { layers[pn.id + ':' + l[0]] = l[2] !== false; }));
   const shown = {}; cfg.panels.forEach(pn => { shown[pn.id] = pn.on !== false; });
+  let freeze = null, drag = null;
   let step = null; // walkthrough step index (null = free mode)
   root.innerHTML = `
   <div class="st-head"><h2>${cfg.icon || '📈'} ${cfg.title}</h2><div class="st-intro">${cfg.intro || ''}</div></div>
@@ -1070,7 +1087,7 @@ function runStudio(host, cfg) {
     </aside>
     <div class="st-main">
       <div class="st-walk" hidden></div>
-      <div class="st-panels">${cfg.panels.map(pn => `<div class="st-card" data-card="${pn.id}"><div class="st-ct"><b>${pn.t}</b>${pn.sub ? `<span class="small">${pn.sub}</span>` : ''}</div>
+      <div class="st-panels">${cfg.panels.map(pn => `<div class="st-card" data-card="${pn.id}"><div class="st-ct"><b>${pn.t}</b>${pn.sub ? `<span class="small">${pn.sub}</span>` : ''}${pn.drag ? `<span class="st-draghint">✋ ${pn.dragHint || 'אפשר לתפוס את העיגולים בגרף ולגרור'}</span>` : ''}</div>
         <div class="st-layers">${pn.layers.map(l => `<button class="lay" data-lay="${pn.id}:${l[0]}" data-tip="${stEsc((cfg.info && cfg.info[l[0]]) || '')}"><i style="background:${stCol(l[3] || 1)}"></i>${l[1]}</button>`).join('')}</div>
         <div class="st-fig" data-fig="${pn.id}"></div></div>`).join('')}</div>
       <div class="st-out"><div class="st-tab"></div><div class="box idea st-exp"></div></div>
@@ -1090,7 +1107,7 @@ function runStudio(host, cfg) {
     cfg.panels.forEach(pn => {
       const card = $q(`[data-card="${pn.id}"]`); card.hidden = !shown[pn.id]; if (!shown[pn.id]) return;
       const on = k => L[pn.id + ':' + k];
-      const svg = pn.draw(S, B, on, P);
+      window.__stFz = freeze ? freeze[pn.id] : null; let svg; try { svg = pn.draw(S, B, on, P); } finally { window.__stFz = null; }
       $q(`[data-fig="${pn.id}"]`).innerHTML = svg;
       $$q(`[data-lay^="${pn.id}:"]`).forEach(b => b.classList.toggle('off', !L[b.dataset.lay]));
     });
@@ -1140,7 +1157,40 @@ function runStudio(host, cfg) {
   }));
   // tooltip
   const tip = $q('.st-tip');
+  /* ---- drag handles ---- */
+  const itemOf = id => { for (const g of cfg.controls) for (const it of g.items) if (it.id === id) return it; return null; };
+  const clampP = (id, v) => { const it = itemOf(id); if (!it || it.opts) return v; v = Math.min(it.max, Math.max(it.min, v)); const st = it.step || 0; return st ? Math.round((v - it.min) / st) * st + it.min : v; };
+  const toData = (svg, ev) => {
+    const m = svg.dataset.m.split(',').map(Number); const [pl, pr, pt, pb, W, H, x0, xm, y0, ym] = m;
+    const pnt = svg.createSVGPoint(); pnt.x = ev.clientX; pnt.y = ev.clientY; const q = pnt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: x0 + (q.x - pl) / (W - pl - pr) * (xm - x0), y: y0 + (H - pb - q.y) / (H - pt - pb) * (ym - y0) };
+  };
+  const solve = (spec, pt) => {
+    if (spec.set) { const u = spec.set(pt, P, cfg.compute(P)) || {}; Object.keys(u).forEach(k => { P[k] = clampP(k, u[k]); }); return; }
+    const it = itemOf(spec.p); if (!it) return; const t = pt[spec.axis || 'x'];
+    const g = v => { const v2 = spec.f(cfg.compute({ ...P, [spec.p]: v }), pt); return isFinite(v2) ? v2 - t : NaN; };
+    let lo = it.min, hi = it.max, glo = g(lo), ghi = g(hi);
+    if (!(glo * ghi < 0)) { P[spec.p] = clampP(spec.p, Math.abs(glo) < Math.abs(ghi) || !isFinite(ghi) ? lo : hi); return; }
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2, gm = g(mid); if (!isFinite(gm)) break; if (gm * glo <= 0) { hi = mid; } else { lo = mid; glo = gm; } }
+    P[spec.p] = clampP(spec.p, (lo + hi) / 2);
+  };
+  root.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('.st-h')) e.preventDefault(); }, { passive: false });
+  root.addEventListener('pointerdown', e => {
+    const h = e.target.closest && e.target.closest('.st-h'); if (!h) return;
+    const fig = h.closest('[data-fig]'); const pn = cfg.panels.find(p => p.id === fig.dataset.fig); const spec = pn && pn.drag && pn.drag[h.dataset.h]; if (!spec) return;
+    e.preventDefault(); cancelAnimationFrame(anim); step = null; $q('.st-walk').hidden = true;
+    freeze = {}; $$q('[data-fig] svg.stsvg').forEach(sv => { const m = sv.dataset.m.split(',').map(Number); freeze[sv.closest('[data-fig]').dataset.fig] = [m[6], m[7], m[8], m[9]]; });
+    if (!base) { base = { ...P }; baseS = cfg.compute(P); }
+    drag = { spec, fig: fig.dataset.fig }; root.classList.add('dragging'); tip.hidden = true;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || !root.isConnected) return; const sv = $q(`[data-fig="${drag.fig}"] svg.stsvg`); if (!sv) return;
+    solve(drag.spec, toData(sv, e)); draw();
+  });
+  const endDrag = () => { if (!drag) return; drag = null; freeze = null; root.classList.remove('dragging'); draw(); };
+  window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
   root.addEventListener('mousemove', e => {
+    if (drag) return;
     const el = e.target.closest('[data-tip]'); const t = el && el.dataset.tip;
     if (!t) { tip.hidden = true; return; }
     tip.innerHTML = t; tip.hidden = false;
@@ -2646,6 +2696,7 @@ window.COURSES.prices = window.COURSE;
     panels: [
       { id: 'xy', t: 'מרחב הסלים (X, Y)', sub: 'הקו הכחול = קו התקציב; הירוק = עקומת האדישות שעוברת בסל האופטימלי.',
         layers: [['bl', 'קו תקציב', 1, 1], ['ic', 'עקומת אדישות', 1, 3], ['map', 'מפת אדישות', 0, 'm'], ['opt', 'סל אופטימלי', 1, 2], ['icc', 'ICC', 1, 4], ['pcc', 'PCC', 1, 'r']],
+        drag: { bx: { set: (pt, P) => ({ px: P.I / Math.max(pt.x, 1e-3) }) }, by: { set: (pt, P) => ({ py: P.I / Math.max(pt.y, 1e-3) }) }, bi: { set: (pt, P) => ({ I: P.px * pt.x + P.py * pt.y }) } }, dragHint: 'גרור את קצוות קו התקציב (מחירים) או את אמצעו (הכנסה)',
         draw(S, B, on) {
           const all = [S, B].filter(Boolean);
           const xm = Math.max(...all.map(s => s.I / s.px)) * 1.12, ym = Math.max(...all.map(s => s.I / s.py)) * 1.12;
@@ -2663,10 +2714,12 @@ window.COURSES.prices = window.COURSE;
           if (on('ic')) G.path(icPath(S.t, S.U, S.a, xm, ym), { c: 3, w: 2.8, lab: 'U*', tip: `עקומת האדישות של הסל האופטימלי (U = ${stF(S.U, 3)}). בסל הפנימי היא <b>משיקה</b> לקו התקציב: MRS = P<sub>X</sub>/P<sub>Y</sub>.` });
           if (B && on('opt')) G.pt(B.x, B.y, 'A₀', { c: 2, ghost: 1 });
           if (on('opt')) { G.guide(S.x, S.y, stF(S.x), stF(S.y)); G.pt(S.x, S.y, B ? 'A₁' : 'A', { c: 2, tip: `הסל האופטימלי: X* = ${stF(S.x)}, Y* = ${stF(S.y)}.` }); if (B) G.arrow(B.x, B.y, S.x, S.y, { c: 2 }); }
+          if (S.ok) { G.handle(S.I / S.px, 0, 'bx', { c: 1, dir: 'x', tip: 'גרור כדי לשנות את מחיר X (הקו מסתובב סביב החותך של Y)' }); G.handle(0, S.I / S.py, 'by', { c: 1, dir: 'y', tip: 'גרור כדי לשנות את מחיר Y (הקו מסתובב סביב החותך של X)' }); G.handle(S.I / S.px / 2, S.I / S.py / 2, 'bi', { c: 1, dir: 'xy', tip: 'גרור כדי להזיז את קו התקציב במקביל (שינוי הכנסה)' }); }
           return G.svg();
         } },
       { id: 'dm', t: 'עקומת הביקוש ל-X', sub: 'כמה X נקנה בכל מחיר (I ו-P<sub>Y</sub> קבועים). המקווקו = ביקוש מפוצה (היקס).',
         layers: [['d', 'ביקוש מרשל', 1, 1], ['h', 'ביקוש מפוצה (היקס)', 1, 3], ['pt', 'הנקודה', 1, 2]],
+        drag: { p: { set: pt => ({ px: pt.y }) } }, dragHint: 'גרור את הנקודה לאורך עקומת הביקוש',
         draw(S, B, on) {
           if (!S.ok) return StPanel({ xmax: 1, ymax: 1, xl: 'X', yl: 'PX' }).svg();
           const pm = Math.max(S.px, B ? B.px : 0) * 2.2;
@@ -2679,10 +2732,12 @@ window.COURSES.prices = window.COURSE;
           if (on('h') && S.t !== 'sub') { const U = S.U; G.fx(p => hicksX(S.t, p, S.py, U, S.a, S.I), pm * .05, pm, { c: 3, w: 2.2, dash: 1, n: 60, lab: 'H', labAt: 'start', tip: 'ביקוש מפוצה (היקס): הכמות כשמפצים את הצרכן כך שהתועלת נשארת U*. רק השפעת תחלופה ⇒ תמיד יורד. אם X נורמלי – תלול יותר מ-D; נחות – מתון יותר; ניטרלי – זהה.' }); }
           if (B && on('pt')) G.pt(B.x, B.px, '', { c: 2, ghost: 1 });
           if (on('pt')) { G.guide(S.x, S.px, stF(S.x), stF(S.px)); G.pt(S.x, S.px, '', { c: 2 }); }
+          if (on('pt')) G.handle(S.x, S.px, 'p', { c: 2, dir: 'y', tip: 'גרור למעלה/למטה כדי לשנות את מחיר X ולנוע לאורך עקומת הביקוש' });
           return G.svg();
         } },
       { id: 'en', t: 'עקומת אנגל (X כפונקציה של I)', sub: 'מחירים קבועים. עולה ⇒ נורמלי, אופקית ⇒ ניטרלי, יורדת ⇒ נחות.',
         layers: [['e', 'עקומת אנגל', 1, 4], ['pt', 'הנקודה', 1, 2]],
+        drag: { i: { set: pt => ({ I: pt.x }) } }, dragHint: 'גרור את הנקודה לאורך עקומת אנגל',
         draw(S, B, on) {
           if (!S.ok) return StPanel({ xmax: 1, ymax: 1, xl: 'I', yl: 'X' }).svg();
           const Im = Math.max(S.I, B ? B.I : 0) * 2;
@@ -2694,6 +2749,7 @@ window.COURSES.prices = window.COURSE;
           if (on('e')) G.fn(I => eX(S, I), Im * .01, Im, { c: 4, w: 3, lab: 'אנגל', tip: 'עקומת אנגל: כמה X נקנה בכל רמת הכנסה. השיפוע מראה את סוג המוצר: עולה = נורמלי (וגמישות &gt;1 = מותרות), אופקית = ניטרלי, יורדת = נחות.' });
           if (B && on('pt')) G.pt(B.I, B.x, '', { c: 2, ghost: 1 });
           if (on('pt')) { G.guide(S.I, S.x, stF(S.I), stF(S.x)); G.pt(S.I, S.x, '', { c: 2 }); }
+          if (on('pt')) G.handle(S.I, S.x, 'i', { c: 2, dir: 'x', tip: 'גרור ימינה/שמאלה כדי לשנות את ההכנסה ולנוע לאורך עקומת אנגל' });
           return G.svg();
         } }
     ],
@@ -2776,7 +2832,8 @@ window.COURSES.prices = window.COURSE;
       panels: [
         { id: 'xy', t: 'מרחב הסלים', sub: 'A₀ = לפני, H/S = אחרי פיצוי, A₁ = אחרי. חץ ירוק = תחלופה, חץ סגול = הכנסה.',
           layers: [['b0', 'קו תקציב ישן', 1, 'm'], ['b1', 'קו תקציב חדש', 1, 1], ['bc', 'קו מפוצה', 1, 't'], ['u0', 'U₀', 1, 3], ['u1', 'U₁', 1, 2], ['sub', 'השפעת תחלופה', 1, 3], ['inc', 'השפעת הכנסה', 1, 4], ['pts', 'נקודות', 1, 'a']],
-          draw(S, B, on) {
+          drag: { p1: { set: (pt, P, S) => ({ p1: S.I / Math.max(pt.x, 1e-3) }) }, p0: { set: (pt, P, S) => ({ p0: S.I / Math.max(pt.x, 1e-3) }) } }, dragHint: 'גרור את קצה קו התקציב החדש (או הישן) על ציר X',
+        draw(S, B, on) {
             const xm = Math.max(S.I / Math.min(S.p0, S.p1), S.IS / S.p1, S.IH / S.p1) * 1.08, ym = Math.max(S.I, S.IS, S.IH) * 1.1;
             const G = StPanel({ xmax: xm, ymax: ym, xl: 'X', yl: 'Y' });
             if (S.same) return G.label(xm * .1, ym * .5, 'שנה את המחיר "אחרי" כדי לראות פירוק', { c: 'm' }).svg();
@@ -2801,14 +2858,17 @@ window.COURSES.prices = window.COURSE;
               G.pt(S.x1, S.y1, 'A₁', { c: 2, tip: `A₁ = (${stF(S.x1)}, ${stF(S.y1)})` });
             }
             void xc; void yc;
-            return G.svg();
+            if (on('b1')) G.handle(S.I / S.p1, 0, 'p1', { c: 1, dir: 'x', tip: 'גרור כדי לשנות את המחיר החדש P₁' }); if (on('b0')) G.handle(S.I / S.p0, 0, 'p0', { c: 'm', dir: 'x', tip: 'גרור כדי לשנות את המחיר הישן P₀' });
+          return G.svg();
           } },
         { id: 'dm', t: 'מה זה עושה לעקומת הביקוש', sub: 'X על הציר האופקי, P<sub>X</sub> על האנכי. D = ביקוש רגיל (מרשל), H/S = מפוצה.',
           layers: [['d', 'ביקוש מרשל D', 1, 1], ['hd', 'ביקוש מפוצה', 1, 't'], ['pts', 'נקודות', 1, 'a']],
-          draw(S, B, on) {
+          drag: { p1: { set: pt => ({ p1: pt.y }) }, p0: { set: pt => ({ p0: pt.y }) } }, dragHint: 'גרור את הנקודות למעלה/למטה',
+        draw(S, B, on) {
             const xs = [S.x0, S.x1, S.xh, S.xs]; const xm = Math.max(...xs) * 1.35, pm = Math.max(S.p0, S.p1) * 1.4;
             const G = StPanel({ xmax: xm, ymax: pm, xl: 'X', yl: 'PX' });
-            if (S.same) return G.svg();
+            if (S.same) if (on('pts')) { G.handle(S.x1, S.p1, 'p1', { c: 2, dir: 'y', tip: 'גרור כדי לשנות את P₁' }); G.handle(S.x0, S.p0, 'p0', { c: 'm', dir: 'y', tip: 'גרור כדי לשנות את P₀' }); }
+          return G.svg();
             const ext = (xa, pa, xb, pb, c, q) => { const k = (pb - pa) / (xb - xa); const f = x => pa + k * (x - xa); G.fn(f, Math.max(0, Math.min(xa, xb) - xm * .25), Math.min(xm, Math.max(xa, xb) + xm * .25), { c, ...q }); };
             if (on('d')) ext(S.x0, S.p0, S.x1, S.p1, 1, { w: 3, lab: 'D', tip: S.type === 'giffen' ? 'בגיפן עקומת הביקוש <b>עולה</b>: מחיר גבוה יותר ⇒ כמות גדולה יותר.' : 'ביקוש מרשל – מחבר את A₀ ו-A₁. השיפוע כולל את שתי ההשפעות.' });
             if (on('hd') && S.meth !== 's') ext(S.x0, S.p0, S.xh, S.p1, 't', { w: 2.2, dash: 1, lab: 'H', tip: 'ביקוש מפוצה (היקס) – רק השפעת תחלופה, ולכן תמיד יורד.' });
@@ -4092,6 +4152,7 @@ const D$ = '&#36;';
     panels: [
       { id: 'ae', t: 'שוק המוצרים – ההוצאה המצרפית (קו 45°)', sub: 'בריבית של שיווי המשקל. החיתוך = Y.',
         layers: [['ae', 'AE', 1, 1], ['q45', 'קו 45°', 1, 'm'], ['pt', 'שיווי משקל', 1, 2]],
+        drag: { g: { p: 'G', axis: 'y', f: S => S.C0 - S.c * S.T0 + S.I0 - S.b * S.i + S.G } }, dragHint: 'גרור את החותך של AE (משנה G)',
         draw(S, B, on) {
           const ym = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.45; const G = StPanel({ xmax: ym, ymax: ym, xl: 'Y', yl: 'AE' });
           const ae = s => Y => s.C0 - s.c * s.T0 + s.c * (1 - s.t) * Y + s.I0 - s.b * s.i + s.G;
@@ -4100,10 +4161,12 @@ const D$ = '&#36;';
           if (on('ae')) G.fn(ae(S), 0, ym, { c: 1, w: 3, lab: 'AE', tip: `${info.ae}<br>שיפוע c(1−t) = ${stF(S.c * (1 - S.t), 3)}; מכפיל K = ${stF(S.K, 2)}.` });
           if (B && on('pt')) G.pt(B.Y, B.Y, '', { c: 2, ghost: 1 });
           if (on('pt')) { G.guide(S.Y, S.Y, stF(S.Y, 0), null); G.pt(S.Y, S.Y, 'E', { c: 2 }); }
+          G.handle(0, S.C0 - S.c * S.T0 + S.I0 - S.b * S.i + S.G, 'g', { c: 1, dir: 'y', tip: 'גרור למעלה/למטה: שינוי בהוצאה הממשלתית G מזיז את AE' });
           return G.svg();
         } },
       { id: 'mm', t: 'שוק הכסף', sub: 'ריבית לעומת כמות הכסף הריאלית M/P.',
         layers: [['md', 'ביקוש לכסף L', 1, 4], ['ms', 'היצע M/P', 1, 3], ['pt', 'שיווי משקל', 1, 2]],
+        drag: { m: { p: 'M', axis: 'x', f: S => S.m }, ib: { set: pt => ({ ibar: pt.y * 100 }) } }, dragHint: 'גרור את היצע הכסף (או את יעד הריבית)',
         draw(S, B, on) {
           const xm = Math.max(S.m, B ? B.m : 0, S.k * S.Y) * 1.6 + 1, ym = 0.15; const G = StPanel({ xmax: xm, ymax: ym, xl: 'M/P', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' });
           const md = s => mm => Math.max(0, (s.L0 + s.k * s.Y - mm) / s.h);
@@ -4114,10 +4177,12 @@ const D$ = '&#36;';
           if (S.rule === 'i') G.hline(S.ibar / 100, { c: 'r', w: 1.6, dash: 2, lab: 'ī', labAt: 'start', tip: 'יעד הריבית של הבנק המרכזי.' });
           if (B && on('pt')) G.pt(B.m, B.i, '', { c: 2, ghost: 1 });
           if (on('pt')) { G.guide(S.m, S.i, stF(S.m, 0), stF(S.i * 100, 2) + '%'); G.pt(S.m, S.i, '', { c: 2 }); }
+          if (S.rule === 'm') G.handle(S.m, ym * .82, 'm', { c: 3, dir: 'x', tip: 'גרור ימינה/שמאלה כדי לשנות את כמות הכסף M' }); else G.handle(xm * .8, S.ibar / 100, 'ib', { c: 'r', dir: 'y', tip: 'גרור כדי לשנות את יעד הריבית' });
           return G.svg();
         } },
       { id: 'islm', t: 'IS-LM', sub: 'החיתוך קובע Y ו-i ברמת המחירים הנוכחית.',
         layers: [['is', 'IS', 1, 1], ['lm', 'LM', 1, 2], ['lras', 'Y_F', 1, 3], ['pt', 'שיווי משקל', 1, 'a']],
+        drag: { is: { p: 'G', axis: 'x', f: (S, pt) => S.K * (S.A - S.b * pt.y) }, lm: { p: 'M', axis: 'x', f: (S, pt) => (S.h * pt.y + S.m - S.L0) / S.k }, lmi: { set: pt => ({ ibar: pt.y * 100 }) } }, dragHint: 'גרור את IS (משנה G) או את LM (משנה M / ריבית)',
         draw(S, B, on) {
           const xm = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.5, ym = 0.15; const G = StPanel({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' });
           if (B && on('is')) G.fn(Y => IS(B, Y), 0, xm, { c: 1, ghost: 1, dash: 1, w: 2 });
@@ -4127,10 +4192,12 @@ const D$ = '&#36;';
           if (on('lras')) G.vline(S.YF, { c: 3, w: 1.6, dash: 2, lab: 'Y<tspan font-size="9">F</tspan>', tip: 'תוצר התעסוקה המלאה (מקו LRAS).' });
           if (B && on('pt')) G.pt(B.Y, B.i, '', { c: 'a', ghost: 1 });
           if (on('pt')) { G.guide(S.Y, S.i, stF(S.Y, 0), stF(S.i * 100, 2) + '%'); G.pt(S.Y, S.i, 'E', { c: 'a' }); if (B) G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' }); }
+          { const ih = Math.min(ym * .85, S.i + .03); if (S.b > 0) G.handle(S.K * (S.A - S.b * ih), ih, 'is', { c: 1, dir: 'x', tip: 'גרור את IS ימינה/שמאלה (מדיניות פיסקלית: משנה G)' }); const il = Math.max(ym * .1, S.i - .025); if (S.rule === 'm') G.handle((S.h * il + S.m - S.L0) / S.k, il, 'lm', { c: 2, dir: 'x', tip: 'גרור את LM ימינה/שמאלה (מדיניות מוניטרית: משנה M)' }); else G.handle(xm * .85, S.ibar / 100, 'lmi', { c: 2, dir: 'y', tip: 'גרור את LM האופקית (יעד הריבית)' }); }
           return G.svg();
         } },
       { id: 'adas', t: 'AD-AS', sub: 'רמת המחירים לעומת התוצר.',
         layers: [['ad', 'AD', 1, 1], ['sras', 'SRAS', 1, 2], ['lras', 'LRAS', 1, 3], ['pbar', 'P קבוע', 1, 4], ['pt', 'שיווי משקל', 1, 'a']],
+        drag: { ad: { p: 'G', axis: 'x', f: (S, pt) => ADY(S, pt.y) }, sras: { p: 'W', axis: 'x', f: (S, pt) => S.z * S.z * pt.y / (2 * S.W) }, lras: { p: 'z', axis: 'x', f: S => S.YF }, pb: { set: pt => ({ Pbar: pt.y }) } }, dragHint: 'גרור את AD (G), SRAS (W), LRAS (פריון) או P̄',
         draw(S, B, on) {
           const Pv = [S.P, B && B.P].filter(v => isFinite(v)); const pm = Math.max(2, ...Pv) * 1.25; const xm = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.6;
           const G = StPanel({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
@@ -4143,10 +4210,12 @@ const D$ = '&#36;';
           if (B && on('pt') && isFinite(B.P)) G.pt(B.Y, B.P, '', { c: 'a', ghost: 1 });
           if (on('pt') && isFinite(S.P)) { G.guide(S.Y, S.P, stF(S.Y, 0), stF(S.P, 3)); G.pt(S.Y, S.P, 'E', { c: 'a' }); if (B && isFinite(B.P)) G.arrow(B.Y, B.P, S.Y, S.P, { c: 'a' }); }
           if (S.lrUndef) G.label(xm * .05, pm * .9, 'ביעד ריבית בטווח הארוך P לא נקבע – בחר M קבועה', { c: 'r' });
+          { const ph = Math.min(pm * .85, (isFinite(S.P) ? S.P : 1) * 1.35); G.handle(ADY(S, ph), ph, 'ad', { c: 1, dir: 'x', tip: 'גרור את AD (משנה G)' }); if (S.reg === 'w') { const ps = (isFinite(S.P) ? S.P : 1) * .6; G.handle(S.z * S.z * ps / (2 * S.W), ps, 'sras', { c: 2, dir: 'x', tip: 'גרור את SRAS (משנה את השכר הנומינלי W)' }); } G.handle(S.YF, pm * .9, 'lras', { c: 3, dir: 'x', tip: 'גרור את LRAS (משנה את הפריון z)' }); if (S.reg === 'p') G.handle(xm * .9, S.Pbar, 'pb', { c: 4, dir: 'y', tip: 'גרור את רמת המחירים הקבועה P̄' }); }
           return G.svg();
         } },
       { id: 'lab', t: 'שוק העבודה', sub: 'השכר הריאלי W/P לעומת כמות העבודה.',
         layers: [['ld', 'ביקוש לעבודה', 1, 1], ['ls', 'היצע עבודה', 1, 2], ['wr', 'W/P בפועל', 1, 'r'], ['pt', 'נקודות', 1, 'a']],
+        drag: { ld: { p: 'z', axis: 'x', f: (S, pt) => Math.pow(S.z / (2 * pt.y), 2) }, ls: { p: 's', axis: 'x', f: (S, pt) => S.s * pt.y }, w: { p: 'W', axis: 'y', f: S => S.w } }, dragHint: 'גרור את עקומות הביקוש וההיצע לעבודה',
         draw(S, B, on) {
           const wm = Math.max(S.ws, S.w, B ? B.w : 0) * 1.8, lm = Math.max(S.Lsf, S.Lemp, S.Lsup) * 1.6;
           const G = StPanel({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' });
@@ -4154,6 +4223,7 @@ const D$ = '&#36;';
           if (on('ls')) G.fx(w => S.s * w, 0, wm, { c: 2, w: 3, lab: 'L<tspan font-size="9">s</tspan>', tip: info.ls });
           if (on('wr') && Math.abs(S.w - S.ws) > 1e-6) { G.hline(S.w, { c: 'r', w: 1.8, dash: 1, tip: info.wr }); if (S.Lsup > S.Lemp + 1e-6) G.line(S.Lemp, S.w, S.Lsup, S.w, { c: 'r', w: 5, tip: `אבטלה: ${stF(S.Lsup - S.Lemp, 1)} (מוצעים ${stF(S.Lsup, 1)}, מועסקים ${stF(S.Lemp, 1)}).` }); }
           if (on('pt')) { G.pt(S.Lsf, S.ws, 'E*', { c: 3, tip: `שיווי משקל בשוק העבודה: W/P = ${stF(S.ws, 2)}, L = ${stF(S.Lsf, 1)}.` }); G.pt(S.Lemp, S.w, '', { c: 'a', tip: `מועסקים בפועל: ${stF(S.Lemp, 1)}` }); }
+          { const wd = S.ws * 1.45; G.handle(Math.pow(S.z / (2 * wd), 2), wd, 'ld', { c: 1, dir: 'x', tip: 'גרור את הביקוש לעבודה (משנה את הפריון z)' }); const wl = S.ws * 1.3; G.handle(S.s * wl, wl, 'ls', { c: 2, dir: 'x', tip: 'גרור את היצע העבודה (משנה s)' }); if (S.reg === 'w') G.handle(lm * .9, S.w, 'w', { c: 'r', dir: 'y', tip: 'גרור את השכר הריאלי (משנה את השכר הנומינלי W)' }); }
           return G.svg();
         } }
     ],
