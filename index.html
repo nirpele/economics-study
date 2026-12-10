@@ -724,12 +724,14 @@ function nav() {
   return `<div class="brand"><div class="logo">${C.logo}</div><div><b>${C.name}</b><small>אתר לימוד אישי · שנה ב' סמסטר א'</small></div></div>
   <div class="cswitch">${Object.values(window.COURSES).map(c => `<a href="#/${c.key}/home" class="${c.key === CK ? 'on' : ''}">${c.logo} ${c.short}</a>`).join('')}</div>
   <a href="${P('home')}" data-r="home"><span class="num">⌂</span>דף הבית</a>
+  <a href="${P('plan')}" data-r="plan"><span class="num">📅</span>התוכנית היומית (כל המקצועות)</a>
   <a href="${P('map')}" data-r="map"><span class="num">🗺</span>מפת הקורס ואיך לומדים</a>
   <h6>שיעורים (לפי המצגות)</h6>
   ${L.map(l => `<a href="${P('lesson/' + l.id)}" data-r="lesson/${l.id}"><span class="num">${l.id}</span>${l.short}<span class="pct">${prog(l.id)}%</span></a>`).join('')}
   <h6>תרגול ומבחנים</h6>
   <a href="${P('guided')}" data-r="guided"><span class="num">🧭</span>חקירות מודרכות (א' עד ת')</a>
   <a href="${P('bank')}" data-r="bank"><span class="num">🔥</span>בנק שאלות קשות</a>
+  <a href="${P('mock')}" data-r="mock"><span class="num">🎲</span>מבחן אקראי מכל החומר</a>
   ${Object.entries(C.exams).map(([k, e]) => `<a href="${P('exam/' + k)}" data-r="exam/${k}"><span class="num">📝</span>${e.navTitle || e.title}</a>`).join('')}
   <a href="${P('booklet')}" data-r="booklet"><span class="num">📘</span>חוברת התרגילים – מדריך</a>
   <h6>כלים</h6>
@@ -779,6 +781,7 @@ ROUTES.home = (m) => {
   <h2>לתרגל כמו במבחן</h2><div class="grid3">
    <a class="tile" href="#/guided"><span class="n">חדש</span><b>🧭 חקירות מודרכות</b><span class="small">בעיה שלמה מא' עד ת', מחולקת לשלבים. נתקעת? נפתח פתק שמסביר את ההיגיון.</span></a>
    ${Object.entries(C.exams).map(([k, e]) => `<a class="tile" href="#/exam/${k}"><span class="n">סימולציה</span><b>${e.title}</b><span class="small">${e.qs.length} שאלות, ציון בסוף + פתרון מלא לכל שאלה.</span></a>`).join('')}
+   <a class="tile" href="#/mock"><span class="n">חדש</span><b>🎲 מבחן אקראי</b><span class="small">10 עד 25 שאלות אקראיות מכל החומר – כל פעם מבחן אחר, עם ציון ופתרונות בסוף.</span></a>
    <a class="tile" href="#/bank"><span class="n">אתגר</span><b>בנק השאלות הקשות</b><span class="small">כל שאלות הקורס במקום אחד, עם סינון לפי נושא.</span></a></div>
   <h2>כלים</h2><div class="grid3">
    ${C.studios ? `<a class="tile" href="#/studio"><span class="n">חדש</span><b>📈 סטודיו גרפים</b><span class="small">גרפים אינטראקטיביים: סליידרים לכל פרמטר, הדלקה וכיבוי של שכבות, לפני/אחרי והסבר לכל שינוי.</span></a>` : ''}
@@ -6407,7 +6410,7 @@ window.COURSES.fin = window.COURSE;
   ];
   const mk = (arr, p, skip) => arr.map((q, i) => ({ id: p + (i + 1), q: q.q, o: q.o, a: q.a, s: q.s, src: 'שאלה ' + (skip && i + 1 >= skip ? i + 2 : i + 1) + ' במקור · שיעור ' + q.l }));
   const C = window.COURSE;
-  C.exams['fe1'] = { navTitle: 'בחינה לדוגמה 1', title: 'בחינה לדוגמה 1 – יסודות המימון א\'', desc: 'מתוך אתר הקורס. 19 שאלות (שאלה 17 הושמטה – הטבלה שלה חסרה בקובץ המקורי). סדר התשובות כמו במקור. הפתרונות חושבו מחדש באופן עצמאי.', note: 'במבחן האמיתי מצורפים דף נוסחאות ולוחות היוון. עבוד עם מחשבון, וכתוב קודם ציר זמן.', qs: mk(E1, 'fe1-', 17) };
+  C.exams['fe1'] = { navTitle: 'בחינה לדוגמה 1', title: 'בחינה לדוגמה 1 – יסודות המימון א\'', desc: 'מתוך אתר הקורס. 19 שאלות (שאלה 17 נמצאת בשיעור 5, כי הטבלה שלה חסרה בקובץ המקורי ושוחזרה מהפתרון). סדר התשובות כמו במקור. הפתרונות חושבו מחדש באופן עצמאי.', note: 'במבחן האמיתי מצורפים דף נוסחאות ולוחות היוון. עבוד עם מחשבון, וכתוב קודם ציר זמן.', qs: mk(E1, 'fe1-', 17) };
   C.exams['fe2'] = { navTitle: 'בחינה לדוגמה 2', title: 'בחינה לדוגמה 2 – יסודות המימון א\'', desc: 'מתוך אתר הקורס. 20 שאלות, סדר התשובות כמו במקור. הפתרונות חושבו מחדש באופן עצמאי.', note: 'שימו לב לשאלות "תזרים" עם עלויות שקועות ולשאלות "חסרים נתונים".', qs: mk(E2, 'fe2-') };
   C.exams['fe3'] = { navTitle: 'בחינה לדוגמה 3', title: 'בחינה לדוגמה 3 – יסודות המימון א\'', desc: 'מתוך אתר הקורס. 19 שאלות (בקובץ המקורי אין שאלה 6). סדר התשובות כמו במקור. הפתרונות חושבו מחדש באופן עצמאי.', note: 'כמה שאלות חוזרות מבחינה 2 בשינוי קטן – בדקו מה בדיוק השתנה.', qs: mk(E3, 'fe3-', 6) };
 })();
@@ -7044,4 +7047,10 @@ function gameSPSS(host) {
   });
 })();
 
-</script></body></html>
+</script>
+<script src="ext/prices-more.js"></script>
+<script src="ext/macro-exams.js"></script>
+<script src="ext/stat-more.js"></script>
+<script src="ext/fin-more.js"></script>
+<script src="ext/plan.js"></script>
+</body></html>
