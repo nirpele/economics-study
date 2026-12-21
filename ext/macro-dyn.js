@@ -79,6 +79,10 @@
   // keep "Y↑" together in right-to-left text: wrap word+arrow in an isolate (ltr for Latin, rtl for Hebrew)
   const colorArrows = s => s.replace(/([^\s⇒(),<>]*)([↑↓])/g, (m, w, a) => `<bdi dir="${/[\u0590-\u05FF]/.test(w) ? 'rtl' : 'ltr'}">${w}<span class="${a === '↑' ? 'u' : 'd'}">${a}</span></bdi>`);
   const D = '&#36;';
+  // comparisons like "K' < K" read backwards inside Hebrew text: isolate them left-to-right
+  const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’.,]+)/g, (m, a, op, b) => `<bdi dir="ltr">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
+  // in a chain step, "C↓ ו-I↓" breaks apart in right-to-left text: write "C↓, I↓"
+  const stepFix = t => t.replace(/\sו-(?=[A-Za-zΔ(])/g, ', ');
   const bisect = (f, lo, hi, it = 90) => { let a = lo, b = hi, fa = f(a); if (!isFinite(fa)) return NaN; if (fa * f(b) > 0) return NaN; for (let k = 0; k < it; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; };
   const M = s => rich(s);
 
@@ -127,7 +131,7 @@
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
-      return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(c.h)}</div>` : ''}<div class="dyn-row">${steps.map((x, k) => `${k ? '<span class="dyn-sep">⬅</span>' : ''}<span class="dyn-chip${k ? '' : ' first'}">${colorArrows(M(x))}</span>`).join('')}</div>${c.n ? `<div class="nt">${M(c.n)}</div>` : ''}</div>`;
+      return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}<div class="dyn-row">${steps.map((x, k) => `${k ? '<span class="dyn-sep">⬅</span>' : ''}<span class="dyn-chip${k ? '' : ' first'}">${colorArrows(M(bx(stepFix(x))))}</span>`).join('')}</div>${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
     }).join('');
     const changed = () => all.filter(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12).map(q => ({ id: q.id, d: Math.sign(P[q.id] - base[q.id]) }));
     const resultLine = S => {
@@ -168,7 +172,7 @@
           return `${M(lab)}: ${AR(d)} ${mine === null ? '' : mine === d ? '<span class="ok">✓</span>' : `<span class="bad">✗ (סימנת ${AR(mine)})</span>`}`;
         });
         const ch = changed(); const chain = cfg.chain(S, B, ch, P, base);
-        box.querySelector('.out').innerHTML = `<div>${lines.join(' · ')}</div>${good === tot ? '<div class="ok">כל הכבוד, צדקת בהכול.</div>' : ''}<div class="dyn-chain" style="margin-top:6px">${chainHtml(chain)}${resultLine(S)}${tk.why ? `<div class="nt small">${M(tk.why)}</div>` : ''}</div><div class="small">הגרף למעלה עבר למצב של התרגיל. "חזרה לנתוני הדוגמה" מחזיר אותו.</div>`;
+        box.querySelector('.out').innerHTML = `<div>${lines.join(' · ')}</div>${good === tot ? '<div class="ok">כל הכבוד, צדקת בהכול.</div>' : ''}<div class="dyn-chain" style="margin-top:6px">${chainHtml(chain)}${resultLine(S)}${tk.why ? `<div class="nt small">${M(bx(tk.why))}</div>` : ''}</div><div class="small">הגרף למעלה עבר למצב של התרגיל. "חזרה לנתוני הדוגמה" מחזיר אותו.</div>`;
       }
     });
     draw();
@@ -284,7 +288,7 @@
       { t: 'שוק הכסף', draw(S, B, p, b) {
         const xm = Math.max(S.mp, B.mp) * 1.7, ym = Math.max(0.08, S.i * 1.8, B.i * 1.8); const G = StPanel({ xmax: xm, ymax: ym, xl: 'M/P', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' });
         G.fn(m => Math.max(0, (b.L0 + b.k * B.Y - m) / b.h), 0, xm, { c: 4, ghost: 1, dash: 1, w: 2 });
-        G.fn(m => Math.max(0, (p.L0 + p.k * S.Y - m) / p.h), 0, xm, { c: 4, w: 3, lab: 'L (ביקוש)', labAt: 'start', ldy: 16 });
+        G.fn(m => Math.max(0, (p.L0 + p.k * S.Y - m) / p.h), 0, xm, { c: 4, w: 3, lab: 'L', labAt: 'start', ldy: 16 });
         G.vline(B.mp, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.mp, { c: 3, w: 3, lab: 'M/P' });
         G.pt(B.mp, B.i, '', { c: 2, ghost: 1 }); G.guide(S.mp, S.i, n(S.mp, 0), pc(S.i, 2)); G.pt(S.mp, S.i, '', { c: 2 });
         return G.svg();
