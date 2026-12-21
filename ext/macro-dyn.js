@@ -82,7 +82,7 @@
   // comparisons like "K' < K" read backwards inside Hebrew text: isolate them left-to-right
   const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’.,]+)/g, (m, a, op, b) => `<bdi dir="ltr">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
   // in a chain step, "C↓ ו-I↓" breaks apart in right-to-left text: write "C↓, I↓"
-  const stepFix = t => t.replace(/\sו-(?=[A-Za-zΔ(])/g, ', ');
+  const stepFix = t => t.replace(/\sו-(?=[A-Za-zΔ(])/g, ', ').replace(/([A-Za-z$;])\s([−+-])\s(?=[A-Za-z])/g, '$1$2');
   const bisect = (f, lo, hi, it = 90) => { let a = lo, b = hi, fa = f(a); if (!isFinite(fa)) return NaN; if (fa * f(b) > 0) return NaN; for (let k = 0; k < it; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; };
   const M = s => rich(s);
 
