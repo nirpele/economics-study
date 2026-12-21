@@ -533,10 +533,10 @@
       { t: 'מדיניות', items: [
         { id: 'G', label: 'צריכה ציבורית G', min: 15000, max: 40000, step: 500, val: 25000, fmt: v => n(v, 0) },
         { id: 'T0', label: 'מסים T', min: 15000, max: 35000, step: 500, val: 25000, fmt: v => n(v, 0) },
-        { id: 'M', label: 'כמות הכסף M', min: 40000, max: 110000, step: 600, val: 64800, fmt: v => n(v, 0) }] },
+        { id: 'M', label: 'כמות הכסף M', min: 40800, max: 110400, step: 600, val: 64800, fmt: v => n(v, 0) }] },
       { t: 'צד ההיצע', items: [
-        { id: 'W', label: 'השכר הנומינלי בהסכם W', min: 110, max: 220, step: 0.8, val: 153.6, fmt: v => n(v, 1) },
-        { id: 'Bp', label: 'פריון (4096 בדוגמה)', min: 3500, max: 4800, step: 16, val: 4096, fmt: v => n(v, 0) },
+        { id: 'W', label: 'השכר הנומינלי בהסכם W', min: 110.4, max: 220, step: 0.8, val: 153.6, fmt: v => n(v, 1) },
+        { id: 'Bp', label: 'פריון (4096 בדוגמה)', min: 3504, max: 4800, step: 16, val: 4096, fmt: v => n(v, 0) },
         { id: 's', label: 'היצע עבודה: L_s = s·(W/P)', min: 1, max: 4, step: 0.05, val: 2, fmt: v => v.toFixed(2) }] },
       { t: 'רגישויות', open: false, items: [
         { id: 'c', label: 'נטייה שולית לצרוך c', min: 0.5, max: 0.8, step: 0.01, val: 0.68, fmt: v => v.toFixed(2) },
@@ -793,7 +793,7 @@
     params: [
       { t: 'משטר ומדיניות', items: [
         { id: 'reg', label: 'משטר שער החליפין', opts: [['f', 'שער נייד (הבנק קובע את M)'], ['x', 'שער קבוע Ē (M נקבע מעצמו)']], val: 'f' },
-        { id: 'M', label: 'כמות הכסף M', min: 50000, max: 100000, step: 500, val: 71666, fmt: v => n(v, 0), show: P => P.reg === 'f' },
+        { id: 'M', label: 'כמות הכסף M', min: 41666, max: 101666, step: 500, val: 71666, fmt: v => n(v, 0), show: P => P.reg === 'f' },
         { id: 'Eb', label: 'השער הקבוע Ē', min: 3, max: 8, step: 0.1, val: 5, fmt: v => v.toFixed(2), show: P => P.reg === 'x' },
         { id: 'G', label: 'צריכה ציבורית G', min: 0, max: 6000, step: 100, val: 2000, fmt: v => n(v, 0) },
         { id: 'is', label: 'הריבית בחו"ל i* (%)', min: 1, max: 8, step: 0.25, val: 4, fmt: v => v + '%' }] },
