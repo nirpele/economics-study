@@ -353,7 +353,7 @@
         const nm = Math.max(8, Math.ceil(Math.max(S.ns, B.ns) * 2.2)); const ym = Math.max(S.TC(1), S.TC(nm), B.TC(1)) * 1.1;
         const G = StPanel({ xmax: nm, ymax: ym, xl: 'n', yl: 'TC' });
         G.fn(B.TC, 0.4, nm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(S.TC, 0.4, nm, { c: 1, w: 3, lab: 'TC', labAt: 'end' });
-        G.fn(k => S.bv * k, 0, nm, { c: 3, w: 1.6, dash: 2, lab: 'עמלות b·n', labAt: 'end', ldy: 14 }); G.fn(k => S.iv * S.Yv / (2 * k), 0.4, nm, { c: 4, w: 1.6, dash: 2, lab: 'ריבית שהפסדת', labAt: 'end', ldy: -4 });
+        G.fn(k => S.bv * k, 0, nm, { c: 3, w: 1.6, dash: 2, lab: 'עמלות', labAt: 'end', ldy: 14 }); G.fn(k => S.iv * S.Yv / (2 * k), 0.4, nm, { c: 4, w: 1.6, dash: 2, lab: 'ריבית שהפסדת', labAt: 'end', ldy: -4 });
         for (let k = 1; k <= nm; k++) G.pt(k, S.TC(k), '', { c: k === S.best ? 2 : 'm', r: k === S.best ? 6 : 3 });
         G.vline(S.ns, { c: 'm', w: 1.2, dash: 2 }); G.label(S.ns, ym * 0.95, 'n* = ' + n(S.ns, 2), { c: 'm', fs: 12, dx: 4 }); G.label(S.best, S.TC(S.best), 'n = ' + S.best, { c: 2, dy: 22, anchor: 'middle' });
         return G.svg();
@@ -480,7 +480,7 @@
         const wm = Math.max(520, S.w * 1.15, B.w * 1.15), lm = 140; const G = StPanel({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' });
         G.fx(B.ld, 0, wm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fx(B.ls, 0, wm, { c: 2, ghost: 1, dash: 1, w: 2 });
         G.fx(S.ld, 0, wm, { c: 1, w: 3, lab: 'L<tspan font-size="9">d</tspan>', labAt: 'start', ldy: 16 }); G.fx(S.ls, 0, wm, { c: 2, w: 3, lab: 'L<tspan font-size="9">s</tspan>' });
-        G.hline(S.w, { c: 'r', w: 1.6, dash: 1 }); G.label(2, S.w, 'W/P בפועל', { c: 'r', fs: 12, dy: -6 });
+        G.hline(S.w, { c: 'r', w: 1.6, dash: 1 }); G.label(2, S.w, 'W/P', { c: 'r', fs: 12, dy: -6 });
         if (S.U > 1e-6) G.line(S.L, S.w, S.Lsup, S.w, { c: 'r', w: 6 });
         G.pt(S.Ls, S.ws, 'E*', { c: 3 }); G.pt(B.L, B.w, '', { c: 'a', ghost: 1 }); G.guide(S.L, S.w, n(S.L, 1), n(S.w, 0)); G.pt(S.L, S.w, '', { c: 'a' });
         return G.svg();
@@ -550,11 +550,11 @@
       return `<div>AD: $Y = ${n(a, 0)}${sg(bco, 0)}/P$ · SRAS: $Y = ${n(q.As, 0)} + \\frac{${n(q.Bp, 0)}^2}{2·${n(q.W, 1)}}P = ${n(q.As, 0)}${sg(q.Bp * q.Bp / (2 * q.W), 0)}P$ · LRAS: $Y_F = ${n(S.YF, 0)}$</div><div>מכפילים: $K = ${n(S.K, 2)}$, $K' = ${n(S.Kp, 2)}$ · $(W/P)^* = ${n(S.ws, 2)}$, $L^* = ${n(S.Lf, 1)}$</div>`; },
     panels: [
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
-        const pm = Math.max(2.4, (isFinite(S.PQ) ? S.PQ : 0) * 1.3, S.PB * 1.3), xm = Math.max(S.YF, B.YF, S.YB) * 1.45;
-        const G = StPanel({ xmin: 40000, xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
+        const pm = Math.max(2, (isFinite(S.PQ) ? S.PQ : 0) * 1.35, S.PB * 1.35), lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), xm = hi + 0.3 * B.YF;
+        const G = StPanel({ xmin: Math.max(0, lo - 0.3 * B.YF), xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
         G.fx(B.AD, 0.15, pm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fx(S.AD, 0.15, pm, { c: 1, w: 3, lab: 'AD', labAt: 'start', ldx: 8 });
         G.fx(Pv => B.SR(Pv, B.q.W), 0.05, pm, { c: 2, ghost: 1, dash: 1, w: 2 }); G.fx(Pv => S.SR(Pv, S.q.W), 0.05, pm, { c: 2, w: 2.6, lab: 'SRAS', labAt: 'end' });
-        if (isFinite(S.PQ) && Math.abs(S.WQ - S.q.W) > 0.05) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (W חדש)', labAt: 'end', ldy: 14 });
+        if (isFinite(S.PQ) && Math.abs(S.WQ - S.q.W) > 0.05) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (Q)', labAt: 'end', ldy: 14 });
         G.vline(B.YF, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS' });
         G.pt(B.YB, B.PB, 'A', { c: 'a', tc: 'a' });
         if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2 }); }
@@ -567,8 +567,8 @@
         const q = S.q, isf = s => Y => isI(s, Y);
         G.fn(isf(B.sB), 0, xm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(Y => lmI(B.q, B.sB, Y), 0, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
         G.fn(isf(S.sB), 0, xm, { c: 1, w: 3, lab: 'IS', labAt: 'start', ldy: 16 });
-        G.fn(Y => lmI(q, S.sB, Y), 0, xm, { c: 2, w: 3, lab: 'LM (ב-P של B)' });
-        if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.fn(Y => lmI(q, S.sQ, Y), 0, xm, { c: 4, w: 2, dash: 1, lab: 'LM (ב-P של Q)', labAt: 'mid', ldy: 16 });
+        G.fn(Y => lmI(q, S.sB, Y), 0, xm, { c: 2, w: 3, lab: 'LM (B)' });
+        if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.fn(Y => lmI(q, S.sQ, Y), 0, xm, { c: 4, w: 2, dash: 1, lab: 'LM (Q)', labAt: 'mid', ldy: 16 });
         G.vline(S.YF, { c: 3, w: 1.4, dash: 2 });
         G.pt(B.YB, B.iB, 'A', { c: 'a' }); if (Math.abs(S.iB - B.iB) > 1e-7 || Math.abs(S.YB - B.YB) > 1) G.pt(S.YB, S.iB, 'B', { c: 2 }); if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.pt(S.YQ, S.iQ, 'Q', { c: 4 });
         return G.svg();
@@ -743,8 +743,9 @@
     panels: [{ t: 'התשואות (גבוה = טוב למשקיע, נמוך = טוב ללווה)', draw(S, B) {
       const ym = Math.max(2, S.la, S.lb, S.ra, S.rb, B.la, B.lb) * 1.25, y0 = Math.min(0, S.ra, S.rb, S.lb) * 1.2;
       const G = StPanel({ xmin: 0, xmax: 4.4, ymin: y0, ymax: ym, xl: 'איפה', yl: 'תשואה %', xn: 1, xtf: () => '' });
-      const bar = (x, v, c, lab) => { G.area([[x - 0.32, 0], [x - 0.32, v], [x + 0.32, v], [x + 0.32, 0]], { c, op: 0.55 }); const top = Math.max(v, 0); G.label(x, top, n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -6 }); G.label(x, top, lab, { c, anchor: 'middle', dy: -24, fs: 12.5 }); };
-      bar(0.7, S.ra, 1, 'משקיע ב-a'); bar(1.6, S.rb, 2, 'משקיע ב-b'); bar(2.8, S.la, 3, 'לווה ב-a'); bar(3.7, S.lb, 4, 'לווה ב-b');
+      const bar = (x, v, c, lab) => { G.area([[x - 0.32, 0], [x - 0.32, v], [x + 0.32, v], [x + 0.32, 0]], { c, op: 0.55 }); const top = Math.max(v, 0); G.label(x, top, n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -6 }); G.label(x, top, lab, { c, anchor: 'middle', dy: -24, fs: 14 }); };
+      bar(0.7, S.ra, 1, 'a'); bar(1.6, S.rb, 2, 'b'); bar(2.8, S.la, 3, 'a'); bar(3.7, S.lb, 4, 'b');
+      G.label(1.15, ym, 'השקעה', { c: 'a', anchor: 'middle', dy: 14 }); G.label(3.25, ym, 'הלוואה', { c: 'a', anchor: 'middle', dy: 14 });
       G.line(0.2, B.ra, 1.1, B.ra, { c: 1, ghost: 1, dash: 1, w: 2 }); G.line(1.1, B.rb, 2.0, B.rb, { c: 2, ghost: 1, dash: 1, w: 2 }); G.line(2.3, B.la, 3.2, B.la, { c: 3, ghost: 1, dash: 1, w: 2 }); G.line(3.2, B.lb, 4.1, B.lb, { c: 4, ghost: 1, dash: 1, w: 2 });
       return G.svg();
     } }],
@@ -812,11 +813,11 @@
       return `<div>${S.reg === 'f' ? `AD (מ-LM, i = i*): $Y = ${n((-300 + 9000 * is_) / 0.25, 0)} + ${n(p.M * 4, 0)}/P$ · q מ-IS: $Y = ${n((810 + p.G - 8500 * is_) / 0.25, 0)} + 19{,}512q$` : `AD (מ-IS עם $q = ĒP^*/P$): $Y = ${n((810 + p.G - 8500 * is_) / 0.25, 0)} + ${n(19512 * p.Eb * p.Ps, 0)}/P$ · M נקבע מ-LM`}</div><div>SRAS: $Y = 5000 + \\frac{${n(p.z, 0)}^2}{2·${n(S.W, 2)}}P$ · LRAS: $Y_F = ${n(S.YF, 0)}$ · $(W/P)^* = ${n(S.ws, 2)}$</div>`; },
     panels: [
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
-        const pm = Math.max(2.4, (S.PQ || 0) * 1.4, (S.PB || 0) * 1.4), xm = Math.max(S.YF, B.YF, S.YB || 0) * 1.4;
-        const G = StPanel({ xmin: 100000, xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
+        const pm = Math.max(2, (S.PQ || 0) * 1.4, (S.PB || 0) * 1.4), lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), xm = hi + 0.25 * B.YF;
+        const G = StPanel({ xmin: Math.max(0, lo - 0.25 * B.YF), xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
         G.fx(B.AD, 0.1, pm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fx(S.AD, 0.1, pm, { c: 1, w: 3, lab: 'AD', labAt: 'start', ldx: 8 });
         G.fx(Pv => S.SR(Pv, S.W), 0.05, pm, { c: 2, w: 2.6, lab: 'SRAS', labAt: 'end' });
-        if (isFinite(S.WQ) && Math.abs(S.WQ - S.W) > 0.01) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (W חדש)', labAt: 'end', ldy: 14 });
+        if (isFinite(S.WQ) && Math.abs(S.WQ - S.W) > 0.01) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (Q)', labAt: 'end', ldy: 14 });
         G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS' });
         G.pt(B.YB, B.PB, 'A', { c: 'a' });
         if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2 }); }
@@ -828,7 +829,7 @@
         const G = StPanel({ xmin: 100000, xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' });
         const isF = (s, g) => Y => (810 + g - 0.25 * Y + 4878 * s.b.q) / 8500, lmF = s => Y => (300 + 0.25 * Y - s.b.M / s.b.P) / 9000;
         G.fn(isF(B, B.Gv), 100000, xm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(lmF(B), 100000, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
-        G.fn(isF(S, S.Gv), 100000, xm, { c: 1, w: 3, lab: 'IS (ב-q של B)', labAt: 'start', ldy: 16 }); G.fn(lmF(S), 100000, xm, { c: 2, w: 3, lab: 'LM (ב-M/P של B)' });
+        G.fn(isF(S, S.Gv), 100000, xm, { c: 1, w: 3, lab: 'IS (B)', labAt: 'start', ldy: 16 }); G.fn(lmF(S), 100000, xm, { c: 2, w: 3, lab: 'LM (B)' });
         G.hline(S.iB, { c: 4, w: 2.2, dash: 1 }); G.label(100000, S.iB, 'i* = ' + pc(S.iB, 2), { c: 4, dy: -6, dx: 6 });
         G.pt(B.YB, B.iB, 'A', { c: 'a', ghost: 1 }); G.pt(S.YB, S.iB, 'B', { c: 2 });
         return G.svg();
