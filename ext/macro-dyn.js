@@ -154,7 +154,7 @@
       const S = cfg.compute(P);
       q$('.dyn-eq').innerHTML = M(cfg.eqs(S, P));
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null;
-      q$('.dyn-figs').innerHTML = cfg.panels.map(pn => `<div class="dyn-fig"><div class="ft">${pn.t}</div>${pn.draw(S, B, P, base)}${pn.leg ? `<div class="dyn-leg"><b>מה כל סימן בגרף:</b>${pn.leg.map(([k, v]) => `<div><bdi dir="ltr" class="k">${k}</bdi> – ${v}</div>`).join('')}</div>` : ''}</div>`).join('');
+      q$('.dyn-figs').innerHTML = cfg.panels.map(pn => `<div class="dyn-fig"><div class="ft">${pn.t}</div>${pn.draw(S, B, P, base)}${pn.leg ? `<div class="dyn-leg"><b>מה כל סימן בגרף:</b>${pn.leg.map(([k, v]) => `<div><bdi dir="ltr" class="k">${k.replace(/[\u2066\u2069]/g, '')}</bdi> – ${v}</div>`).join('')}</div>` : ''}</div>`).join('');
       q$('.dyn-tab').innerHTML = cfg.table ? cfg.table(S, B) : `<table><tr><th></th><th>לפני</th><th>עכשיו</th><th></th></tr>${cfg.rows.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<tr><th>${M(lab)}</th><td class="n">${f(B[k])}</td><td class="n">${f(S[k])}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${AR(d)}</td></tr>`; }).join('')}</table>`;
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
       q$('.dyn-chain').innerHTML = `<b>➜ מודל החצים</b>${ch.length ? chainHtml(list) + resultLine(S) : `<div class="small">עוד לא שינית כלום. ככה העקומות בנויות:</div>${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
