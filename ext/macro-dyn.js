@@ -15,7 +15,7 @@
 
   /* ---------- styles ---------- */
   document.head.insertAdjacentHTML('beforeend', `<style>
-  .dyn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:16px 0;box-shadow:var(--shadow)}
+  .dyn{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:16px 0;box-shadow:var(--shadow)}
   .dyn-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
   .dyn-h b{font-size:18px}
   .dyn .small{font-size:14px;color:var(--muted)}
@@ -31,6 +31,9 @@
   .dyn .sts.chg label span{color:var(--accent);font-weight:700}
   .dyn-eq{background:var(--code);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px;line-height:1.9}
   .dyn-eq div{margin:2px 0}
+  .dyn-tip{position:absolute;z-index:40;max-width:260px;background:var(--ink);color:var(--panel);padding:8px 12px;border-radius:10px;font-size:14.5px;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
+  .dyn-tip b{display:block;margin-bottom:2px}
+  .dyn-tiph{font-size:13px;color:var(--muted);margin:-4px 4px 4px}
   .dyn-figs{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0}
   @media (min-width:1100px){.dyn-figs.two{grid-template-columns:1fr 1fr}}
   .dyn-fig{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel)}
@@ -70,6 +73,11 @@
   /* ---------- helpers ---------- */
   const n = (v, d = 2) => stF(v, d);
   const pc = (v, d = 2) => isFinite(v) ? (+(v * 100).toFixed(d)) + '%' : '—';
+  let SAME = true;
+  const nm0 = () => SAME ? 'נקודת המוצא' : 'נקודת המוצא (לפני השינוי)';
+  const nm1 = () => SAME ? 'שיווי המשקל (עוד לא שינית כלום)' : 'הנקודה החדשה (אחרי השינוי)';
+  const tp = (name, pairs) => `<b>${name}</b>` + pairs.map(([k, v]) => `<div><bdi dir="ltr">${k} = ${v}</bdi></div>`).join('');
+  const NA = 'A: נקודת המוצא (לפני השינוי)', NB = 'B: אחרי השינוי, בטווח הקצר', NQ = 'Q: בטווח הארוך';
   const sg = (v, d = 2) => v < 0 ? ` - ${n(-v, d)}` : ` + ${n(v, d)}`;
   const tol = (a, b) => 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
   const dirOf = (now, was) => !isFinite(now) || !isFinite(was) ? 0 : now > was + tol(now, was) ? 1 : now < was - tol(now, was) ? -1 : 0;
@@ -114,7 +122,7 @@
       <div class="dyn-bar"><button class="btn" data-a="reset">↺ חזרה לנתוני הדוגמה</button><button class="btn" data-a="rebase">📌 המצב הנוכחי יהיה נקודת המוצא</button></div>
       ${cfg.params.map((g, k) => `<details${g.open !== false ? ' open' : ''}><summary>${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
       <div class="dyn-eq"></div>
-      <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div>
+      <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tiph">👆 נגיעה בנקודה בגרף מראה איזו נקודה זו ואת המספרים שלה.</div><div class="dyn-tip" hidden></div>
       ${cfg.cap ? `<div class="dyn-cap">${M(cfg.cap)}</div>` : ''}
       <div class="dyn-tab"></div>
       <div class="dyn-chain"></div>
@@ -142,6 +150,7 @@
       sync();
       const S = cfg.compute(P);
       q$('.dyn-eq').innerHTML = M(cfg.eqs(S, P));
+      SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null;
       q$('.dyn-figs').innerHTML = cfg.panels.map(pn => `<div class="dyn-fig"><div class="ft">${pn.t}</div>${pn.draw(S, B, P, base)}</div>`).join('');
       q$('.dyn-tab').innerHTML = cfg.table ? cfg.table(S, B) : `<table><tr><th></th><th>לפני</th><th>עכשיו</th><th></th></tr>${cfg.rows.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<tr><th>${M(lab)}</th><td class="n">${f(B[k])}</td><td class="n">${f(S[k])}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${AR(d)}</td></tr>`; }).join('')}</table>`;
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
@@ -156,7 +165,21 @@
       else P[q.id] = +el.value;
       draw();
     });
+    let pinned = null;
+    const showTip = el => {
+      const tip = q$('.dyn-tip'); tip.innerHTML = el.dataset.tip; tip.hidden = false;
+      const r = host.getBoundingClientRect(), c = (el.querySelector('circle') || el).getBoundingClientRect();
+      const w = tip.offsetWidth, h = tip.offsetHeight, x = c.left + c.width / 2 - r.left, y = c.top - r.top;
+      tip.style.left = Math.max(4, Math.min(r.width - w - 4, x - w / 2)) + 'px';
+      tip.style.top = (y - h - 8 >= 0 ? y - h - 8 : c.bottom - r.top + 8) + 'px';
+    };
+    const ptOf = e => { const t = e.target.closest && e.target.closest('.dyn-figs [data-tip]'); return t && host.contains(t) ? t : null; };
+    host.addEventListener('mouseover', e => { const t = ptOf(e); if (t) showTip(t); });
+    host.addEventListener('mouseout', e => { const t = ptOf(e); if (t && !pinned && !(e.relatedTarget && t.contains(e.relatedTarget))) q$('.dyn-tip').hidden = true; });
     host.addEventListener('click', e => {
+      const tt = ptOf(e);
+      if (tt) { pinned = tt; showTip(tt); return; }
+      if (pinned || !q$('.dyn-tip').hidden) { pinned = null; q$('.dyn-tip').hidden = true; }
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
@@ -199,7 +222,7 @@
       G.path(B.path.map((v, k) => [k, v]), { c: 1, ghost: 1, dash: 1, w: 2 });
       G.fn(t => 100 * Math.pow(1 + S.geo, t), 0, 5, { c: 3, w: 2, dash: 1, lab: 'בצמיחה ממוצעת קבועה', labAt: 'mid', ldy: 18 });
       G.path(S.path.map((v, k) => [k, v]), { c: 1, w: 3, lab: 'בפועל' });
-      S.path.forEach((v, k) => G.pt(k, v, k ? n(v, 1) : '100', { c: 1, r: 4.5, dy: -10 }));
+      S.path.forEach((v, k) => G.pt(k, v, k ? n(v, 1) : '100', { c: 1, r: 4.5, dy: -10, tip: tp(k ? 'סוף שנה ' + k : 'ההתחלה', [['התוצר', n(v, 2)]].concat(k ? [['הצמיחה בשנה', pc(v / S.path[k - 1] - 1, 2)]] : [])) }));
       return G.svg();
     } }],
     rows: [['תוצר בסוף שנה 5', 'Y5', v => n(v, 2)], ['צמיחה מצטברת', 'cum', v => pc(v, 3)], ['ממוצע נכון (גאומטרי)', 'geo', v => pc(v, 3)], ['ממוצע פשוט (לא נכון)', 'ari', v => pc(v, 3)]],
@@ -282,7 +305,7 @@
         G.line(0, 0, xm, xm, { c: 'm', w: 1.6, dash: 1, lab: '45°' });
         G.fn(Y => B.AEint + B.MPE * Y, 0, xm, { c: 1, ghost: 1, dash: 1, w: 2 });
         G.fn(Y => S.AEint + S.MPE * Y, 0, xm, { c: 1, w: 3, lab: 'AE', labAt: 'end' });
-        G.pt(B.Y, B.Y, '', { c: 2, ghost: 1 }); G.guide(S.Y, S.Y, n(S.Y, 0), null); G.pt(S.Y, S.Y, 'E', { c: 2 });
+        G.pt(B.Y, B.Y, '', { c: 2, ghost: 1, tip: tp(nm0(), [['Y', n(B.Y, 0)], ['AE', n(B.Y, 0)]]) }); G.guide(S.Y, S.Y, n(S.Y, 0), null); G.pt(S.Y, S.Y, 'E', { c: 2, tip: tp(nm1(), [['Y', n(S.Y, 0)], ['AE', n(S.Y, 0)]]) });
         return G.svg();
       } },
       { t: 'שוק הכסף', draw(S, B, p, b) {
@@ -290,7 +313,7 @@
         G.fn(m => Math.max(0, (b.L0 + b.k * B.Y - m) / b.h), 0, xm, { c: 4, ghost: 1, dash: 1, w: 2 });
         G.fn(m => Math.max(0, (p.L0 + p.k * S.Y - m) / p.h), 0, xm, { c: 4, w: 3, lab: 'L', labAt: 'start', ldy: 16 });
         G.vline(B.mp, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.mp, { c: 3, w: 3, lab: 'M/P' });
-        G.pt(B.mp, B.i, '', { c: 2, ghost: 1 }); G.guide(S.mp, S.i, n(S.mp, 0), pc(S.i, 2)); G.pt(S.mp, S.i, '', { c: 2 });
+        G.pt(B.mp, B.i, '', { c: 2, ghost: 1, tip: tp(nm0(), [['M/P', n(B.mp, 0)], ['i', pc(B.i, 2)]]) }); G.guide(S.mp, S.i, n(S.mp, 0), pc(S.i, 2)); G.pt(S.mp, S.i, '', { c: 2, tip: tp(nm1(), [['M/P', n(S.mp, 0)], ['i', pc(S.i, 2)]]) });
         return G.svg();
       } },
       { t: 'IS-LM', draw(S, B, p, b) {
@@ -301,7 +324,7 @@
         G.fn(Y => lmI(b, B, Y), 0, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
         if (S.R > 0) G.fn(isF(S), 0, xm, { c: 1, w: 3, lab: 'IS', labAt: 'start', ldy: 16 }); else G.vline(S.K * S.A, { c: 1, w: 3, lab: 'IS' });
         G.fn(Y => lmI(p, S, Y), 0, xm, { c: 2, w: 3, lab: 'LM' });
-        G.pt(B.Y, B.i, '', { c: 'a', ghost: 1 }); G.guide(S.Y, S.i, n(S.Y, 0), pc(S.i, 2)); G.pt(S.Y, S.i, 'E', { c: 'a' }); G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' });
+        G.pt(B.Y, B.i, '', { c: 'a', ghost: 1, tip: tp(nm0(), [['Y', n(B.Y, 0)], ['i', pc(B.i, 2)]]) }); G.guide(S.Y, S.i, n(S.Y, 0), pc(S.i, 2)); G.pt(S.Y, S.i, 'E', { c: 'a', tip: tp(nm1(), [['Y', n(S.Y, 0)], ['i', pc(S.i, 2)]]) }); G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' });
         return G.svg();
       } }
     ],
@@ -346,7 +369,7 @@
         G.path(saw(B), { c: 1, ghost: 1, dash: 1, w: 2 }); G.path(vert(B), { c: 1, ghost: 1, dash: 1, w: 1.2 });
         G.path(saw(S), { c: 1, w: 3 }); G.path(vert(S), { c: 1, w: 1.5 });
         G.hline(S.Mbar, { c: 2, w: 2, dash: 1, lab: 'ממוצע ' + n(S.Mbar, 0), labAt: 'end', ldx: -110, ldy: -8 });
-        G.pt(p.d, Math.max(0, S.left), n(S.left, 0), { c: 4, r: 5 });
+        G.pt(p.d, Math.max(0, S.left), n(S.left, 0), { c: 4, r: 5, tip: tp('יום ' + n(p.d, 0) + ' בחודש', [['הכסף שבידך', n(S.left, 1)]]) });
         return G.svg();
       } },
       { t: 'העלות הכוללת TC לפי מספר המשיכות', draw(S, B) {
@@ -354,7 +377,7 @@
         const G = StPanel({ xmax: nm, ymax: ym, xl: 'n', yl: 'TC' });
         G.fn(B.TC, 0.4, nm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(S.TC, 0.4, nm, { c: 1, w: 3, lab: 'TC', labAt: 'end' });
         G.fn(k => S.bv * k, 0, nm, { c: 3, w: 1.6, dash: 2, lab: 'עמלות', labAt: 'end', ldy: 14 }); G.fn(k => S.iv * S.Yv / (2 * k), 0.4, nm, { c: 4, w: 1.6, dash: 2, lab: 'ריבית שהפסדת', labAt: 'end', ldy: -4 });
-        for (let k = 1; k <= nm; k++) G.pt(k, S.TC(k), '', { c: k === S.best ? 2 : 'm', r: k === S.best ? 6 : 3 });
+        for (let k = 1; k <= nm; k++) G.pt(k, S.TC(k), '', { c: k === S.best ? 2 : 'm', r: k === S.best ? 6 : 3, tip: tp(k + ' משיכות בחודש' + (k === S.best ? ' (הכי זול)' : ''), [['TC', n(S.TC(k), 3)], ['b·n', n(S.bv * k, 3)], ['Y·i/2n', n(S.iv * S.Yv / (2 * k), 3)]]) });
         G.vline(S.ns, { c: 'm', w: 1.2, dash: 2 }); G.label(S.ns, ym * 0.95, 'n* = ' + n(S.ns, 2), { c: 'm', fs: 12, dx: 4 }); G.label(S.best, S.TC(S.best), 'n = ' + S.best, { c: 2, dy: 22, anchor: 'middle' });
         return G.svg();
       } }
@@ -412,14 +435,14 @@
         G.fn(Y => isI(B, Y), 0, xm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(Y => lmI(B.adA, B, Y), 0, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
         if (S.R > 0) G.fn(Y => isI(S, Y), 0, xm, { c: 1, w: 3, lab: 'IS', labAt: 'start', ldy: 16 }); else G.vline(S.K * S.A, { c: 1, w: 3, lab: 'IS' });
         G.fn(Y => lmI(S.adA, S, Y), 0, xm, { c: 2, w: 3, lab: 'LM(P)' });
-        G.pt(B.Y, B.i, '', { c: 'a', ghost: 1 }); G.guide(S.Y, S.i, n(S.Y, 0), pc(S.i, 2)); G.pt(S.Y, S.i, 'E', { c: 'a' }); G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' });
+        G.pt(B.Y, B.i, '', { c: 'a', ghost: 1, tip: tp(nm0(), [['Y', n(B.Y, 0)], ['i', pc(B.i, 2)]]) }); G.guide(S.Y, S.i, n(S.Y, 0), pc(S.i, 2)); G.pt(S.Y, S.i, 'E', { c: 'a', tip: tp(nm1(), [['Y', n(S.Y, 0)], ['i', pc(S.i, 2)]]) }); G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' });
         return G.svg();
       } },
       { t: 'עקומת הביקוש המצרפי AD', draw(S, B, p) {
         const pm = Math.max(10, p.P * 1.3), xm = Math.max(S.Y, B.Y, adY(S.adA, 3)) * 1.25; const G = StPanel({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
         G.fx(Pv => adY(B.adA, Pv), 0.5, pm, { c: 1, ghost: 1, dash: 1, w: 2 });
         G.fx(Pv => adY(S.adA, Pv), 0.5, pm, { c: 1, w: 3, lab: 'AD', labAt: 'start', ldx: 8 });
-        G.pt(B.Y, B.adA.P, '', { c: 2, ghost: 1 }); G.guide(S.Y, p.P, n(S.Y, 0), n(p.P, 2)); G.pt(S.Y, p.P, 'E', { c: 2 }); G.arrow(B.Y, B.adA.P, S.Y, p.P, { c: 'a' });
+        G.pt(B.Y, B.adA.P, '', { c: 2, ghost: 1, tip: tp(nm0(), [['Y', n(B.Y, 0)], ['P', n(B.adA.P, 3)]]) }); G.guide(S.Y, p.P, n(S.Y, 0), n(p.P, 2)); G.pt(S.Y, p.P, 'E', { c: 2, tip: tp(nm1(), [['Y', n(S.Y, 0)], ['P', n(p.P, 3)]]) }); G.arrow(B.Y, B.adA.P, S.Y, p.P, { c: 'a' });
         return G.svg();
       } }
     ],
@@ -482,14 +505,14 @@
         G.fx(S.ld, 0, wm, { c: 1, w: 3, lab: 'L<tspan font-size="9">d</tspan>', labAt: 'start', ldy: 16 }); G.fx(S.ls, 0, wm, { c: 2, w: 3, lab: 'L<tspan font-size="9">s</tspan>' });
         G.hline(S.w, { c: 'r', w: 1.6, dash: 1 }); G.label(2, S.w, 'W/P', { c: 'r', fs: 12, dy: -6 });
         if (S.U > 1e-6) G.line(S.L, S.w, S.Lsup, S.w, { c: 'r', w: 6 });
-        G.pt(S.Ls, S.ws, 'E*', { c: 3 }); G.pt(B.L, B.w, '', { c: 'a', ghost: 1 }); G.guide(S.L, S.w, n(S.L, 1), n(S.w, 0)); G.pt(S.L, S.w, '', { c: 'a' });
+        G.pt(S.Ls, S.ws, 'E*', { c: 3, tip: tp('E*: שיווי משקל בשוק העבודה (תעסוקה מלאה)', [['L', n(S.Ls, 2)], ['W/P', n(S.ws, 1)]]) }); G.pt(B.L, B.w, '', { c: 'a', ghost: 1, tip: tp(nm0(), [['L', n(B.L, 2)], ['W/P', n(B.w, 1)]]) }); G.guide(S.L, S.w, n(S.L, 1), n(S.w, 0)); G.pt(S.L, S.w, '', { c: 'a', tip: tp(nm1(), [['L', n(S.L, 2)], ['W/P', n(S.w, 1)]].concat(S.U > 1e-6 ? [['אבטלה', n(S.U, 2)]] : [])) });
         return G.svg();
       } },
       { t: 'ההיצע המצרפי: SRAS ו-LRAS', draw(S, B) {
         const pm = 3.2, xm = 36000; const G = StPanel({ xmin: 10000, xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
         G.vline(B.YF, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS' });
         G.fx(B.sras, 0.3, pm, { c: 2, ghost: 1, dash: 1, w: 2 }); G.fx(S.sras, 0.3, pm, { c: 2, w: 3, lab: `SRAS (W=${n(S.W, 0)})`, labAt: 'mid', ldx: 8 });
-        G.pt(B.Y, B.Pv, '', { c: 'a', ghost: 1 }); G.guide(S.Y, S.Pv, n(S.Y, 0), n(S.Pv, 2)); G.pt(S.Y, S.Pv, '', { c: 'a' }); G.arrow(B.Y, B.Pv, S.Y, S.Pv, { c: 'a' });
+        G.pt(B.Y, B.Pv, '', { c: 'a', ghost: 1, tip: tp(nm0(), [['Y', n(B.Y, 0)], ['P', n(B.Pv, 3)]]) }); G.guide(S.Y, S.Pv, n(S.Y, 0), n(S.Pv, 2)); G.pt(S.Y, S.Pv, '', { c: 'a', tip: tp(nm1(), [['Y', n(S.Y, 0)], ['P', n(S.Pv, 3)]]) }); G.arrow(B.Y, B.Pv, S.Y, S.Pv, { c: 'a' });
         return G.svg();
       } }
     ],
@@ -556,9 +579,9 @@
         G.fx(Pv => B.SR(Pv, B.q.W), 0.05, pm, { c: 2, ghost: 1, dash: 1, w: 2 }); G.fx(Pv => S.SR(Pv, S.q.W), 0.05, pm, { c: 2, w: 2.6, lab: 'SRAS', labAt: 'end' });
         if (isFinite(S.PQ) && Math.abs(S.WQ - S.q.W) > 0.05) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (Q)', labAt: 'end', ldy: 14 });
         G.vline(B.YF, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS' });
-        G.pt(B.YB, B.PB, 'A', { c: 'a', tc: 'a' });
-        if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2 }); }
-        if (isFinite(S.PQ) && (Math.abs(S.PQ - S.PB) > 1e-4 || Math.abs(S.YQ - S.YB) > 1)) { G.arrow(S.YB, S.PB, S.YQ, S.PQ, { c: 4 }); G.pt(S.YQ, S.PQ, 'Q', { c: 4 }); }
+        G.pt(B.YB, B.PB, 'A', { c: 'a', tc: 'a', tip: tp(NA, [['Y', n(B.YB, 0)], ['P', n(B.PB, 3)]]) });
+        if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2, tip: tp(NB, [['Y', n(S.YB, 0)], ['P', n(S.PB, 3)]]) }); }
+        if (isFinite(S.PQ) && (Math.abs(S.PQ - S.PB) > 1e-4 || Math.abs(S.YQ - S.YB) > 1)) { G.arrow(S.YB, S.PB, S.YQ, S.PQ, { c: 4 }); G.pt(S.YQ, S.PQ, 'Q', { c: 4, tip: tp(NQ, [['Y', n(S.YQ, 0)], ['P', n(S.PQ, 3)]]) }); }
         return G.svg();
       } },
       { t: 'IS-LM: מה קורה לריבית', draw(S, B) {
@@ -570,7 +593,7 @@
         G.fn(Y => lmI(q, S.sB, Y), 0, xm, { c: 2, w: 3, lab: 'LM (B)' });
         if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.fn(Y => lmI(q, S.sQ, Y), 0, xm, { c: 4, w: 2, dash: 1, lab: 'LM (Q)', labAt: 'mid', ldy: 16 });
         G.vline(S.YF, { c: 3, w: 1.4, dash: 2 });
-        G.pt(B.YB, B.iB, 'A', { c: 'a' }); if (Math.abs(S.iB - B.iB) > 1e-7 || Math.abs(S.YB - B.YB) > 1) G.pt(S.YB, S.iB, 'B', { c: 2 }); if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.pt(S.YQ, S.iQ, 'Q', { c: 4 });
+        G.pt(B.YB, B.iB, 'A', { c: 'a', tip: tp(NA, [['Y', n(B.YB, 0)], ['i', pc(B.iB, 2)]]) }); if (Math.abs(S.iB - B.iB) > 1e-7 || Math.abs(S.YB - B.YB) > 1) G.pt(S.YB, S.iB, 'B', { c: 2, tip: tp(NB, [['Y', n(S.YB, 0)], ['i', pc(S.iB, 2)]]) }); if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) G.pt(S.YQ, S.iQ, 'Q', { c: 4, tip: tp(NQ, [['Y', n(S.YQ, 0)], ['i', pc(S.iQ, 2)]]) });
         return G.svg();
       } }
     ],
@@ -645,8 +668,8 @@
       const G = StPanel({ xmin: Math.max(0, x0), xmax: xm, ymax: em, xl: 'כמות מט"ח', yl: 'E', ytf: v => v.toFixed(1) });
       G.fx(B.Sf, 0.1, em, { c: 2, ghost: 1, dash: 1, w: 2 }); G.fx(B.Df, 0.1, em, { c: 1, ghost: 1, dash: 1, w: 2 });
       G.fx(S.Sf, 0.1, em, { c: 2, w: 3, lab: 'S = X&#36; + F', labAt: 'end' }); G.fx(S.Df, 0.1, em, { c: 1, w: 3, lab: 'D = N&#36;', labAt: 'end' });
-      if (S.reg === 'x') { G.hline(S.Eb, { c: 4, w: 2, dash: 1 }); G.label(Math.max(0, x0), S.Eb, 'Ē', { c: 4, dy: -6, dx: 6 }); G.line(S.Df(S.Eb), S.Eb, S.Sf(S.Eb), S.Eb, { c: 'r', w: 6 }); G.pt(S.Df(S.Eb), S.Eb, '', { c: 1, r: 4 }); G.pt(S.Sf(S.Eb), S.Eb, '', { c: 2, r: 4 }); }
-      if (S.Eeq > 0) { G.pt(B.Sf(B.Eeq), B.Eeq, '', { c: 'a', ghost: 1 }); G.guide(S.Sf(S.Eeq), S.Eeq, null, n(S.Eeq, 2)); G.pt(S.Sf(S.Eeq), S.Eeq, S.reg === 'x' ? 'שיווי משקל' : 'E', { c: 'a' }); if (S.reg === 'f') G.arrow(B.Sf(B.Eeq), B.Eeq, S.Sf(S.Eeq), S.Eeq, { c: 'a' }); }
+      if (S.reg === 'x') { G.hline(S.Eb, { c: 4, w: 2, dash: 1 }); G.label(Math.max(0, x0), S.Eb, 'Ē', { c: 4, dy: -6, dx: 6 }); G.line(S.Df(S.Eb), S.Eb, S.Sf(S.Eb), S.Eb, { c: 'r', w: 6 }); G.pt(S.Df(S.Eb), S.Eb, '', { c: 1, r: 4, tip: tp('הביקוש למט"ח בשער הקבוע Ē', [['כמות', n(S.Df(S.Eb), 1)], ['E', n(S.Eb, 3)]]) }); G.pt(S.Sf(S.Eb), S.Eb, '', { c: 2, r: 4, tip: tp('ההיצע של מט"ח בשער הקבוע Ē', [['כמות', n(S.Sf(S.Eb), 1)], ['E', n(S.Eb, 3)]]) }); }
+      if (S.Eeq > 0) { G.pt(B.Sf(B.Eeq), B.Eeq, '', { c: 'a', ghost: 1, tip: tp(nm0(), [['כמות', n(B.Sf(B.Eeq), 1)], ['E', n(B.Eeq, 3)]]) }); G.guide(S.Sf(S.Eeq), S.Eeq, null, n(S.Eeq, 2)); G.pt(S.Sf(S.Eeq), S.Eeq, S.reg === 'x' ? 'שיווי משקל' : 'E', { c: 'a', tip: tp(S.reg === 'x' ? 'השער שהשוק היה מגיע אליו בלי הבנק המרכזי' : nm1(), [['כמות', n(S.Sf(S.Eeq), 1)], ['E', n(S.Eeq, 3)]]) }); if (S.reg === 'f') G.arrow(B.Sf(B.Eeq), B.Eeq, S.Sf(S.Eeq), S.Eeq, { c: 'a' }); }
       return G.svg();
     } }],
     rows: [['שער החליפין E', 'E', v => n(v, 3)], ['שער ריאלי q', 'q', v => n(v, 3)], ['יצוא X&#36;', 'X', v => n(v, 1)], ['יבוא N&#36;', 'N', v => n(v, 1)], ['עודף יבוא N&#36; − X&#36;', 'NM', v => n(v, 1)], ['תנועות הון F', 'F', v => n(v, 0)], ['שינוי ביתרות ΔR', 'dR', v => n(v, 1)], ['שינוי בכמות הכסף ΔM', 'dM', v => n(v, 1)]],
@@ -702,7 +725,7 @@
       G.fn(B.up, 0, B.H, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(B.lo, 0, B.H, { c: 1, ghost: 1, dash: 1, w: 2 });
       G.area([...Array.from({ length: 41 }, (_, k) => [S.H * k / 40, S.up(S.H * k / 40)]), ...Array.from({ length: 41 }, (_, k) => [S.H * (40 - k) / 40, S.lo(S.H * (40 - k) / 40)])], { c: 1, op: 0.08 });
       G.fn(S.mid, 0, S.H, { c: 'm', w: 2, dash: 1, lab: 'אמצע', labAt: 'end' }); G.fn(S.up, 0, S.H, { c: 1, w: 3, lab: 'עליון', labAt: 'end' }); G.fn(S.lo, 0, S.H, { c: 1, w: 3, lab: 'תחתון', labAt: 'end' });
-      G.pt(0, S.E0, n(S.E0, 2), { c: 4 }); G.pt(S.H, S.upH, n(S.upH, 3), { c: 2, dx: -50 }); G.pt(S.H, S.loH, n(S.loH, 3), { c: 3, dx: -50, dy: 18 });
+      G.pt(0, S.E0, n(S.E0, 2), { c: 4, tip: tp('השער היום', [['E', n(S.E0, 3)]]) }); G.pt(S.H, S.upH, n(S.upH, 3), { c: 2, dx: -50, tip: tp('הגבול העליון בסוף התקופה', [['שנים', n(S.H, 2)], ['E', n(S.upH, 3)]]) }); G.pt(S.H, S.loH, n(S.loH, 3), { c: 3, dx: -50, dy: 18, tip: tp('הגבול התחתון בסוף התקופה', [['שנים', n(S.H, 2)], ['E', n(S.loH, 3)]]) });
       return G.svg();
     } }],
     rows: [['שיפוע', 's', v => pc(v, 1)], ['אמצע בסוף', 'midH', v => n(v, 4)], ['גבול עליון בסוף', 'upH', v => n(v, 4)], ['גבול תחתון בסוף', 'loH', v => n(v, 4)], ['פיחות מרבי מהיום', 'dep', v => pc(v, 3)], ['ייסוף מרבי מהיום', 'app', v => pc(v, 3)]],
@@ -743,8 +766,8 @@
     panels: [{ t: 'התשואות (גבוה = טוב למשקיע, נמוך = טוב ללווה)', draw(S, B) {
       const ym = Math.max(2, S.la, S.lb, S.ra, S.rb, B.la, B.lb) * 1.25, y0 = Math.min(0, S.ra, S.rb, S.lb) * 1.2;
       const G = StPanel({ xmin: 0, xmax: 4.4, ymin: y0, ymax: ym, xl: 'איפה', yl: 'תשואה %', xn: 1, xtf: () => '' });
-      const bar = (x, v, c, lab) => { G.area([[x - 0.32, 0], [x - 0.32, v], [x + 0.32, v], [x + 0.32, 0]], { c, op: 0.55 }); const top = Math.max(v, 0); G.label(x, top, n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -6 }); G.label(x, top, lab, { c, anchor: 'middle', dy: -24, fs: 14 }); };
-      bar(0.7, S.ra, 1, 'a'); bar(1.6, S.rb, 2, 'b'); bar(2.8, S.la, 3, 'a'); bar(3.7, S.lb, 4, 'b');
+      const bar = (x, v, c, lab, nm, w0) => { G.area([[x - 0.32, 0], [x - 0.32, v], [x + 0.32, v], [x + 0.32, 0]], { c, op: 0.55, tip: tp(nm, [['עכשיו', n(v, 2) + '%'], ['לפני השינוי', n(w0, 2) + '%']]) }); const top = Math.max(v, 0); G.label(x, top, n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -6 }); G.label(x, top, lab, { c, anchor: 'middle', dy: -24, fs: 14 }); };
+      bar(0.7, S.ra, 1, 'a', 'תשואה להשקעה במדינה a', B.ra); bar(1.6, S.rb, 2, 'b', 'תשואה להשקעה במדינה b', B.rb); bar(2.8, S.la, 3, 'a', 'עלות הלוואה במדינה a', B.la); bar(3.7, S.lb, 4, 'b', 'עלות הלוואה במדינה b', B.lb);
       G.label(1.15, ym, 'השקעה', { c: 'a', anchor: 'middle', dy: 14 }); G.label(3.25, ym, 'הלוואה', { c: 'a', anchor: 'middle', dy: 14 });
       G.line(0.2, B.ra, 1.1, B.ra, { c: 1, ghost: 1, dash: 1, w: 2 }); G.line(1.1, B.rb, 2.0, B.rb, { c: 2, ghost: 1, dash: 1, w: 2 }); G.line(2.3, B.la, 3.2, B.la, { c: 3, ghost: 1, dash: 1, w: 2 }); G.line(3.2, B.lb, 4.1, B.lb, { c: 4, ghost: 1, dash: 1, w: 2 });
       return G.svg();
@@ -819,9 +842,9 @@
         G.fx(Pv => S.SR(Pv, S.W), 0.05, pm, { c: 2, w: 2.6, lab: 'SRAS', labAt: 'end' });
         if (isFinite(S.WQ) && Math.abs(S.WQ - S.W) > 0.01) G.fx(Pv => S.SR(Pv, S.WQ), 0.05, pm, { c: 4, w: 2, dash: 1, lab: 'SRAS (Q)', labAt: 'end', ldy: 14 });
         G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS' });
-        G.pt(B.YB, B.PB, 'A', { c: 'a' });
-        if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2 }); }
-        if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) { G.arrow(S.YB, S.PB, S.YQ, S.PQ, { c: 4 }); G.pt(S.YQ, S.PQ, 'Q', { c: 4 }); }
+        G.pt(B.YB, B.PB, 'A', { c: 'a', tip: tp(NA, [['Y', n(B.YB, 0)], ['P', n(B.PB, 3)]]) });
+        if (Math.abs(S.PB - B.PB) > 1e-4 || Math.abs(S.YB - B.YB) > 1) { G.arrow(B.YB, B.PB, S.YB, S.PB, { c: 2 }); G.pt(S.YB, S.PB, 'B', { c: 2, tip: tp(NB, [['Y', n(S.YB, 0)], ['P', n(S.PB, 3)]]) }); }
+        if (isFinite(S.PQ) && Math.abs(S.PQ - S.PB) > 1e-4) { G.arrow(S.YB, S.PB, S.YQ, S.PQ, { c: 4 }); G.pt(S.YQ, S.PQ, 'Q', { c: 4, tip: tp(NQ, [['Y', n(S.YQ, 0)], ['P', n(S.PQ, 3)]]) }); }
         return G.svg();
       } },
       { t: 'IS-LM עם i = i* (נקודה B)', draw(S, B) {
@@ -831,7 +854,7 @@
         G.fn(isF(B, B.Gv), 100000, xm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fn(lmF(B), 100000, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
         G.fn(isF(S, S.Gv), 100000, xm, { c: 1, w: 3, lab: 'IS (B)', labAt: 'start', ldy: 16 }); G.fn(lmF(S), 100000, xm, { c: 2, w: 3, lab: 'LM (B)' });
         G.hline(S.iB, { c: 4, w: 2.2, dash: 1 }); G.label(100000, S.iB, 'i* = ' + pc(S.iB, 2), { c: 4, dy: -6, dx: 6 });
-        G.pt(B.YB, B.iB, 'A', { c: 'a', ghost: 1 }); G.pt(S.YB, S.iB, 'B', { c: 2 });
+        G.pt(B.YB, B.iB, 'A', { c: 'a', ghost: 1, tip: tp(NA, [['Y', n(B.YB, 0)], ['i', pc(B.iB, 2)]]) }); G.pt(S.YB, S.iB, 'B', { c: 2, tip: tp(NB, [['Y', n(S.YB, 0)], ['i', pc(S.iB, 2)]]) });
         return G.svg();
       } }
     ],
