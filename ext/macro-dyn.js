@@ -88,7 +88,7 @@
   // template: {+} = same direction as the cause, {-} = opposite
   const T = (tpl, d) => tpl.replace(/\{\+\}/g, d > 0 ? '↑' : '↓').replace(/\{-\}/g, d > 0 ? '↓' : '↑').replace(/\{w\+\}/g, d > 0 ? 'עולה' : 'יורד').replace(/\{w-\}/g, d > 0 ? 'יורד' : 'עולה').replace(/\{r\+\}/g, d > 0 ? 'ימינה' : 'שמאלה').replace(/\{r-\}/g, d > 0 ? 'שמאלה' : 'ימינה');
   // keep "Y↑" together in right-to-left text: wrap word+arrow in an isolate (ltr for Latin, rtl for Hebrew)
-  const colorArrows = s => s.replace(/([^\s⇒(),<>]*)([↑↓])/g, (m, w, a) => `<bdi dir="${/[\u0590-\u05FF]/.test(w) ? 'rtl' : 'ltr'}">${w}<span class="${a === '↑' ? 'u' : 'd'}">${a}</span></bdi>`);
+  const colorArrows = s => s.replace(/\u2066(\(M\/P\)[\u02e2\u1d48])\u2069(?=[↑↓])/g, '$1').replace(/(\(M\/P\)[\u02e2\u1d48]|[^\s⇒(),<>]*)([↑↓])/g, (m, w, a) => `<bdi dir="${/[\u0590-\u05FF]/.test(w) ? 'rtl' : 'ltr'}">${w}<span class="${a === '↑' ? 'u' : 'd'}">${a}</span></bdi>`);
   const D = '&#36;';
   // comparisons like "K' < K" read backwards inside Hebrew text: isolate them left-to-right
   const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’.,]+)/g, (m, a, op, b) => `<bdi dir="ltr">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
