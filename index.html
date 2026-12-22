@@ -1237,7 +1237,7 @@ function StPanel(o) {
     pt(x, y, lab, q = {}) {
       if (!inb(x, y) || x < x0 - 1e-9 || x > xm * 1.0001 || y < y0 - 1e-9 || y > ym * 1.0001) return api;
       T.push(`<g${tipA(q.tip)}><circle cx="${X(x)}" cy="${Y(y)}" r="${q.r || 6}" fill="${stCol(q.c || 2)}" stroke="var(--panel)" stroke-width="2"${q.ghost ? ' opacity=".4"' : ''}/>${q.tip ? `<circle cx="${X(x)}" cy="${Y(y)}" r="13" fill="transparent"/>` : ''}</g>`);
-      if (lab) api.label(x, y, lab, { dx: q.dx ?? 9, dy: q.dy ?? -9, c: q.tc || 'a', b: 1, ghost: q.ghost, anchor: q.anchor });
+      if (lab) api.label(x, y, lab, { dx: q.dx ?? 9, dy: q.dy ?? -9, c: q.tc || 'a', b: 1, ghost: q.ghost, anchor: q.anchor, tip: q.tip });
       return api;
     },
     label(x, y, s, q = {}) {
