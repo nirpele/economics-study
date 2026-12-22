@@ -85,7 +85,7 @@ table.t th{background:var(--code)}
 .fig figcaption{font-size:14px;color:var(--muted);margin-top:4px}
 svg text{font-family:inherit}
 .steps{counter-reset:s;padding:0;list-style:none}
-.steps li{counter-increment:s;position:relative;padding-inline-start:38px;margin:9px 0}
+.steps li{counter-increment:s;position:relative;padding:0 38px 0 0;margin:9px 0}
 .steps li::before{content:counter(s);position:absolute;right:0;top:2px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;display:grid;place-items:center;font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -7050,7 +7050,7 @@ function gameSPSS(host) {
 </script>
 <script src="ext/prices-more.js"></script>
 <script src="ext/macro-exams.js"></script>
-<script src="ext/macro-dyn.js"></script>
+<script src="ext/macro-dyn.js?v=20261222b"></script>
 <script src="ext/stat-more.js"></script>
 <script src="ext/fin-more.js"></script>
 <script src="ext/plan.js"></script>
