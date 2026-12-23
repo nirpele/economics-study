@@ -1195,7 +1195,7 @@ const stF = (v, d = 2) => { if (!isFinite(v)) return '—'; const a = Math.abs(v
 
 /* ---------- one panel (SVG builder) ---------- */
 function StPanel(o) {
-  const W = o.w || 540, H = o.h || 380, pl = 62, pr = 26, pt = 34, pb = 48;
+  const W = o.w || 540, H = o.h || 380, pl = 62, pr = 26, pt = 34, pb = o.pb || 48;
   const fz = window.__stFz; if (fz) { o = { ...o, xmin: fz[0], xmax: fz[1], ymin: fz[2], ymax: fz[3] }; }
   const x0 = o.xmin || 0, y0 = o.ymin || 0, xm = isFinite(o.xmax) && o.xmax > x0 ? o.xmax : x0 + 1, ym = isFinite(o.ymax) && o.ymax > y0 ? o.ymax : y0 + 1;
   const X = x => pl + (x - x0) / (xm - x0) * (W - pl - pr), Y = y => H - pb - (y - y0) / (ym - y0) * (H - pt - pb);
@@ -1206,7 +1206,8 @@ function StPanel(o) {
   const sty = (q = {}) => `stroke="${stCol(q.c)}" stroke-width="${q.w || 2.6}"${q.dash ? ` stroke-dasharray="${q.dash === 2 ? '2 5' : '8 6'}"` : ''}${q.ghost ? ' opacity=".35"' : ''} fill="none" stroke-linecap="round" stroke-linejoin="round"`;
   const inb = (x, y) => isFinite(x) && isFinite(y) && Math.abs(x) < 1e7 && Math.abs(y) < 1e7;
   const api = {
-    X, Y, W, H,
+    X, Y, W, H, pl, pr, pt0: pt, pb, box: [x0, xm, y0, ym],
+    over(s) { T.push(s); return api; },
     path(pts, q = {}) {
       const segs = []; let cur = [];
       pts.forEach(p => { if (p && inb(p[0], p[1])) cur.push(p); else { if (cur.length > 1) segs.push(cur); cur = []; } });
@@ -1265,8 +1266,9 @@ function StPanel(o) {
     svg() {
       const xt = stTicks(x0, xm, o.xn || 6), yt = stTicks(y0, ym, o.yn || 5);
       const tf = o.tf || stF;
-      const grid = xt.map(v => `<line x1="${X(v)}" y1="${Y(y0)}" x2="${X(v)}" y2="${Y(ym)}" class="sgrid"/><text x="${X(v)}" y="${H - pb + 15}" class="stick" text-anchor="middle">${(o.xtf || tf)(v)}</text>`).join('')
-        + yt.map(v => `<line x1="${X(x0)}" y1="${Y(v)}" x2="${X(xm)}" y2="${Y(v)}" class="sgrid"/><text x="${pl - 6}" y="${Y(v) + 4}" class="stick" text-anchor="end">${(o.ytf || tf)(v)}</text>`).join('');
+      const tl = v => String((o.xtf || tf)(v)), covX = v => (api.hx || []).some(r => X(v) + tl(v).length * 3.2 > r[0] - 2 && X(v) - tl(v).length * 3.2 < r[1] + 2), covY = v => (api.hy || []).some(y => Math.abs(Y(v) - y) < 14);
+      const grid = xt.map(v => `<line x1="${X(v)}" y1="${Y(y0)}" x2="${X(v)}" y2="${Y(ym)}" class="sgrid"/>${covX(v) ? '' : `<text x="${X(v)}" y="${H - pb + 15}" class="stick" text-anchor="middle">${tl(v)}</text>`}`).join('')
+        + yt.map(v => `<line x1="${X(x0)}" y1="${Y(v)}" x2="${X(xm)}" y2="${Y(v)}" class="sgrid"/>${covY(v) ? '' : `<text x="${pl - 6}" y="${Y(v) + 4}" class="stick" text-anchor="end">${(o.ytf || tf)(v)}</text>`}`).join('');
       const defs = `<defs><clipPath id="${cid}"><rect x="${pl}" y="${pt - 4}" width="${W - pl - pr + 4}" height="${H - pt - pb + 4}"/></clipPath>${Object.entries(MK).map(([c, id]) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}<marker id="${cid}x" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--gaxis)"/></marker></defs>`;
       const ax = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr + 8}" y2="${H - pb}" stroke="var(--gaxis)" stroke-width="1.6" marker-end="url(#${cid}x)"/><line x1="${pl}" y1="${H - pb}" x2="${pl}" y2="${pt - 10}" stroke="var(--gaxis)" stroke-width="1.6" marker-end="url(#${cid}x)"/>
       <text class="axl" x="${W - pr}" y="${H - 6}" font-size="14" fill="var(--gaxis)" text-anchor="end" font-weight="700">${o.xl || 'X'}</text>
@@ -1296,12 +1298,12 @@ function runStudio(host, cfg) {
   <div class="st-body">
     <aside class="st-ctrl">
       ${cfg.controls.map(g => `<div class="st-grp"><h4>${g.t}</h4>${g.items.map(it => (it.show ? `<div data-show="${it.id}">` : '<div>') + (it.opts ? stSelect(it) : stSlider(it)) + '</div>').join('')}</div>`).join('')}
-      <div class="st-btns"><button class="btn" data-a="base" title="מקפיא את המצב הנוכחי. מעכשיו הוא יוצג כ'רוח' שקופה, וכל שינוי יושווה אליו.">📌 קבע כבסיס להשוואה</button><button class="btn" data-a="back">↩ חזור לבסיס</button><button class="btn" data-a="reset">⟲ ערכי ברירת מחדל</button>${cfg.walk ? `<button class="btn st-walkbtn" data-a="walk">▶ הסבר שלב אחר שלב</button>` : ''}</div>
+      <div class="st-btns"><button class="btn" data-a="base" title="${cfg.baseTitle || "מקפיא את המצב הנוכחי. מעכשיו הוא יוצג כ'רוח' שקופה, וכל שינוי יושווה אליו."}">📌 קבע כבסיס להשוואה</button><button class="btn" data-a="back">↩ חזור לבסיס</button><button class="btn" data-a="reset">⟲ ערכי ברירת מחדל</button>${cfg.walk ? `<button class="btn st-walkbtn" data-a="walk">▶ הסבר שלב אחר שלב</button>` : ''}</div>
       <div class="st-grp"><h4>אילו גרפים להציג</h4>${cfg.panels.map(pn => `<label class="st-chk"><input type="checkbox" data-pn="${pn.id}"${shown[pn.id] ? ' checked' : ''}> ${pn.t}</label>`).join('')}</div>
     </aside>
-    <div class="st-main">
+    <div class="st-main">${cfg.topBar || ''}
       <div class="st-walk" hidden></div>
-      <div class="st-panels">${cfg.panels.map(pn => `<div class="st-card" data-card="${pn.id}"><div class="st-ct"><b>${pn.t}</b>${pn.sub ? `<span class="small">${pn.sub}</span>` : ''}${pn.drag ? `<span class="st-draghint">✋ ${pn.dragHint || 'אפשר לתפוס את העיגולים בגרף ולגרור'}</span>` : ''}</div>
+      <div class="st-panels">${cfg.panels.map(pn => `<div class="st-card" data-card="${pn.id}"><div class="st-ct"><b>${pn.t}${pn.t2 || ''}</b>${pn.sub ? `<span class="small">${pn.sub}</span>` : ''}${pn.drag ? `<span class="st-draghint">✋ ${pn.dragHint || 'אפשר לתפוס את העיגולים בגרף ולגרור'}</span>` : ''}</div>
         <div class="st-layers">${pn.layers.map(l => `<button class="lay" data-lay="${pn.id}:${l[0]}" data-tip="${stEsc((cfg.info && cfg.info[l[0]]) || '')}"><i style="background:${stCol(l[3] || 1)}"></i>${l[1]}</button>`).join('')}</div>
         <div class="st-fig" data-fig="${pn.id}"></div></div>`).join('')}</div>
       <div class="st-out"><div class="st-tab"></div><div class="box idea st-exp"></div></div>
@@ -1331,7 +1333,7 @@ function runStudio(host, cfg) {
       if (B && isFinite(now) && isFinite(was)) { const diff = now - was; const tol = Math.max(1e-9, Math.abs(was) * 1e-4); ch = Math.abs(diff) <= tol ? '<span class="eq">= ללא שינוי</span>' : diff > 0 ? `<span class="up">▲ ${stF(diff, d ?? 2)}</span>` : `<span class="dn">▼ ${stF(-diff, d ?? 2)}</span>`; }
       const f = v => typeof v === 'string' ? v : stF(v, d ?? 2);
       return `<tr><td>${name}</td>${B ? `<td>${was === undefined ? '' : f(was)}</td>` : ''}<td><b>${f(now)}</b></td>${B ? `<td>${ch}</td>` : ''}</tr>`;
-    }).join('')}</table>${B ? '' : '<p class="small">💡 לחץ "📌 קבע כבסיס", שנה משהו, ותקבל עמודת שינוי (▲▼) ו"רוח" שקופה של המצב הקודם בכל הגרפים.</p>'}` : '';
+    }).join('')}</table>${B ? '' : `<p class="small">${cfg.ghostTxt || '💡 לחץ "📌 קבע כבסיס", שנה משהו, ותקבל עמודת שינוי (▲▼) ו"רוח" שקופה של המצב הקודם בכל הגרפים.'}</p>`}` : '';
     $q('.st-exp').innerHTML = cfg.explain ? cfg.explain(S, B, P) : '';
     if (step !== null && cfg.walk) {
       const W = cfg.walk(S, B, P); const w = W[step];
@@ -1341,7 +1343,7 @@ function runStudio(host, cfg) {
     }
   }
   // events
-  $$q('input[data-p]').forEach(r => r.addEventListener('input', () => { P[r.dataset.p] = +r.value; draw(); }));
+  $$q('input[data-p]').forEach(r => r.addEventListener('input', () => { if (cfg.autoBase && !base) { base = { ...P }; baseS = cfg.compute(P); } P[r.dataset.p] = +r.value; draw(); }));
   $$q('select[data-p]').forEach(s => s.addEventListener('change', () => { P[s.dataset.p] = isNaN(+s.value) ? s.value : +s.value; if (cfg.onSelect) cfg.onSelect(s.dataset.p, P); draw(); }));
   $$q('[data-lay]').forEach(b => b.addEventListener('click', () => { layers[b.dataset.lay] = !layers[b.dataset.lay]; draw(); }));
   $$q('[data-pn]').forEach(c => c.addEventListener('change', () => { shown[c.dataset.pn] = c.checked; draw(); }));
@@ -3555,94 +3557,107 @@ window.COURSES.prices = window.COURSE;
 function labISLM(host) {
   host.insertAdjacentHTML('beforeend', `<div class="lab"><h3>🧪 מעבדת IS-LM</h3><p class="small">הנתונים מהדוגמה במצגת 2: $C = 250 + 0.8Y_d - 3000i$, $T = 0.2Y$, $I = 100 + 0.2Y - 7000i$, $X = 150$, $N = 50 + 0.04Y$, $L = 1000 + 0.4Y - 20000i$. שנה G, M ו-P וראה את נקודת שיווי המשקל המשולב.</p>
   <div class="ctrls">${slider('xG', 'צריכה ציבורית G', 100, 600, 10, 300)}${slider('xM', 'כמות כסף M', 1000, 2400, 20, 1560)}${slider('xP', 'רמת מחירים P', 0.8, 2, 0.05, 1.2)}</div>
-  <div class="labwrap"><div class="fig" id="xFig"></div><div><div class="readout" id="xRead"></div><div class="box idea" id="xExp" style="margin-top:8px"></div></div></div></div>`.replace(/\$([^$]+)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`));
+  ${MK.bar()}<div class="labwrap"><div class="fig" id="xFig"></div><div><div class="readout" id="xRead"></div><div class="box idea" id="xExp" style="margin-top:8px"></div></div></div></div>`.replace(/\$([^$]+)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`));
   const draw = () => {
     const G = val(host, 'xG'), M = val(host, 'xM'), P = val(host, 'xP');
     const A = 450 + G; // autonomous AE
     // IS: 0.2Y = A - 10000i ; LM: M/P = 1000 + 0.4Y - 20000i
     const Y = (2 * A + M / P - 1000) / 0.8; const i = (A - 0.2 * Y) / 10000;
-    const P2 = Plot({ xmax: 3600, ymax: 0.08, xl: 'Y', yl: 'i' });
-    P2.fn(y => (A - 0.2 * y) / 10000, 0, 3600, 1, { w: 3 }).fn(y => (0.4 * y + 1000 - M / P) / 20000, 0, 3600, 2, { w: 3 });
-    P2.line(2500, 0, 2500, 0.075, 'm', { dash: 1, w: 1.5 }).text(2510, 0.074, 'Y<tspan font-size="9">F</tspan>=2,500', { c: 'm', fs: 12 });
-    if (i > 0) P2.pt(Y, i, 'E', 4).guide(Y, i, fmt(Y, 0), fmt(i * 100, 2) + '%');
-    P2.text(300, (A - 60) / 10000, 'IS', { c: 1, b: 1 }).text(3300, (0.4 * 3300 + 1000 - M / P) / 20000 - 0.004, 'LM', { c: 2, b: 1 });
-    $('#xFig', host).innerHTML = P2.svg();
+    const st = host._mk, B = { A: 750, mp: 1300, Y: 2250, i: 0.03 };
+    st.same = G === 300 && M === 1560 && Math.abs(P - 1.2) < 1e-9;
+    $('#xFig', host).innerHTML = MK.draw(st, () => {
+      const xm = Math.max(3600, Y * 1.15), K2 = MK.kit({ xmax: xm, ymax: Math.max(0.08, i * 1.3), xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, st);
+      K2.pair('fn', y => (B.A - 0.2 * y) / 10000, y => (A - 0.2 * y) / 10000, 0, xm, { c: 1, lab: 'IS', at: 'start' }).pair('fn', y => (0.4 * y + 1000 - B.mp) / 20000, y => (0.4 * y + 1000 - M / P) / 20000, 0, xm, { c: 2, lab: 'LM' });
+      K2.one('v', 2500, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan> = 2,500' });
+      K2.pt('b', B.Y, B.i, st.same ? 'E' : 'לפני', '2,250', '3%'); if (i > 0) K2.pt('s', Y, i, 'אחרי', fmt(Y, 0), fmt(i * 100, 2) + '%');
+      return K2.svg();
+    }); MK.sync(host, st);
     const K = 5;
     $('#xRead', host).innerHTML = `<span>Y = ${fmt(Y, 1)}</span><span>i = ${fmt(i * 100, 3)}%</span><span>M/P = ${fmt(M / P, 1)}</span><span>K = 1/(1−0.8) = 5</span><span>K' = 2.5</span>`;
     $('#xExp', host).innerHTML = `${Y < 2499 ? 'התוצר <b>נמוך</b> מתוצר התעסוקה המלאה – יש אבטלה. כדי להגיע ל-2,500: ΔG = 100 (מדיניות פיסקלית) או ΔM = 240 (מוניטרית).' : Y > 2501 ? 'התוצר <b>גבוה</b> מ-Y<sub>F</sub>.' : '✔ התוצר בתעסוקה מלאה!'} G ⇒ מזיז את IS. M או P ⇒ מזיזים את LM (מה שקובע הוא <b>M/P</b>).`;
   };
-  bindAll(host, ['xG', 'xM', 'xP'], draw);
+  host._mk = MK.newState(); bindAll(host, ['xG', 'xM', 'xP'], draw); MK.bind(host.lastElementChild, host._mk, draw);
 }
 
 /* Baumol-Tobin lab */
 function labBaumol(host) {
   host.insertAdjacentHTML('beforeend', `<div class="lab"><h3>🧪 מעבדת באומול-טובין</h3><p class="small">הכנסה חודשית Y, עמלת משיכה b, ריבית חודשית i. הגרף מראה כמה כסף נזיל יש בכל יום (משיכות שוות, 30 ימים).</p>
   <div class="ctrls">${slider('bY', 'הכנסה חודשית Y', 3000, 30000, 300, 7200)}${slider('bb', 'עמלת משיכה b', 1, 20, 0.5, 2)}${slider('bi', 'ריבית חודשית i (%)', 0.1, 3, 0.05, 0.5)}${slider('bD', 'יום לבדיקה', 1, 30, 1, 16)}</div>
-  <div class="labwrap"><div class="fig" id="bmFig"></div><div><div class="tw" id="bmTab"></div><div class="readout" id="bmRead"></div></div></div></div>`);
+  ${MK.bar()}<div class="labwrap"><div class="fig" id="bmFig"></div><div><div class="tw" id="bmTab"></div><div class="readout" id="bmRead"></div></div></div></div>`);
   const draw = () => {
     const Y = val(host, 'bY'), b = val(host, 'bb'), i = val(host, 'bi') / 100, D = val(host, 'bD');
     const ns = Math.sqrt(Y * i / (2 * b)); const TC = n => b * n + i * Y / (2 * n);
     let best = 1; for (let n = 1; n <= 30; n++) if (TC(n) < TC(best) - 1e-9) best = n;
     const per = Y / best, days = 30 / best, daily = Y / 30;
-    const P = Plot({ xmax: 31, ymax: per * 1.15, xl: 'ימים', yl: 'M' });
-    const pts = []; for (let k = 0; k < best; k++) { const s = k * days; pts.push([s, per], [s + days, 0]); if (k < best - 1) pts.push([s + days, per]); }
-    P.poly(pts, 1, { w: 2.5 }).line(0, per / 2, 30, per / 2, 2, { dash: 1, w: 2 }).text(22, per / 2 + per * .05, 'ממוצע ' + fmt(per / 2, 0), { c: 2, fs: 12 });
     const start = Math.floor((D - 1) / days) * days + 1; const left = per - daily * (D - start + 1);
-    P.pt(D, left, fmt(left, 0), 4);
-    $('#bmFig', host).innerHTML = P.svg();
+    const st = host._mk, B = { per: 2400, days: 10, n: 3 }; st.same = Y === 7200 && b === 2 && Math.abs(i - 0.005) < 1e-9;
+    const saw = (n, p, d) => { const a = []; for (let k = 0; k < n; k++) { a.push([k * d, p], [(k + 1) * d, 0]); if (k < n - 1) a.push([(k + 1) * d, p]); } return a; };
+    $('#bmFig', host).innerHTML = MK.draw(st, () => {
+      const K2 = MK.kit({ xmax: 31, ymax: Math.max(per, B.per) * 1.18, xl: 'ימים', yl: 'M', xn: 6 }, st), s0 = Math.floor((D - 1) / 10) * 10 + 1, l0 = 2400 - 240 * (D - s0 + 1);
+      K2.pair('path', saw(B.n, B.per, B.days), saw(best, per, days), 0, 0, { c: 1, lab: 'M', at: 'mid' }).pair('h', B.per / 2, per / 2, 0, 0, { c: 2, w: 2, lab: 'ממוצע', lab0: 'ממוצע לפני', lab1: 'ממוצע אחרי' });
+      K2.pt('b', D, l0, st.same ? '' : 'לפני', 'יום ' + D, fmt(l0, 0)).pt('s', D, Math.max(0, left), 'אחרי', 'יום ' + D, fmt(left, 0));
+      return K2.svg();
+    }); MK.sync(host, st);
     $('#bmTab', host).innerHTML = `<table class="t"><tr><th>n</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr><tr><th>TC</th>${[1, 2, 3, 4, 5, 6].map(n => `<td style="${n === best ? 'background:var(--okbg);font-weight:700' : ''}">${fmt(TC(n), 2)}</td>`).join('')}</tr></table>`;
     $('#bmRead', host).innerHTML = `<span>n* (רציף) = √(Yi/2b) = ${fmt(ns, 3)}</span><span>n שלם אופטימלי = ${best}</span><span>כל משיכה = ${fmt(per, 1)}</span><span>מוציא ביום ${fmt(daily, 1)}</span><span>משיכות בימים: ${Array.from({ length: best }, (_, k) => fmt(k * days + 1, 1)).join(', ')}</span><span>בסוף יום ${D}: ${fmt(left, 1)}</span>`;
   };
-  bindAll(host, ['bY', 'bb', 'bi', 'bD'], draw);
+  host._mk = MK.newState(); bindAll(host, ['bY', 'bb', 'bi', 'bD'], draw); MK.bind(host.lastElementChild, host._mk, draw);
 }
 
 /* AD-AS general closed model — 2020A table 6 */
 function labADAS(host) {
-  host.insertAdjacentHTML('beforeend', `<div class="lab"><h3>🧪 מעבדת המודל הכללי (AD-AS)</h3><p class="small">נתוני מבחן תש"ף (לוח 6): $AD: Y = 40{,}000 + 72{,}000/P$, $Y_s = 34{,}464 + 4{,}096\\sqrt{L}$, $L_s = 2(W/P)$. בטווח הארוך: Y=100,000, P=1.2, W=153.6. שנה G או M וראה טווח קצר (B, השכר קבוע) וטווח ארוך (Q).</p>
-  <div class="ctrls">${slider('aG', 'תוספת לצריכה הציבורית ΔG', -5000, 10000, 500, 0)}${slider('aM', 'שינוי בכמות הכסף (%)', -30, 50, 5, 0)}</div>
-  <div class="labwrap"><div class="fig" id="aFig"></div><div><div class="tw" id="aTab"></div><div class="box idea" id="aExp" style="margin-top:8px"></div></div></div></div>`.replace(/\$([^$]+)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`));
-  const W0 = 153.6, YF = 100000;
+  host.insertAdjacentHTML('beforeend', `<div class="lab"><h3>🧪 מעבדת המודל הכללי (AD-AS)</h3><p class="small">נתוני מבחן תש"ף (לוח 6): $AD: Y = 40{,}000 + 72{,}000/P$, $Y_s = 34{,}464 + 4{,}096\\sqrt{L}$, $L_s = 2(W/P)$. בטווח הארוך: Y=100,000, P=1.2, W=153.6. שנה G, M או את הטכנולוגיה וראה טווח קצר (B, השכר קבוע) וטווח ארוך (Q).</p>
+  <div class="ctrls">${slider('aG', 'תוספת לצריכה הציבורית ΔG', -5000, 10000, 500, 0)}${slider('aM', 'שינוי בכמות הכסף (%)', -30, 50, 5, 0)}${slider('aZ', 'שינוי טכנולוגי בפריון, משנה MPL (%)', -12, 12, 1, 0)}${slider('aC', 'שינוי טכנולוגי קבוע בתוצר, לא משנה MPL', -8000, 8000, 500, 0)}</div>
+  ${MK.bar({ q: 1 })}<div class="labwrap"><div class="fig" id="aFig"></div><div><div class="tw" id="aTab"></div><div class="box idea" id="aExp" style="margin-top:8px"></div></div></div></div>`.replace(/\$([^$]+)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`));
+  const W0 = 153.6;
   const draw = () => {
-    const dG = val(host, 'aG'), mp = val(host, 'aM') / 100; const M = 64800 * (1 + mp);
-    const a = (1.25 * (34000 + dG) - 6500) / 0.9, bb = M / 0.9;
-    const AD = P => a + bb / P, AD0 = P => 40000 + 72000 / P, SR = P => 34464 + 4096 * 2048 * P / W0;
-    let lo = 0.3, hi = 5; for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (AD(mid) > SR(mid)) lo = mid; else hi = mid; }
-    const PB = (lo + hi) / 2, YB = SR(PB); const PQ = bb / (YF - a); const WQ = 128 * PQ;
-    const LB = Math.pow(2048 * PB / W0, 2);
-    const P = Plot({ xmax: 150000, ymax: 2.6, xl: 'Y', yl: 'P' });
-    P.fn(y => 0, 0, 1, 'm');
-    const curve = (f, c, o, lab, at) => { const pts = []; for (let p = 0.35; p <= 2.6; p += 0.02) { const y = f(p); if (y > 0 && y < 150000) pts.push([y, p]); } P.poly(pts, c, o); const q = pts[at === 'last' ? pts.length - 1 : 0]; if (q && lab) P.text(q[0], q[1], lab, { c: c, b: 1, fs: 12, dx: -8, dy: at === 'below' ? 20 : at === 'first' ? -10 : -6, anchor: 'end' }); };
-    curve(AD0, 'm', { dash: 1, w: 2 }, dG || mp ? 'AD₀' : '', 'below'); curve(AD, 1, { w: 3 }, 'AD', 'first'); curve(SR, 2, { w: 2.5 }, 'SRAS', 'last');
-    P.line(YF, 0, YF, 2.55, 3, { w: 2.5 }).text(YF + 1500, 2.45, 'LRAS', { c: 3, b: 1, fs: 12 });
-    P.pt(YF, 1.2, 'A', 'var(--g1)', { dx: -18 }); if (Math.abs(PB - 1.2) > 1e-3) { P.pt(YB, PB, 'B', 2); P.pt(YF, PQ, 'Q', 4); }
-    $('#aFig', host).innerHTML = P.svg();
-    $('#aTab', host).innerHTML = `<table class="t"><tr><th></th><th>A (מוצא)</th><th>B (טווח קצר)</th><th>Q (טווח ארוך)</th></tr><tr><td>Y</td><td>100,000</td><td>${fmt(YB, 0)}</td><td>100,000</td></tr><tr><td>P</td><td>1.2</td><td>${fmt(PB, 3)}</td><td>${fmt(PQ, 3)}</td></tr><tr><td>W</td><td>153.6</td><td>153.6</td><td>${fmt(WQ, 1)}</td></tr><tr><td>W/P</td><td>128</td><td>${fmt(W0 / PB, 1)}</td><td>128</td></tr><tr><td>L</td><td>256</td><td>${fmt(LB, 1)}</td><td>256</td></tr></table>`;
-    $('#aExp', host).innerHTML = Math.abs(PB - 1.2) < 1e-3 ? 'הזז את ΔG או את M כדי לראות את המעבר A → B → Q.' : `<b>טווח קצר (B):</b> השכר הנומינלי קבוע (הסכם) ⇒ ${PB > 1.2 ? 'P עולה ⇒ W/P יורד ⇒ מעסיקים מגייסים ⇒ Y עולה' : 'P יורד ⇒ W/P עולה ⇒ פחות עובדים ⇒ Y יורד'}. <b>טווח ארוך (Q):</b> בהסכם החדש W מתעדכן, Y חוזר ל-100,000, ו-${dG !== 0 && mp === 0 ? 'P משתנה (ושער הריבית משתנה: הרחבה פיסקלית מעלה את i ודוחקת C+I)' : 'P ו-W משתנים באותו אחוז כמו M (נייטרליות הכסף), i לא משתנה'}.`;
+    const dG = val(host, 'aG'), mp = val(host, 'aM') / 100, z = 4096 * (1 + val(host, 'aZ') / 100), dA = val(host, 'aC'); const M = 64800 * (1 + mp);
+    const a = (1.25 * (34000 + dG) - 6500) / 0.9, bb = M / 0.9, As = 34464 + dA;
+    const ws = Math.pow(z / (2 * Math.SQRT2), 2 / 3), Lq = 2 * ws, YF = As + z * Math.sqrt(Lq);
+    const AD = P => a + bb / P, AD0 = P => 40000 + 72000 / P, SRw = W => P => As + z * z * P / (2 * W), SR = SRw(W0), SR0 = P => 34464 + 4096 * 2048 * P / W0;
+    let lo = 0.1, hi = 8; for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (AD(mid) > SR(mid)) lo = mid; else hi = mid; }
+    const PB = (lo + hi) / 2, YB = SR(PB); const PQ = bb / (YF - a); const WQ = ws * PQ;
+    const LB = Math.pow(z * PB / (2 * W0), 2), tech = z !== 4096 || dA !== 0, dem = dG !== 0 || mp !== 0;
+    const st = host._mk; st.same = !tech && !dem;
+    $('#aFig', host).innerHTML = MK.draw(st, () => {
+      const lo2 = Math.min(YF, YB, 100000), hi2 = Math.max(YF, YB, 100000), pm = Math.max(2, PQ * 1.3), K2 = MK.kit({ xmin: Math.max(0, lo2 - 35000), xmax: hi2 + 35000, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, st);
+      K2.pair('fx', AD0, AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', SR0, SR, 0.05, pm, { c: 2, lab: 'SRAS' }).extra('fx', SRw(WQ), [SR0, SR], 0.05, pm, { c: 4, lab: 'SRAS₂' }).pair('v', 100000, YF, 0, 0, { c: 3, lab: 'LRAS' });
+      K2.pt('b', 100000, 1.2, 'A', '100,000', '1.2').pt('s', YB, PB, 'B', fmt(YB, 0), fmt(PB, 3)).pt('q', YF, PQ, 'Q', fmt(YF, 0), fmt(PQ, 3));
+      return K2.svg();
+    }); MK.sync(host, st);
+    $('#aTab', host).innerHTML = `<table class="t"><tr><th></th><th>A (מוצא)</th><th>B (טווח קצר)</th><th>Q (טווח ארוך)</th></tr><tr><td>Y</td><td>100,000</td><td>${fmt(YB, 0)}</td><td>${fmt(YF, 0)}</td></tr><tr><td>P</td><td>1.2</td><td>${fmt(PB, 3)}</td><td>${fmt(PQ, 3)}</td></tr><tr><td>W</td><td>153.6</td><td>153.6</td><td>${fmt(WQ, 1)}</td></tr><tr><td>W/P</td><td>128</td><td>${fmt(W0 / PB, 1)}</td><td>${fmt(ws, 1)}</td></tr><tr><td>L</td><td>256</td><td>${fmt(LB, 1)}</td><td>${fmt(Lq, 1)}</td></tr></table>`;
+    const w = (now, was, up, dn) => now > was * 1.00001 ? up : now < was * 0.99999 ? dn : 'לא משתנה';
+    $('#aExp', host).innerHTML = st.same ? 'הזז את ΔG, את M או את הטכנולוגיה כדי לראות את המעבר A ⬅ B ⬅ Q.'
+      : (tech ? `<b>השינוי הטכנולוגי:</b> באותם W ו-P המשק מייצר ${SR(1.2) > SR0(1.2) ? 'יותר ⇒ SRAS זזה ימינה' : SR(1.2) < SR0(1.2) ? 'פחות ⇒ SRAS זזה שמאלה' : 'אותו דבר'}, ו-LRAS זזה ${YF > 100000 ? 'ימינה' : YF < 100000 ? 'שמאלה' : 'לשום מקום'}. ${z !== 4096 ? 'MPL השתנה, ולכן גם השכר הריאלי של שיווי המשקל משתנה.' : 'MPL לא השתנה, ולכן בטווח הארוך W/P ו-L חוזרים לקדמותם.'}<br>` : '')
+      + `<b>טווח קצר (B):</b> השכר הנומינלי קבוע (הסכם) ⇒ P ${w(PB, 1.2, 'עולה', 'יורד')} ⇒ W/P ${w(W0 / PB, 128, 'עולה', 'יורד')} ⇒ L ${w(LB, 256, 'עולה', 'יורד')}, Y ${w(YB, 100000, 'עולה', 'יורד')}. <b>טווח ארוך (Q):</b> בהסכם החדש W מתעדכן ל-${fmt(WQ, 1)}, ו-Y ${tech ? `מגיע ל-Y<sub>F</sub> החדש, ${fmt(YF, 0)}` : 'חוזר ל-100,000'}.${!tech && dG !== 0 && mp === 0 ? ' הריבית משתנה: הרחבה פיסקלית מעלה את i ודוחקת C+I.' : !tech && dG === 0 ? ' P ו-W משתנים באותו אחוז כמו M (נייטרליות הכסף), ו-i לא משתנה.' : ''}`;
   };
-  bindAll(host, ['aG', 'aM'], draw);
+  host._mk = MK.newState(); bindAll(host, ['aG', 'aM', 'aZ', 'aC'], draw); MK.bind(host.lastElementChild, host._mk, draw);
 }
 
 /* FX market lab — booklet 7.1/7.2 */
 function labFX(host) {
   host.insertAdjacentHTML('beforeend', `<div class="lab"><h3>🧪 מעבדת שוק המט"ח</h3><p class="small">נתוני תרגיל 7.1: $X\\$ = 500 + 0.0025Y^* + 2300q$, $N\\$ = 1000 + 0.1Y\\$ - 100q$, $q = E·P^*/P$. בחר משטר: נייד (E נקבע בשוק) או קבוע (הבנק המרכזי קונה/מוכר מט"ח).</p>
   <div class="ctrls"><div><label>משטר</label><select id="fR"><option value="f">שער חליפין נייד</option><option value="x">שער חליפין קבוע</option></select></div>${slider('fE', 'שער קבוע Ē', 2, 5, 0.1, 3.2)}${slider('fF', 'תנועות הון נטו F (מ\' &#36;)', -1000, 3000, 20, 1440)}${slider('fYs', 'תוצר חו"ל Y* (אלפי מ\' &#36;)', 600, 1400, 20, 1000)}${slider('fY', 'תוצר מקומי Y$ (אלפי מ\' &#36;)', 50, 110, 1, 80)}${slider('fP', 'מחירים מקומיים P', 1.2, 2.6, 0.05, 1.8)}</div>
-  <div class="labwrap"><div class="fig" id="fFig"></div><div><div class="readout" id="fRead"></div><div class="box idea" id="fExp" style="margin-top:8px"></div></div></div></div>`.replace(/^[\s\S]*$/, x => rich(x)));
+  ${MK.bar()}<div class="labwrap"><div class="fig" id="fFig"></div><div><div class="readout" id="fRead"></div><div class="box idea" id="fExp" style="margin-top:8px"></div></div></div></div>`.replace(/^[\s\S]*$/, x => rich(x)));
   const draw = () => {
     const reg = $('#fR', host).value, Eb = val(host, 'fE'), F = val(host, 'fF'), Ys = val(host, 'fYs') * 1000, Y = val(host, 'fY') * 1000, P = val(host, 'fP'), Ps = 0.9;
     const k = Ps / P; const S = E => 500 + 0.0025 * Ys + 2300 * E * k + F, D = E => 1000 + 0.1 * Y - 100 * E * k;
     const Eeq = (1000 + 0.1 * Y - 500 - 0.0025 * Ys - F) / (2400 * k);
     const E = reg === 'f' ? Eeq : Eb; const q = E * k;
     const Xd = 500 + 0.0025 * Ys + 2300 * q, Nd = 1000 + 0.1 * Y - 100 * q, dR = Xd + F - Nd;
-    const Pl = Plot({ xmax: 16000, ymax: 7, xl: 'כמות מט"ח', yl: 'E' });
-    const pts = (f) => { const a = []; for (let e = 0.2; e <= 7; e += 0.05) { const x = f(e); if (x > 0 && x < 16000) a.push([x, e]); } return a; };
-    Pl.poly(pts(S), 1, { w: 3 }).poly(pts(D), 2, { w: 3 }).text(S(6.6) > 16000 ? 15000 : S(6.6) - 600, 6.6, 'S$', { c: 1, b: 1 }).text(D(6.6) + 200, 6.6, 'D$', { c: 2, b: 1 });
-    if (Eeq > 0 && Eeq < 7) Pl.pt(S(Eeq), Eeq, 'A', 'var(--g1)');
-    if (reg === 'x') { Pl.line(0, Eb, 16000, Eb, 4, { dash: 1, w: 2 }).text(200, Eb + .15, 'Ē', { c: 4, b: 1 }); Pl.pt(S(Eb), Eb, '', 1, { r: 4 }).pt(D(Eb), Eb, '', 2, { r: 4 }); }
-    $('#fFig', host).innerHTML = Pl.svg();
+    const st = host._mk, k0 = 0.5, S0 = E => 3000 + 2300 * E * k0 + 1440, D0 = E => 9000 - 100 * E * k0, E0 = (9000 - 4440) / (2400 * k0), q0 = S0(E0);
+    st.same = F === 1440 && Ys === 1000000 && Y === 80000 && Math.abs(P - 1.8) < 1e-9;
+    $('#fFig', host).innerHTML = MK.draw(st, () => {
+      const em = Math.max(7, Eeq * 1.25), xm = Math.max(S(em), S0(em), D(0)) * 1.05, K2 = MK.kit({ xmax: xm, ymax: em, xl: 'כמות מט"ח', yl: 'E', ytf: v => v.toFixed(1) }, st);
+      K2.pair('fx', S0, S, 0.05, em, { c: 2, lab: 'S' }).pair('fx', D0, D, 0.05, em, { c: 1, lab: 'D' });
+      if (reg === 'x') { K2.one('h', Eb, 0, 0, { c: 4, w: 2.2, lab: 'Ē', at: 'end' }); K2.seg(D(Eb), Eb, S(Eb), Eb, { c: 'r', w: 6 }); }
+      K2.pt('b', q0, E0, st.same ? 'E' : 'לפני', fmt(q0, 0), fmt(E0, 2)); if (Eeq > 0) K2.pt('s', S(Eeq), Eeq, 'אחרי', fmt(S(Eeq), 0), fmt(Eeq, 2));
+      return K2.svg();
+    }); MK.sync(host, st);
     $('#fRead', host).innerHTML = `<span>E = ${fmt(E, 3)}</span><span>q = ${fmt(q, 3)}</span><span>X$ = ${fmt(Xd, 0)}</span><span>N$ = ${fmt(Nd, 0)}</span><span>עודף יבוא = ${fmt(Nd - Xd, 0)}</span><span>ΔR = ${fmt(reg === 'f' ? 0 : dR, 0)}</span>${reg === 'x' ? `<span>ΔM = ΔR·Ē = ${fmt(dR * Eb, 0)}</span>` : ''}`;
     $('#fExp', host).innerHTML = reg === 'f' ? 'בשער נייד השוק תמיד מתנקה: $X\\$ + F = N\\$$ ⇒ <b>עודף היבוא = F</b>, והיתרות לא משתנות. הגדל F ⇒ E יורד (ייסוף), היצוא יורד והיבוא עולה.'.replace(/^[\s\S]*$/, x => rich(x)) : dR > 0 ? `<b>עודף היצע</b> בשער הקבוע: הבנק המרכזי קונה ${fmt(dR, 0)} מ' $ ⇒ היתרות עולות וכמות הכסף עולה ב-${fmt(dR * Eb, 0)}. לעיקור – למכור אג"ח לציבור.` : `<b>עודף ביקוש</b>: הבנק המרכזי מוכר ${fmt(-dR, 0)} מ' $ מהיתרות ⇒ כמות הכסף קטנה ב-${fmt(-dR * Eb, 0)}. לעיקור – לקנות אג"ח מהציבור.`;
   };
-  bindAll(host, ['fE', 'fF', 'fYs', 'fY', 'fP'], draw); $('#fR', host).onchange = draw;
+  host._mk = MK.newState(); bindAll(host, ['fE', 'fF', 'fYs', 'fY', 'fP'], draw); MK.bind(host.lastElementChild, host._mk, draw); $('#fR', host).onchange = draw;
 }
 
 /* Interest parity lab */
@@ -3842,12 +3857,13 @@ const D$ = '&#36;';
       <p>במהלך ההסכם W קבוע. אם P משתנה באופן <b>לא צפוי</b>, W/P משתנה והתעסוקה נקבעת לפי <b>הביקוש</b> לעבודה (להיצע אין תפקיד).</p>
       <div class="tw"><table class="t"><tr><th>W</th><th>P</th><th>W/P</th><th>L (= 125 − 0.25W/P)</th></tr><tr><td>360</td><td>1.8</td><td>200</td><td>75</td></tr><tr><td>360</td><td>2</td><td>180</td><td>80</td></tr><tr><td>360</td><td>0.9</td><td>400</td><td>25</td></tr><tr><td>360</td><td>2.5</td><td>144</td><td>89</td></tr></table></div>` },
       { h: 'LRAS ו-SRAS', b: `<div class="grid2"><div class="box def"><b class="t">LRAS – אנכית</b>התוצר של שיווי משקל בשוק העבודה: $Y_F$. לא תלוי ב-P.</div><div class="box def"><b class="t">SRAS – עולה</b>W קבוע: $P↑ ⇒ W/P↓ ⇒ L↑ ⇒ Y↑$. לכל W עקומה אחרת; <b>W גבוה ⇒ SRAS שמאלה</b>.</div></div>
+      <div class="box def"><b class="t">מה מזיז את SRAS ומה לא</b><div class="tw"><table class="t"><tr><th>מה השתנה</th><th>SRAS (מיד)</th><th>LRAS</th><th>למה</th></tr><tr><td>שיפור טכנולוגי ש<b>מעלה MPL</b> ($Y = A + BL^{0.5}$, B עולה)</td><td>ימינה, ונעשית שטוחה יותר</td><td>ימינה</td><td>כל עובד מייצר יותר, וגם כדאי להעסיק יותר</td></tr><tr><td>שיפור טכנולוגי <b>קבוע</b> (A עולה)</td><td>ימינה ב-ΔA</td><td>ימינה ב-ΔA</td><td>MPL לא השתנתה, ולכן L אותו דבר</td></tr><tr><td>נסיגה טכנולוגית</td><td>שמאלה</td><td>שמאלה</td><td>אותו דבר, הפוך</td></tr><tr><td>שינוי טכנולוגי <b>זמני</b></td><td>זזה וחוזרת</td><td>לא זזה</td><td>בטווח הארוך הטכנולוגיה כמו בהתחלה</td></tr><tr><td>W עולה</td><td>שמאלה</td><td>לא זזה</td><td>העבודה יקרה יותר רק עד ההסכם הבא</td></tr><tr><td>היצע העבודה עולה</td><td>לא זזה</td><td>ימינה</td><td>בטווח הקצר L נקבע לפי הביקוש לעבודה</td></tr><tr><td>P עולה</td><td>תזוזה <b>על</b> העקומה</td><td>לא זזה</td><td>W/P יורד ומעסיקים יותר</td></tr></table></div>הגרף המלא עם כל מקרי הקצה נמצא ב<a href="#/lesson/6">שיעור 6, זעזועי היצע</a>.</div>
       <div class="box def"><b class="t">חישוב SRAS</b>מציבים את $L_d(W/P)$ עם ה-W הנתון בפונקציית הייצור.<br>דוגמה: W = 400: $Y = 500(125 - 100/P) - 2(125 - 100/P)^2 = 31{,}250 - 20{,}000/P^2$. (ב-P = 2: 26,250 ✔.)</div>
       <div class="box ex"><b class="t">✍ תשע"ז מועד ב' – SRAS ליניארית</b>$Y_s = 33{,}250 + 1800L^{0.5}$, W = 10. $MPL = 900L^{-0.5} = W/P$ ⇒ $L_d = (900P/W)^2$ ⇒ $L^{0.5} = 90P$ ⇒ <b>$Y = 33{,}250 + 162{,}000P$</b>.</div>
       <div class="box idea"><b class="t">💡 טריק לפונקציה $Y = A + BL^{0.5}$</b>$L_d^{0.5} = \\frac{B}{2}·\\frac{P}{W}$ ⇒ $Y_{SR} = A + \\frac{B^2}{2W}P$ – SRAS <b>ליניארית</b> ב-P. בדיקה: $1800^2/(2·10) = 162{,}000$ ✔.</div>
       <div class="box ex"><b class="t">✍ תשע"ה מועד א' – השוואת W</b>בשלוש נקודות על אותה LRAS (אותו L): $W_0/P_B = W_1/P_A = W_2/1.5$. אם P עולה מ-$P_A$ ל-1.5 בפחות מ-25%, W₂ גדול מ-W₁ <b>באותו אחוז</b> – כי W/P זהה.</div>` }
     ],
-    summary: `<div class="card"><h3>⚡ שוק העבודה ו-AS</h3><ul><li>$L_d$: $MPL = W/P$. $L_s$ נתון. שיווי משקל ⇒ $(W/P)^*, L^*, Y_F$.</li><li>הסכם שכר: $W = (W/P)^*·P^e$; במהלכו L לפי $L_d$.</li><li>LRAS אנכית ב-$Y_F$; SRAS = ייצור עם $L_d(W/P)$ ו-W נתון.</li><li>$Y = A + BL^{0.5}$ ⇒ $Y_{SR} = A + \\frac{B^2}{2W}P$.</li></ul></div>`,
+    summary: `<div class="card"><h3>⚡ שוק העבודה ו-AS</h3><ul><li>$L_d$: $MPL = W/P$. $L_s$ נתון. שיווי משקל ⇒ $(W/P)^*, L^*, Y_F$.</li><li>הסכם שכר: $W = (W/P)^*·P^e$; במהלכו L לפי $L_d$.</li><li>LRAS אנכית ב-$Y_F$; SRAS = ייצור עם $L_d(W/P)$ ו-W נתון.</li><li>$Y = A + BL^{0.5}$ ⇒ $Y_{SR} = A + \\frac{B^2}{2W}P$.</li><li>שיפור טכנולוגי מזיז ימינה את SRAS וגם את LRAS. אם הוא קבוע (רק A), שוק העבודה לא זז.</li></ul></div>`,
     play(host) { gameChoice(host.appendChild(document.createElement('div')), window.COURSE.tf.filter(x => x.l === 5), 'נכון או לא נכון – שוק העבודה', ['נכון', 'לא נכון']); }
   };
   window.COURSE.lessons.push(L);
@@ -3887,7 +3903,7 @@ const D$ = '&#36;';
       <div class="box ex"><b class="t">✍ תשע"ד מועד א': שיפור קבוע של 800 בתוצר, K = 4, K' = 2, I לא תלוי ב-Y</b>ΔY = 800, ΔG = 0 ⇒ ΔC + ΔI = 800. MPC = 0.75 ⇒ מהתוצר לבד C עולה ב-600, ובנוסף הריבית ירדה ⇒ <b>ΔC &gt; 600, ΔI &lt; 200</b>.</div>
       <div class="box ex"><b class="t">✍ שני משקים (תרגיל 4.2 / תש"ף)</b>משק א': $Y = 2662L^{0.5}$ ⇒ w = 242, L = 30.25. משק ב': $Y = 4641 + 2000L^{0.5}$ ⇒ w = 200, L = 25. בשניהם $Y_F = 14{,}641$ ⇒ במשק א' יותר עובדים <b>למרות</b> שכר ריאלי גבוה יותר (ה-MPL שם גבוה יותר).</div>` }
     ],
-    summary: `<div class="card"><h3>⚡ המודל הכללי הסגור</h3><ul><li>LR: AD ∩ LRAS ⇒ P; $W = (W/P)^*·P$; i מ-IS.</li><li>$K > K' > K'' > K''' = 0$.</li><li>פיסקלית בטווח הארוך: Y קבוע, P↑, i↑, C+I↓ ב-ΔG.</li><li>מוניטרית בטווח הארוך: ניטרלית – P ו-W באחוז של M.</li><li>היצע עבודה↑ ⇒ W יורד יותר מ-P.</li></ul></div>`,
+    summary: `<div class="card"><h3>⚡ המודל הכללי הסגור</h3><ul><li>LR: AD ∩ LRAS ⇒ P; $W = (W/P)^*·P$; i מ-IS.</li><li>$K > K' > K'' > K''' = 0$.</li><li>פיסקלית בטווח הארוך: Y קבוע, P↑, i↑, C+I↓ ב-ΔG.</li><li>מוניטרית בטווח הארוך: ניטרלית – P ו-W באחוז של M.</li><li>היצע עבודה↑ ⇒ W יורד יותר מ-P.</li><li>שיפור טכנולוגי: קצר ⇒ SRAS ימינה, P↓, Y↑. ארוך ⇒ LRAS ימינה, P יורד עוד.</li></ul></div>`,
     play(host) { labADAS(host); }
   };
   window.COURSE.lessons.push(L);
@@ -4731,9 +4747,19 @@ const D$ = '&#36;';
   };
   const infoName = { ae: 'AE', q45: 'קו 45°', md: 'ביקוש לכסף', ms: 'היצע כסף', is: 'IS', lm: 'LM', ad: 'AD', sras: 'SRAS', lras: 'LRAS', pbar: 'P קבוע', ld: 'ביקוש לעבודה', ls: 'היצע עבודה', wr: 'שכר ריאלי בפועל', pt: 'נקודות' };
 
-  const studio = host => runStudio(host, {
+  /* origin = solid, after the change = dashed (see ext/macro-kit.js) */
+  const ST = { b: true, s: true, q: true, zoom: false, same: true, near: false };
+  const KEYS = ['reg', 'rule', 'Pbar', 'ibar', 'G', 'T0', 't', 'M', 'C0', 'c', 'I0', 'b', 'k', 'h', 'W', 'z', 's'];
+  const setSame = (S, B) => { ST.same = !B || KEYS.every(k => typeof S[k] === 'number' ? Math.abs(S[k] - B[k]) < 1e-9 : S[k] === B[k]) && Math.abs(S.Y - B.Y) < 1e-6; };
+  const pc2 = v => stF(v * 100, 2) + '%';
+  const two = (K, on, S, B, x, y, fx, fy) => { if (!on('pt')) return; const b = B || S; if (isFinite(x(b)) && isFinite(y(b))) K.pt('b', x(b), y(b), ST.same ? 'E' : 'לפני', fx(x(b)), fy(y(b))); if (B && isFinite(x(S)) && isFinite(y(S))) K.pt('s', x(S), y(S), 'אחרי', fx(x(S)), fy(y(S))); };
+  const helped = cfg => { cfg.controls.forEach(g => g.items.forEach(it => { const h = MH.param('studio', it.id); if (h) it.label += '</span>' + MH.q(it.label, MH.two(h)) + '<span>'; })); cfg.panels.forEach((pn, i) => { pn.t2 = MH.q('איך קוראים את הגרף הזה', '<p>' + MH.panel('studio', i) + '</p>'); }); return cfg; };
+  const studio = host => { const api = runStudio(host, helped({
     icon: '🏛', title: 'סטודיו המודל הכללי: שוק המוצרים, שוק הכסף, IS-LM, AD-AS ושוק העבודה',
     intro: 'חמישה גרפים שמחוברים לאותו מודל (כמו בקורס): $C = C_0 + c(Y - T)$, $T = T_0 + tY$, $I = I_0 - b\\,i$, $(M/P)ˢ = kY - h\\,i$, $Y = z\\sqrt{L}$. בחר <b>מה קבוע</b>: P (קיינסיאני), השכר הנומינלי W (טווח קצר – SRAS) או אף אחד (טווח ארוך – LRAS), ו<b>מה הבנק המרכזי מחזיק קבוע</b>: כמות הכסף M או את הריבית. אחר כך שנה G, T, M, ריבית או פריון ותראה איך כל שוק מגיב.'.replace(/\$([^$]+)\$/g, (_, m) => `<span class="m">${mathToHtml(m)}</span>`),
+    autoBase: true, topBar: MK.bar(),
+    ghostTxt: '💡 הזז סליידר או גרור עקומה: המצב הקודם נשאר בקו <b>רציף</b> (המקור), והמצב החדש מצויר בקו <b>מקווקו</b>. "📌 קבע כבסיס" הופך את המצב הנוכחי למקור חדש.',
+    baseTitle: 'המצב הנוכחי יהיה המקור (קו רציף). כל שינוי מעכשיו יצויר בקו מקווקו.',
     controls: [
       { t: 'מה קבוע? (משטר)', items: [
         { id: 'reg', label: 'צד ההיצע', opts: [['p', 'P קבוע (טווח קצר מאוד, קיינסיאני)'], ['w', 'W קבוע – טווח קצר (SRAS)'], ['l', 'הכול גמיש – טווח ארוך (LRAS)']], val: 'p' },
@@ -4768,7 +4794,11 @@ const D$ = '&#36;';
       { t: 'מלכודת נזילות + G↑', from: { h: 200000 }, set: { G: 1200 } },
       { t: 'השקעה לא רגישה לריבית + M↑', from: { b: 0 }, set: { M: 1300 } },
       { t: 'העלאת מסים (T₀↑)', set: { T0: 300 } },
+      { t: 'שיפור טכנולוגי (z↑) בטווח הקצר: SRAS ימינה', from: { reg: 'w' }, set: { z: 560 } },
+      { t: 'שיפור טכנולוגי (z↑) בטווח הארוך', from: { reg: 'l' }, set: { z: 560 } },
+      { t: 'ירידה בפריון (z↓) בטווח הקצר: SRAS שמאלה', from: { reg: 'w' }, set: { z: 440 } },
       { t: 'ירידה בפריון (z↓) בטווח הארוך', from: { reg: 'l' }, set: { z: 420 } },
+      { t: 'שיפור טכנולוגי כש-AD אנכית (b = 0)', from: { reg: 'w', b: 0 }, set: { z: 560 } },
       { t: 'עליית שכר נומינלי (W↑) בטווח קצר', from: { reg: 'w' }, set: { W: 30 } }
     ],
     compute,
@@ -4776,79 +4806,67 @@ const D$ = '&#36;';
       { id: 'ae', t: 'שוק המוצרים – ההוצאה המצרפית (קו 45°)', sub: 'בריבית של שיווי המשקל. החיתוך = Y.',
         layers: [['ae', 'AE', 1, 1], ['q45', 'קו 45°', 1, 'm'], ['pt', 'שיווי משקל', 1, 2]],
         drag: { g: { p: 'G', axis: 'y', f: S => S.C0 - S.c * S.T0 + S.I0 - S.b * S.i + S.G } }, dragHint: 'גרור את החותך של AE (משנה G)',
-        draw(S, B, on) {
-          const ym = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.45; const G = StPanel({ xmax: ym, ymax: ym, xl: 'Y', yl: 'AE' });
+        draw(S, B, on) { setSame(S, B); return MK.draw(ST, () => {
+          const ym = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.45; const K = MK.kit({ xmax: ym, ymax: ym, xl: 'Y', yl: 'AE' }, ST), b = B || S;
           const ae = s => Y => s.C0 - s.c * s.T0 + s.c * (1 - s.t) * Y + s.I0 - s.b * s.i + s.G;
-          if (on('q45')) G.line(0, 0, ym, ym, { c: 'm', w: 1.6, dash: 1, lab: '45°', tip: info.q45 });
-          if (B && on('ae')) G.fn(ae(B), 0, ym, { c: 1, ghost: 1, dash: 1, w: 2 });
-          if (on('ae')) G.fn(ae(S), 0, ym, { c: 1, w: 3, lab: 'AE', tip: `${info.ae}<br>שיפוע c(1−t) = ${stF(S.c * (1 - S.t), 3)}; מכפיל K = ${stF(S.K, 2)}.` });
-          if (B && on('pt')) G.pt(B.Y, B.Y, '', { c: 2, ghost: 1 });
-          if (on('pt')) { G.guide(S.Y, S.Y, stF(S.Y, 0), null); G.pt(S.Y, S.Y, 'E', { c: 2 }); }
-          G.handle(0, S.C0 - S.c * S.T0 + S.I0 - S.b * S.i + S.G, 'g', { c: 1, dir: 'y', tip: 'גרור למעלה/למטה: שינוי בהוצאה הממשלתית G מזיז את AE' });
-          return G.svg();
-        } },
+          if (on('q45')) K.one('path', [[0, 0], [ym, ym]], 0, 0, { c: 'm', lab: '45°', tip: info.q45 });
+          if (on('ae')) K.pair('fn', ae(b), ae(S), 0, ym, { c: 1, lab: 'AE', tip: `${info.ae}<br>שיפוע c(1−t) = ${stF(S.c * (1 - S.t), 3)}; מכפיל K = ${stF(S.K, 2)}.` });
+          two(K, on, S, B, z => z.Y, z => z.Y, v => stF(v, 0), v => stF(v, 0));
+          K.G.handle(0, S.C0 - S.c * S.T0 + S.I0 - S.b * S.i + S.G, 'g', { c: 1, dir: 'y', tip: 'גרור למעלה/למטה: שינוי בהוצאה הממשלתית G מזיז את AE' });
+          return K.svg(); }); } },
       { id: 'mm', t: 'שוק הכסף', sub: 'ריבית לעומת כמות הכסף הריאלית <span class="ltr" dir="ltr">(M/P)ˢ</span>.',
         layers: [['md', 'ביקוש לכסף L = <span class="ltr" dir="ltr">(M/P)ᵈ</span>', 1, 4], ['ms', 'היצע <span class="ltr" dir="ltr">(M/P)ˢ</span>', 1, 3], ['pt', 'שיווי משקל', 1, 2]],
         drag: { m: { p: 'M', axis: 'x', f: S => S.m }, ib: { set: pt => ({ ibar: pt.y * 100 }) } }, dragHint: 'גרור את היצע הכסף (או את יעד הריבית)',
-        draw(S, B, on) {
-          const xm = Math.max(S.m, B ? B.m : 0, S.k * S.Y) * 1.6 + 1, ym = 0.15; const G = StPanel({ xmax: xm, ymax: ym, xl: 'M/P', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' });
+        draw(S, B, on) { setSame(S, B); return MK.draw(ST, () => {
+          const xm = Math.max(S.m, B ? B.m : 0, S.k * S.Y) * 1.6 + 1, ym = 0.15; const K = MK.kit({ xmax: xm, ymax: ym, xl: 'M/P', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' }, ST), b = B || S;
           const md = s => mm => Math.max(0, (s.L0 + s.k * s.Y - mm) / s.h);
-          if (B && on('md')) G.fn(md(B), 0, xm, { c: 4, ghost: 1, dash: 1, w: 2 });
-          if (on('md')) G.fn(md(S), 0, xm, { c: 4, w: 3, lab: 'L = (M/P)ᵈ', labAt: 'start', ldy: 14, tip: `${info.md}<br>בתוצר הנוכחי: L = ${stF(S.k, 2)}·${stF(S.Y, 0)} − ${stF(S.h, 0)}·i.` });
-          if (B && on('ms')) G.vline(B.m, { c: 3, ghost: 1, dash: 1, w: 2 });
-          if (on('ms')) G.vline(S.m, { c: 3, w: 3, lab: S.rule === 'i' ? '(M/P)ˢ (מותאם)' : '(M/P)ˢ', tip: `${info.ms}<br>עכשיו: M = ${stF(S.M, 0)}, P = ${stF(S.P, 3)} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> = ${stF(S.m, 1)}.${S.rule === 'i' ? ' ביעד ריבית הבנק מזיז את הקו הזה כדי להחזיק את i קבועה.' : ''}` });
-          if (S.rule === 'i') G.hline(S.ibar / 100, { c: 'r', w: 1.6, dash: 2, lab: 'ī', labAt: 'start', tip: 'יעד הריבית של הבנק המרכזי.' });
-          if (B && on('pt')) G.pt(B.m, B.i, '', { c: 2, ghost: 1 });
-          if (on('pt')) { G.guide(S.m, S.i, stF(S.m, 0), stF(S.i * 100, 2) + '%'); G.pt(S.m, S.i, '', { c: 2 }); }
-          if (S.rule === 'm') G.handle(S.m, ym * .82, 'm', { c: 3, dir: 'x', tip: 'גרור ימינה/שמאלה כדי לשנות את כמות הכסף M' }); else G.handle(xm * .8, S.ibar / 100, 'ib', { c: 'r', dir: 'y', tip: 'גרור כדי לשנות את יעד הריבית' });
-          return G.svg();
-        } },
+          if (on('md')) K.pair('fn', md(b), md(S), 0, xm, { c: 4, lab: 'L = (M/P)ᵈ', lab0: 'L₀', lab1: 'L₁', at: 'start', tip: `${info.md}<br>בתוצר הנוכחי: L = ${stF(S.k, 2)}·${stF(S.Y, 0)} − ${stF(S.h, 0)}·i.` });
+          if (on('ms')) K.pair('v', b.m, S.m, 0, 0, { c: 3, lab: '(M/P)ˢ', tip: `${info.ms}<br>עכשיו: M = ${stF(S.M, 0)}, P = ${stF(S.P, 3)} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> = ${stF(S.m, 1)}.${S.rule === 'i' ? ' ביעד ריבית הבנק מזיז את הקו הזה כדי להחזיק את i קבועה.' : ''}` });
+          if (S.rule === 'i') K.pair('h', b.rule === 'i' ? b.ibar / 100 : null, S.ibar / 100, 0, 0, { c: 'r', w: 1.8, lab: 'ī', tip: 'יעד הריבית של הבנק המרכזי.' });
+          two(K, on, S, B, z => z.m, z => z.i, v => stF(v, 0), pc2);
+          if (S.rule === 'm') K.G.handle(S.m, ym * .82, 'm', { c: 3, dir: 'x', tip: 'גרור ימינה/שמאלה כדי לשנות את כמות הכסף M' }); else K.G.handle(xm * .8, S.ibar / 100, 'ib', { c: 'r', dir: 'y', tip: 'גרור כדי לשנות את יעד הריבית' });
+          return K.svg(); }); } },
       { id: 'islm', t: 'IS-LM', sub: 'החיתוך קובע Y ו-i ברמת המחירים הנוכחית.',
         layers: [['is', 'IS', 1, 1], ['lm', 'LM', 1, 2], ['lras', 'Y_F', 1, 3], ['pt', 'שיווי משקל', 1, 'a']],
         drag: { is: { p: 'G', axis: 'x', f: (S, pt) => S.K * (S.A - S.b * pt.y) }, lm: { p: 'M', axis: 'x', f: (S, pt) => (S.h * pt.y + S.m - S.L0) / S.k }, lmi: { set: pt => ({ ibar: pt.y * 100 }) } }, dragHint: 'גרור את IS (משנה G) או את LM (משנה M / ריבית)',
-        draw(S, B, on) {
-          const xm = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.5, ym = 0.15; const G = StPanel({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' });
-          if (B && on('is')) G.fn(Y => IS(B, Y), 0, xm, { c: 1, ghost: 1, dash: 1, w: 2 });
-          if (B && on('lm')) G.fn(Y => LM(B, Y), 0, xm, { c: 2, ghost: 1, dash: 1, w: 2 });
-          if (on('is')) S.b > 0 ? G.fn(Y => IS(S, Y), 0, xm, { c: 1, w: 3, lab: 'IS', labAt: 'start', ldy: 16, tip: info.is }) : G.vline(S.K * S.A, { c: 1, w: 3, lab: 'IS', tip: info.is + '<br><b>b = 0</b>: ההשקעה לא תלויה בריבית ⇒ IS אנכית.' });
-          if (on('lm')) G.fn(Y => LM(S, Y), 0, xm, { c: 2, w: 3, lab: 'LM', tip: info.lm });
-          if (on('lras')) G.vline(S.YF, { c: 3, w: 1.6, dash: 2, lab: 'Y<tspan font-size="9">F</tspan>', tip: 'תוצר התעסוקה המלאה (מקו LRAS).' });
-          if (B && on('pt')) G.pt(B.Y, B.i, '', { c: 'a', ghost: 1 });
-          if (on('pt')) { G.guide(S.Y, S.i, stF(S.Y, 0), stF(S.i * 100, 2) + '%'); G.pt(S.Y, S.i, 'E', { c: 'a' }); if (B) G.arrow(B.Y, B.i, S.Y, S.i, { c: 'a' }); }
-          { const ih = Math.min(ym * .85, S.i + .03); if (S.b > 0) G.handle(S.K * (S.A - S.b * ih), ih, 'is', { c: 1, dir: 'x', tip: 'גרור את IS ימינה/שמאלה (מדיניות פיסקלית: משנה G)' }); const il = Math.max(ym * .1, S.i - .025); if (S.rule === 'm') G.handle((S.h * il + S.m - S.L0) / S.k, il, 'lm', { c: 2, dir: 'x', tip: 'גרור את LM ימינה/שמאלה (מדיניות מוניטרית: משנה M)' }); else G.handle(xm * .85, S.ibar / 100, 'lmi', { c: 2, dir: 'y', tip: 'גרור את LM האופקית (יעד הריבית)' }); }
-          return G.svg();
-        } },
+        draw(S, B, on) { setSame(S, B); return MK.draw(ST, () => {
+          const xm = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.5, ym = 0.15; const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(0) + '%' }, ST), b = B || S;
+          // IS as a list of points, so that a vertical IS (b = 0) and a sloped one use the same drawing
+          const isp = s => s.b > 0 ? Array.from({ length: 121 }, (_, k) => { const i = ym * k / 120; return [s.K * (s.A - s.b * i), i]; }) : Array.from({ length: 121 }, (_, k) => [s.K * s.A, ym * k / 120]);
+          if (on('is')) K.pair('path', isp(b), isp(S), 0, 0, { c: 1, lab: 'IS', at: 'end', tip: info.is + (S.b > 0 ? '' : '<br><b>b = 0</b>: ההשקעה לא תלויה בריבית ⇒ IS אנכית.') });
+          if (on('lm')) K.pair('fn', Y => LM(b, Y), Y => LM(S, Y), 0, xm, { c: 2, lab: 'LM', tip: info.lm });
+          if (on('lras')) K.pair('v', b.YF, S.YF, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>', tip: 'תוצר התעסוקה המלאה (מקו LRAS).' });
+          two(K, on, S, B, z => z.Y, z => z.i, v => stF(v, 0), pc2);
+          { const ih = Math.min(ym * .85, S.i + .03); if (S.b > 0) K.G.handle(S.K * (S.A - S.b * ih), ih, 'is', { c: 1, dir: 'x', tip: 'גרור את IS ימינה/שמאלה (מדיניות פיסקלית: משנה G)' }); const il = Math.max(ym * .1, S.i - .025); if (S.rule === 'm') K.G.handle((S.h * il + S.m - S.L0) / S.k, il, 'lm', { c: 2, dir: 'x', tip: 'גרור את LM ימינה/שמאלה (מדיניות מוניטרית: משנה M)' }); else K.G.handle(xm * .85, S.ibar / 100, 'lmi', { c: 2, dir: 'y', tip: 'גרור את LM האופקית (יעד הריבית)' }); }
+          return K.svg(); }); } },
       { id: 'adas', t: 'AD-AS', sub: 'רמת המחירים לעומת התוצר.',
         layers: [['ad', 'AD', 1, 1], ['sras', 'SRAS', 1, 2], ['lras', 'LRAS', 1, 3], ['pbar', 'P קבוע', 1, 4], ['pt', 'שיווי משקל', 1, 'a']],
         drag: { ad: { p: 'G', axis: 'x', f: (S, pt) => ADY(S, pt.y) }, sras: { p: 'W', axis: 'x', f: (S, pt) => S.z * S.z * pt.y / (2 * S.W) }, lras: { p: 'z', axis: 'x', f: S => S.YF }, pb: { set: pt => ({ Pbar: pt.y }) } }, dragHint: 'גרור את AD (G), SRAS (W), LRAS (פריון) או P̄',
-        draw(S, B, on) {
+        draw(S, B, on) { setSame(S, B); return MK.draw(ST, () => {
           const Pv = [S.P, B && B.P].filter(v => isFinite(v)); const pm = Math.max(2, ...Pv) * 1.25; const xm = Math.max(S.Y, B ? B.Y : 0, S.YF) * 1.6;
-          const G = StPanel({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) });
-          const W = s => s.reg === 'l' ? s.Wn : s.W;
-          if (B && on('ad')) G.fx(P => ADY(B, P), 0.05, pm, { c: 1, ghost: 1, dash: 1, w: 2, n: 120 });
-          if (on('ad')) G.fx(P => ADY(S, P), 0.05, pm, { c: 1, w: 3, n: 120, lab: 'AD', labAt: 'start', ldx: 6, tip: info.ad + (S.rule === 'i' ? '<br><b>ביעד ריבית</b> AD אנכית: Y לא תלוי ב-P כי הבנק מנטרל את השינוי ב-<span class="ltr" dir="ltr">(M/P)ˢ</span>.' : '') });
-          if (on('sras') && S.reg !== 'p') { if (B && B.reg !== 'p') G.fx(P => S.z * S.z * P / (2 * W(B)), 0.02, pm, { c: 2, ghost: 1, dash: 1, w: 2 }); G.fx(P => S.z * S.z * P / (2 * W(S)), 0.02, pm, { c: 2, w: 2.6, lab: 'SRAS', tip: `${info.sras}<br>Y = z²P/(2W) עם W = ${stF(W(S), 2)}.` }); }
-          if (on('lras')) { if (B) G.vline(B.YF, { c: 3, ghost: 1, dash: 1, w: 2 }); G.vline(S.YF, { c: 3, w: 2.6, lab: 'LRAS', tip: `${info.lras}<br>Y_F = ${stF(S.YF, 0)}.` }); }
-          if (on('pbar') && S.reg === 'p') G.hline(S.Pbar, { c: 4, w: 2.2, dash: 1, lab: 'P̄', labAt: 'start', tip: info.pbar });
-          if (B && on('pt') && isFinite(B.P)) G.pt(B.Y, B.P, '', { c: 'a', ghost: 1 });
-          if (on('pt') && isFinite(S.P)) { G.guide(S.Y, S.P, stF(S.Y, 0), stF(S.P, 3)); G.pt(S.Y, S.P, 'E', { c: 'a' }); if (B && isFinite(B.P)) G.arrow(B.Y, B.P, S.Y, S.P, { c: 'a' }); }
-          if (S.lrUndef) G.label(xm * .05, pm * .9, 'ביעד ריבית בטווח הארוך P לא נקבע – בחר M קבועה', { c: 'r' });
-          { const ph = Math.min(pm * .85, (isFinite(S.P) ? S.P : 1) * 1.35); G.handle(ADY(S, ph), ph, 'ad', { c: 1, dir: 'x', tip: 'גרור את AD (משנה G)' }); if (S.reg === 'w') { const ps = (isFinite(S.P) ? S.P : 1) * .6; G.handle(S.z * S.z * ps / (2 * S.W), ps, 'sras', { c: 2, dir: 'x', tip: 'גרור את SRAS (משנה את השכר הנומינלי W)' }); } G.handle(S.YF, pm * .9, 'lras', { c: 3, dir: 'x', tip: 'גרור את LRAS (משנה את הפריון z)' }); if (S.reg === 'p') G.handle(xm * .9, S.Pbar, 'pb', { c: 4, dir: 'y', tip: 'גרור את רמת המחירים הקבועה P̄' }); }
-          return G.svg();
-        } },
+          const K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, ST), b = B || S;
+          const W = s => s.reg === 'l' ? s.Wn : s.W, sr = s => P => s.z * s.z * P / (2 * W(s));
+          if (on('ad')) K.pair('fx', P => ADY(b, P), P => ADY(S, P), 0.05, pm, { c: 1, lab: 'AD', at: 'start', tip: info.ad + (S.rule === 'i' ? '<br><b>ביעד ריבית</b> AD אנכית: Y לא תלוי ב-P כי הבנק מנטרל את השינוי ב-<span class="ltr" dir="ltr">(M/P)ˢ</span>.' : '') });
+          if (on('sras') && S.reg !== 'p' && isFinite(W(S))) K.pair('fx', b.reg !== 'p' && isFinite(W(b)) ? sr(b) : null, sr(S), 0.02, pm, { c: 2, lab: 'SRAS', tip: `${info.sras}<br>Y = z²P/(2W) עם W = ${stF(W(S), 2)}.` });
+          if (on('lras')) K.pair('v', b.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', tip: `${info.lras}<br>Y_F = ${stF(S.YF, 0)}.` });
+          if (on('pbar') && S.reg === 'p') K.pair('h', b.reg === 'p' ? b.Pbar : null, S.Pbar, 0, 0, { c: 4, w: 2.2, lab: 'P̄', at: 'end', tip: info.pbar });
+          two(K, on, S, B, z => z.Y, z => z.P, v => stF(v, 0), v => stF(v, 3));
+          if (S.lrUndef) K.note(xm * .05, pm * .9, 'ביעד ריבית בטווח הארוך P לא נקבע – בחר M קבועה', { c: 'r' });
+          { const G = K.G, ph = Math.min(pm * .85, (isFinite(S.P) ? S.P : 1) * 1.35); G.handle(ADY(S, ph), ph, 'ad', { c: 1, dir: 'x', tip: 'גרור את AD (משנה G)' }); if (S.reg === 'w') { const ps = (isFinite(S.P) ? S.P : 1) * .6; G.handle(S.z * S.z * ps / (2 * S.W), ps, 'sras', { c: 2, dir: 'x', tip: 'גרור את SRAS (משנה את השכר הנומינלי W)' }); } G.handle(S.YF, pm * .9, 'lras', { c: 3, dir: 'x', tip: 'גרור את LRAS (שינוי טכנולוגי: משנה את הפריון z, ואיתו גם SRAS זזה)' }); if (S.reg === 'p') G.handle(xm * .9, S.Pbar, 'pb', { c: 4, dir: 'y', tip: 'גרור את רמת המחירים הקבועה P̄' }); }
+          return K.svg(); }); } },
       { id: 'lab', t: 'שוק העבודה', sub: 'השכר הריאלי W/P לעומת כמות העבודה.',
-        layers: [['ld', 'ביקוש לעבודה', 1, 1], ['ls', 'היצע עבודה', 1, 2], ['wr', 'W/P בפועל', 1, 'r'], ['pt', 'נקודות', 1, 'a']],
+        layers: [['ld', 'ביקוש לעבודה', 1, 1], ['ls', 'היצע עבודה', 1, 2], ['wr', 'אבטלה', 1, 'r'], ['pt', 'נקודות', 1, 'a']],
         drag: { ld: { p: 'z', axis: 'x', f: (S, pt) => Math.pow(S.z / (2 * pt.y), 2) }, ls: { p: 's', axis: 'x', f: (S, pt) => S.s * pt.y }, w: { p: 'W', axis: 'y', f: S => S.w } }, dragHint: 'גרור את עקומות הביקוש וההיצע לעבודה',
-        draw(S, B, on) {
-          const wm = Math.max(S.ws, S.w, B ? B.w : 0) * 1.8, lm = Math.max(S.Lsf, S.Lemp, S.Lsup) * 1.6;
-          const G = StPanel({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' });
-          if (on('ld')) { if (B && B.z !== S.z) G.fx(w => Math.pow(B.z / (2 * w), 2), wm * .05, wm, { c: 1, ghost: 1, dash: 1, w: 2 }); G.fx(w => Math.pow(S.z / (2 * w), 2), wm * .05, wm, { c: 1, w: 3, lab: 'L<tspan font-size="9">d</tspan>', labAt: 'start', tip: info.ld }); }
-          if (on('ls')) G.fx(w => S.s * w, 0, wm, { c: 2, w: 3, lab: 'L<tspan font-size="9">s</tspan>', tip: info.ls });
-          if (on('wr') && Math.abs(S.w - S.ws) > 1e-6) { G.hline(S.w, { c: 'r', w: 1.8, dash: 1, tip: info.wr }); if (S.Lsup > S.Lemp + 1e-6) G.line(S.Lemp, S.w, S.Lsup, S.w, { c: 'r', w: 5, tip: `אבטלה: ${stF(S.Lsup - S.Lemp, 1)} (מוצעים ${stF(S.Lsup, 1)}, מועסקים ${stF(S.Lemp, 1)}).` }); }
-          if (on('pt')) { G.pt(S.Lsf, S.ws, 'E*', { c: 3, tip: `שיווי משקל בשוק העבודה: W/P = ${stF(S.ws, 2)}, L = ${stF(S.Lsf, 1)}.` }); G.pt(S.Lemp, S.w, '', { c: 'a', tip: `מועסקים בפועל: ${stF(S.Lemp, 1)}` }); }
-          { const wd = S.ws * 1.45; G.handle(Math.pow(S.z / (2 * wd), 2), wd, 'ld', { c: 1, dir: 'x', tip: 'גרור את הביקוש לעבודה (משנה את הפריון z)' }); const wl = S.ws * 1.3; G.handle(S.s * wl, wl, 'ls', { c: 2, dir: 'x', tip: 'גרור את היצע העבודה (משנה s)' }); if (S.reg === 'w') G.handle(lm * .9, S.w, 'w', { c: 'r', dir: 'y', tip: 'גרור את השכר הריאלי (משנה את השכר הנומינלי W)' }); }
-          return G.svg();
-        } }
+        draw(S, B, on) { setSame(S, B); return MK.draw(ST, () => {
+          const wm = Math.max(S.ws, S.w, B ? B.w : 0) * 1.8, lm = Math.max(S.Lsf, S.Lemp, S.Lsup, B ? B.Lemp : 0) * 1.6, b = B || S;
+          const K = MK.kit({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' }, ST), ld = s => w => Math.pow(s.z / (2 * w), 2);
+          if (on('ld')) K.pair('fx', ld(b), ld(S), wm * .05, wm, { c: 1, lab: 'L<tspan font-size="9">d</tspan>', at: 'end', tip: info.ld });
+          if (on('ls')) K.pair('fx', w => b.s * w, w => S.s * w, 0, wm, { c: 2, lab: 'L<tspan font-size="9">s</tspan>', tip: info.ls });
+          if (on('wr') && S.Lsup > S.Lemp + 1e-6) K.seg(S.Lemp, S.w, S.Lsup, S.w, { c: 'r', w: 5, tip: `אבטלה: ${stF(S.Lsup - S.Lemp, 1)} (מוצעים ${stF(S.Lsup, 1)}, מועסקים ${stF(S.Lemp, 1)}).` });
+          if (on('pt') && Math.abs(S.w - S.ws) > 1e-6) K.free(S.Lsf, S.ws, 'E*', { c: 3, tip: `שיווי משקל בשוק העבודה: W/P = ${stF(S.ws, 2)}, L = ${stF(S.Lsf, 1)}.` });
+          two(K, on, S, B, z => z.Lemp, z => z.w, v => stF(v, 1), v => stF(v, 2));
+          { const G = K.G, wd = S.ws * 1.45; G.handle(Math.pow(S.z / (2 * wd), 2), wd, 'ld', { c: 1, dir: 'x', tip: 'גרור את הביקוש לעבודה (משנה את הפריון z)' }); const wl = S.ws * 1.3; G.handle(S.s * wl, wl, 'ls', { c: 2, dir: 'x', tip: 'גרור את היצע העבודה (משנה s)' }); if (S.reg === 'w') G.handle(lm * .9, S.w, 'w', { c: 'r', dir: 'y', tip: 'גרור את השכר הריאלי (משנה את השכר הנומינלי W)' }); }
+          return K.svg(); }); } }
     ],
     info, infoName,
     table(S, B) {
@@ -4866,7 +4884,7 @@ const D$ = '&#36;';
         if (Math.abs(d('M')) > 1e-9 && S.rule === 'm') L.push(`M ${d('M') > 0 ? 'עלה' : 'ירד'} ⇒ ${S.reg === 'p' ? '<span class="ltr" dir="ltr">(M/P)ˢ</span>' : '<span class="ltr" dir="ltr">(M/P)ˢ</span> (בהתחלה)'} ${d('M') > 0 ? 'עולה' : 'יורד'} ⇒ עודף ${d('M') > 0 ? 'היצע' : 'ביקוש'} כסף ⇒ i ${d('M') > 0 ? 'יורדת' : 'עולה'} ⇒ LM זזה ${d('M') > 0 ? 'ימינה' : 'שמאלה'} ⇒ I ${d('M') > 0 ? 'עולה' : 'יורדת'}.`);
         if (S.reg === 'p' && Math.abs(d('Pbar')) > 1e-9) L.push(`P ${d('Pbar') > 0 ? 'עלה' : 'ירד'} כש-M קבוע ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> ${d('Pbar') > 0 ? 'ירד' : 'עלה'} ⇒ LM ${d('Pbar') > 0 ? 'שמאלה' : 'ימינה'} ⇒ i ${d('Pbar') > 0 ? '↑' : '↓'}, Y ${d('Pbar') > 0 ? '↓' : '↑'}. זו בדיוק תנועה <b>לאורך</b> עקומת AD.`);
         if (S.rule === 'i' && Math.abs(d('ibar')) > 1e-9) L.push(`הבנק ${d('ibar') > 0 ? 'העלה' : 'הוריד'} את יעד הריבית ⇒ I ${d('ibar') > 0 ? 'יורדת' : 'עולה'} ⇒ Y ${d('ibar') > 0 ? 'יורד' : 'עולה'}. כדי להחזיק את הריבית החדשה הבנק ${S.M < B.M ? 'מקטין' : 'מגדיל'} את M (מ-${stF(B.M, 0)} ל-${stF(S.M, 0)}).`);
-        if (Math.abs(d('z')) > 1e-9) L.push(`פריון ${d('z') > 0 ? 'עלה' : 'ירד'} ⇒ ביקוש לעבודה ${d('z') > 0 ? 'ימינה' : 'שמאלה'} ⇒ Y_F ${d('z') > 0 ? 'עולה' : 'יורד'} (LRAS זזה), וגם SRAS.`);
+        if (Math.abs(d('z')) > 1e-9) L.push(`שינוי טכנולוגי: הפריון ${d('z') > 0 ? 'עלה' : 'ירד'} ⇒ כל עובד מייצר ${d('z') > 0 ? 'יותר' : 'פחות'}, ו-MPL ${d('z') > 0 ? 'עולה' : 'יורד'} ⇒ L_d זזה ${d('z') > 0 ? 'ימינה' : 'שמאלה'} ⇒ SRAS זזה ${d('z') > 0 ? 'ימינה' : 'שמאלה'} (באותו W ובאותו P) ⇒ Y_F ${d('z') > 0 ? 'עולה' : 'יורד'} ו-LRAS זזה ${d('z') > 0 ? 'ימינה' : 'שמאלה'} ⇒ P ${d('z') > 0 ? 'יורד' : 'עולה'}.`);
         if (Math.abs(d('W')) > 1e-9 && S.reg === 'w') L.push(`השכר הנומינלי ${d('W') > 0 ? 'עלה' : 'ירד'} ⇒ בכל P השכר הריאלי ${d('W') > 0 ? 'גבוה' : 'נמוך'} יותר ⇒ ${d('W') > 0 ? 'פחות' : 'יותר'} תעסוקה ⇒ SRAS זזה ${d('W') > 0 ? 'שמאלה' : 'ימינה'} ⇒ P ${stArrow(S.P, B.P)}, Y ${stArrow(S.Y, B.Y)} (סטגפלציה אם W↑).`);
         if (L.length) {
           L.push(`<b>תוצאה:</b> Y ${stArrow(S.Y, B.Y)} (${stF(S.Y - B.Y, 0)}), i ${stArrow(S.i, B.i)} (${stF((S.i - B.i) * 100, 2)} נק' אחוז), P ${stArrow(S.P, B.P)}, I ${stArrow(S.I, B.I)}, C ${stArrow(S.C, B.C)}.`);
@@ -4890,7 +4908,7 @@ const D$ = '&#36;';
         { t: 'שוק העבודה', layers: ['ld', 'ls', 'wr', 'pt'], d: 'השכר הריאלי W/P קובע כמה עובדים מועסקים. בשיווי משקל (E*) – תעסוקה מלאה ו-Y = Y_F. אם W/P גבוה מדי – אבטלה.' }
       ];
     }
-  });
+  })); const again = () => { api.draw(); MK.sync(host, ST); }; MK.bind(host, ST, again); MK.sync(host, ST); return api; };
 
   C.studios = [{ id: 'general', icon: '🏛', t: 'המודל הכללי: מוצרים, כסף, IS-LM, AD-AS ועבודה', d: 'חמישה גרפים מחוברים. בוחרים מה קבוע (P, W או כלום; M או הריבית) ומשנים G, T, M, ריבית, פריון – ורואים את כל שרשרת ההשפעות.', run: studio }];
 })();
@@ -7051,7 +7069,9 @@ function gameSPSS(host) {
 </script>
 <script src="ext/prices-more.js"></script>
 <script src="ext/macro-exams.js?v=20261222g"></script>
-<script src="ext/macro-dyn.js?v=20261222g"></script>
+<script src="ext/macro-kit.js?v=20261223b"></script>
+<script src="ext/macro-help.js?v=20261223b"></script>
+<script src="ext/macro-dyn.js?v=20261223b"></script>
 <script src="ext/stat-more.js"></script>
 <script src="ext/fin-more.js"></script>
 <script src="ext/plan.js"></script>
