@@ -219,6 +219,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   }
   window.MDYN = { mount, cfgs: {} };
   const CF = window.MDYN.cfgs;
+  // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
+  window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
+  window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix };
 
   /* =====================================================================
      L1 – growth rates: cumulative growth is a product, not a sum
@@ -928,7 +931,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
      ===================================================================== */
   const open10 = p => {
     const k = 0.25, L0 = 300, hh = 9000, oneMPE = 0.25, A0 = 810, Rr = 8500, xq = 4878, Ps = p.Ps, is_ = p.is / 100;
-    const ws = 10 * Math.pow(p.z / 2000, 2 / 3), Lf = 1000 * ws, YF = 5000 + p.z * Math.sqrt(Lf);
+    const sL = p.s || 1000, ws = Math.pow(p.z / (2 * Math.sqrt(sL)), 2 / 3), Lf = sL * ws, YF = 5000 + p.z * Math.sqrt(Lf);
     const AD = p.reg === 'f' ? (Pv => (p.M / Pv - L0 + hh * is_) / k) : (Pv => (A0 + p.G - Rr * is_ + xq * p.Eb * Ps / Pv) / oneMPE);
     const SR = (Pv, W) => 5000 + p.z * p.z * Pv / (2 * W);
     const at = (Y, Pv) => {
@@ -958,6 +961,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       { t: 'חו"ל וצד ההיצע', open: false, items: [
         { id: 'Ps', label: 'המחירים בחו"ל P*', min: 1.2, max: 2.6, step: 0.02, val: 1.8, fmt: v => v.toFixed(2) },
         { id: 'z', label: 'שינוי טכנולוגי: פריון (2,000 בדוגמה)', min: 1600, max: 2400, step: 20, val: 2000, fmt: v => n(v, 0) },
+        { id: 's', label: 'היצע עבודה: L_s = s·(W/P) (1,000 בדוגמה)', min: 700, max: 1400, step: 20, val: 1000, fmt: v => n(v, 0) },
         { id: 'W', label: 'השכר הנומינלי בהסכם W', min: 5, max: 25, step: 0.1, val: 14, fmt: v => n(v, 2) }] }
     ],
     fixBase: fix10,
@@ -1005,6 +1009,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         if (id === 'Eb') return { h: `שער קבוע: ${d > 0 ? 'פיחות (Ē עולה)' : 'ייסוף (Ē יורד)'}`, s: T(`Ē{+} ⇒ q{+} ⇒ X − N{+} ⇒ AD זזה {r+} ⇒ Y{+} ⇒ הבנק ${d > 0 ? 'קונה' : 'מוכר'} מט"ח ⇒ M{+}`, d), n: 'טווח ארוך: P משתנה באותו אחוז כמו Ē, ו-q חוזר.' };
         if (id === 'Ps') return { h: 'המחירים בחו"ל', s: fl ? T('P*{+} ⇒ q{+} לרגע ⇒ E{-} באותו אחוז ⇒ q ו-Y לא משתנים', d) : T('P*{+} ⇒ q{+} ⇒ X − N{+} ⇒ AD זזה {r+} ⇒ Y{+}, P{+}', d) };
         if (id === 'z') return { h: `שינוי טכנולוגי, שער ${fl ? 'נייד' : 'קבוע'}`, s: T(`פריון{+} ⇒ MPL{+} ⇒ L_d זזה {r+} ⇒ SRAS זזה {r+} ⇒ P{-} ⇒ ${fl ? '<span class="ltr" dir="ltr">(M/P)ˢ</span>{+}' : 'q{+} ⇒ X − N{+}'} ⇒ Y{+} ⇒ Y_F{+} (LRAS זזה {r+}) ⇒ P{-} בטווח הארוך`, d), n: fl ? 'בשער נייד: Y השתנה ו-i נשאר i*, ולכן היצוא נטו חייב לגדול או לקטון יחד עם Y (IS). זה קורה דרך q.' : 'בשער קבוע E לא זז. רק P משנה את q.' };
+        if (id === 's') return { h: 'היצע העבודה', s: T(`היצע עבודה{+} ⇒ בטווח הקצר SRAS לא זזה ⇒ בטווח הארוך (W/P)*{-} ⇒ L*{+} ⇒ Y_F{+} ⇒ P{-} ⇒ ${fl ? 'q{+}' : 'q = ĒP*/P{+}'} ⇒ X − N{+}`, d), n: 'C ו-I זזות עם Y, כי הריבית נשארת i*.' };
         if (id === 'W') return { h: 'השכר הנומינלי', s: T('W{+} ⇒ SRAS זזה {r-} ⇒ Y{-} בטווח הקצר ⇒ בטווח הארוך חוזרים ל-A', d) };
         return { s: id };
       });

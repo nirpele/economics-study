@@ -83,7 +83,7 @@
       },
       /* a second change (for example SRAS after the wage is updated): dashed, only if it differs from the curves in refs */
       extra(type, f, refs, a, b, q = {}) {
-        if (st.same) return api;
+        if (st.same || st.noQ) return api;
         const E = sample(type, f, a, b);
         if (!E || refs.some(r => equal(E, sample(type, r, a, b)))) return api;
         put(E, { ...q, w: q.w || 2.8, dash: 1 });
@@ -93,7 +93,7 @@
       area(pts, q) { G.area(pts, q); return api; },
       seg(x1, y1, x2, y2, q) { G.line(x1, y1, x2, y2, q); return api; },
       /* k: 'b' origin, 's' after the change, 'q' long run */
-      pt(k, x, y, lab, lx, ly, tip) { if (isFinite(x) && isFinite(y)) P.push({ k, x, y, lab, lx, ly, tip }); return api; },
+      pt(k, x, y, lab, lx, ly, tip) { if (k === 'q' && st.noQ) return api; if (isFinite(x) && isFinite(y)) P.push({ k, x, y, lab, lx, ly, tip }); return api; },
       free(x, y, lab, q = {}) { G.pt(x, y, '', q); if (lab && inX(x) && inY(y)) { const a = [G.X(x), G.Y(y)]; api._free = (api._free || []).concat([{ a, lab, c: q.tc || q.c || 'a', tip: q.tip }]); boxes.push([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6]); } return api; },
       note(x, y, s, q) { G.label(x, y, s, q); return api; },
       svg() {
