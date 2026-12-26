@@ -176,7 +176,7 @@
       for (const c of cands) { const [x, y] = fit(c); if (free(x, y - h + 3, w, h)) { pos = [x, y]; break; } }
       if (!pos) pos = fit(cands[0]);
       boxes.push([pos[0], pos[1] - h + 3, pos[0] + w, pos[1] + 3]);
-      top.push(`<text x="${pos[0].toFixed(1)}" y="${pos[1].toFixed(1)}" font-size="13" font-weight="700" fill="${col}" style="paint-order:stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`);
+      top.push(`<text x="${pos[0].toFixed(1)}" y="${pos[1].toFixed(1)}" direction="ltr" font-size="13" font-weight="700" fill="${col}" style="paint-order:stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`);
     };
     const wOf = t => String(t).replace(/<[^>]+>/g, '').length * 7.4 + 4;
     const api = {
@@ -214,9 +214,9 @@
       },
       svg() {
         const ax = `<path d="M${ml} ${mt - 6}V${mt + ph}H${W - mr + 4}" stroke="var(--gaxis)" stroke-width="1.4" fill="none" marker-start="url(#${id}s)" marker-end="url(#${id})"/>`;
-        const al = `<text x="${ml + 6}" y="${mt + 4}" font-size="14" font-weight="700" fill="var(--ink)">${o.yl[0]}</text><text x="${ml + 8 + o.yl[0].length * 8}" y="${mt + 4}" font-size="11.5" fill="var(--muted)">${o.yl[1]}</text>
-          <text x="${W - mr}" y="${mt + ph - 6}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="end">${o.xl[0]}</text><text x="${W - mr}" y="${mt + ph + 20}" font-size="11.5" fill="var(--muted)" text-anchor="end">${o.xl[1]}</text>`;
-        return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria || ''}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker><marker id="${id}s" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>${ax}${out.join('')}${al}${top.join('')}</svg>`;
+        const al = `<text x="${ml + 6}" y="${mt + 4}" font-size="14" font-weight="700" fill="var(--ink)">${o.yl[0]}</text><text x="${ml + 10 + o.yl[0].length * 9}" y="${mt + 4}" font-size="11.5" fill="var(--muted)" direction="ltr" text-anchor="start">${o.yl[1]}</text>
+          <text x="${W - mr}" y="${mt + ph - 6}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="end">${o.xl[0]}</text><text x="${W - mr}" y="${mt + ph + 20}" font-size="11.5" fill="var(--muted)" direction="ltr" text-anchor="end">${o.xl[1]}</text>`;
+        return `<svg viewBox="0 0 ${W} ${H}" direction="ltr" role="img" aria-label="${o.aria || ''}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker><marker id="${id}s" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>${ax}${out.join('')}${al}${top.join('')}</svg>`;
       }
     };
     return api;
@@ -230,14 +230,15 @@
     const { E0, E1, A, K, K1, B, Q } = R, at = R.ph.findIndex(p => p[0] === phase), has = k => R.ph.slice(0, at + 1).some(p => p[0] === k);
     const cur = phase === 'Q' ? Q : phase === 'B' ? B : phase === 'K1' ? K1 : phase === 'K' ? K : A;
     const pts = [A, has('K') && K, has('K1') && K1, has('B') && B, has('Q') && Q].filter(Boolean);
-    const Ys = pts.map(p => p.Y).concat([E0.YF, has('B') ? E1.YF : E0.YF]);
-    const yr = span(Ys, A.Y * 0.8, A.Y * 1.2, A.Y * 0.06);
-    const pr = span(pts.map(p => p.P), A.P * 0.45, A.P * 1.7, A.P * 0.12); pr[0] = Math.max(pr[0], 1e-9);
+    // zoom so that the change is easy to see: the half-width of each axis follows the size of the move
+    const around = (a, vals, minFrac, mult) => { const v = vals.filter(isFinite), sp = Math.max(0, ...v.map(x => Math.abs(x - a))), h = Math.max(minFrac * Math.abs(a), mult * sp); return [a - h, a + h]; };
+    const yr = around(A.Y, pts.map(p => p.Y).concat([E0.YF, has('B') ? E1.YF : E0.YF]), 0.1, 1.35);
+    const pr = around(A.P, pts.map(p => p.P), 0.4, 1.7); pr[0] = Math.max(pr[0], A.P * 0.05);
     const ir = [0, Math.max(0.02, ...pts.map(p => p.i * 1.45), A.i * 2)];
-    const mr = span(pts.map(p => p.mp).filter(isFinite), A.mp * 0.55, A.mp * 1.45, A.mp * 0.08); mr[0] = Math.max(0, mr[0]);
+    const mr = around(A.mp, pts.map(p => p.mp), 0.2, 1.8); mr[0] = Math.max(0, mr[0]);
     const lp = [A, has('B') && B, has('Q') && Q].filter(Boolean);
-    const lr = span(lp.map(p => p.L).concat([E1.Lf]), A.L * 0.55, A.L * 1.45, A.L * 0.06); lr[0] = Math.max(0, lr[0]);
-    const wr = span(lp.map(p => p.w).concat([E1.ws]), A.w * 0.55, A.w * 1.5, A.w * 0.06); wr[0] = Math.max(1e-9, wr[0]);
+    const lr = around(A.L, lp.map(p => p.L).concat([E1.Lf]), 0.22, 2.2); lr[0] = Math.max(0, lr[0]);
+    const wr = around(A.w, lp.map(p => p.w).concat([E1.ws]), 0.16, 2.4); wr[0] = Math.max(A.w * 0.02, wr[0]);
     const cA = 'var(--g1)', cS = 'var(--g2)', cL = 'var(--g3)', cP = 'var(--g4)', cB = 'var(--g5)', cM = 'var(--g6)';
     const stB = has('B'), stQ = has('Q'), sB = phase === 'B' ? 'after' : 'mid';
     const lab = (s, t) => t;
