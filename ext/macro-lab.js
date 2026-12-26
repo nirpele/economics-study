@@ -169,6 +169,7 @@
     const X = x => ml + (x - o.xr[0]) / (o.xr[1] - o.xr[0]) * pw, Y = y => mt + ph - (y - o.yr[0]) / (o.yr[1] - o.yr[0]) * ph;
     const inb = (x, y) => isFinite(x) && isFinite(y) && x >= o.xr[0] && x <= o.xr[1] && y >= o.yr[0] && y <= o.yr[1];
     const out = [], top = [], boxes = [];
+    boxes.push([ml - 4, mt - 12, ml + 26 + o.yl[0].length * 9 + o.yl[1].length * 6.5, mt + 8], [W - mr - 40, mt + ph - 22, W, mt + ph + 2]); // axis titles
     const free = (x, y, w, h) => !boxes.some(b => x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]);
     // put a label at the first free spot among the candidates (x, y = the baseline start of the text)
     const label = (cands, t, col) => {
