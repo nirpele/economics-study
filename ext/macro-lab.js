@@ -17,7 +17,9 @@
   .lab-ok{font-size:13.5px;color:var(--ok)}
   .lab-chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14.5px;min-height:38px}
   .lab-chips button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:600}
-  .lab-sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:6px 0}
+  .lab-sld{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin:6px 0}.lab-sld>summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:4px 0}
+  .lab-sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:2px 14px;padding-bottom:4px}
+  @media (max-width:700px){.lab-chips,.lab-ph{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.lab-chips button,.lab-ph button{flex:none;white-space:nowrap}}
   .lab-sl label{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
   .lab-sl label b{font-weight:600}.lab-sl label span{font-weight:800}
   .lab-sl input{width:100%;direction:ltr;height:26px}
@@ -357,7 +359,7 @@
       <div class="lab-f"><input id="labF" placeholder="כתוב נוסחה מהתרגיל (לא חובה), למשל: Y = 4096L^0.5, Ls = 2(W/P)" value="" aria-describedby="labE"><button class="btn" data-a="go">הפעל</button><button class="btn" data-a="clr" title="בלי נוסחאות">נקה</button></div>
       <div class="lab-err" id="labE" aria-live="polite"></div>
       <div class="lab-row lab-chips">${PRE.map((p, k) => `<button data-p="${k}">${p[0]}</button>`).join('')}</div>
-      <div class="lab-sl">${SH.map(z => `<div><label for="ls-${z.id}"><b>${z.l}</b><span data-o="${z.id}"></span></label><input type="range" id="ls-${z.id}" data-s="${z.id}" min="-1" max="1" step="0.05" value="0"></div>`).join('')}</div>
+      <details class="lab-sld"${matchMedia('(max-width:700px)').matches ? '' : ' open'}><summary>סליידרים</summary><div class="lab-sl">${SH.map(z => `<div><label for="ls-${z.id}"><b>${z.l}</b><span data-o="${z.id}"></span></label><input type="range" id="ls-${z.id}" data-s="${z.id}" min="-1" max="1" step="0.05" value="0"></div>`).join('')}</div></details>
       <div class="lab-row"><button class="btn" data-a="reset">↺ חזרה למוצא</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-a="nums"> הצג מספרים</label></div>
       <div class="lab-ph" role="group" aria-label="שלבים"></div>
       <div class="lab-grid"></div>
