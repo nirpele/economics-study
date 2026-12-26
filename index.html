@@ -736,6 +736,7 @@ function nav() {
   <a href="${P('booklet')}" data-r="booklet"><span class="num">📘</span>חוברת התרגילים – מדריך</a>
   <h6>כלים</h6>
   ${C.studios ? `<a href="${P('studio')}" data-r="studio"><span class="num">📈</span>סטודיו גרפים</a>` : ''}
+  ${C.key === 'macro' ? `<a href="${P('lab')}" data-r="lab"><span class="num">🧪</span>מעבדת AD-AS (כל הגרפים)</a>` : ''}
   <a href="${P('glossary')}" data-r="glossary"><span class="num">📖</span>מילון מושגים</a>
   <a href="${P('games')}" data-r="games"><span class="num">🎮</span>משחקים ומעבדות</a>
   <a href="${P('formulas')}" data-r="formulas"><span class="num">∑</span>דף נוסחאות</a>
@@ -7074,6 +7075,7 @@ function gameSPSS(host) {
 <script src="ext/macro-dyn.js?v=20261225a"></script>
 <script src="ext/qlab.js?v=20261225a"></script>
 <script src="ext/macro-qlab.js?v=20261225a"></script>
+<script src="ext/macro-lab.js?v=20261226a"></script>
 <script src="ext/stat-more.js"></script>
 <script src="ext/fin-more.js"></script>
 <script src="ext/plan.js"></script>
