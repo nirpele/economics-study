@@ -168,19 +168,28 @@
     const inb = (x, y) => isFinite(x) && isFinite(y) && x >= o.xr[0] && x <= o.xr[1] && y >= o.yr[0] && y <= o.yr[1];
     const out = [], top = [], boxes = [];
     const free = (x, y, w, h) => !boxes.some(b => x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]);
-    const label = (x, y, t, col, opt = {}) => {
-      const w = String(t).replace(/<[^>]+>/g, '').length * 7.2 + 4, h = 15; let px = Math.min(W - mr - w, Math.max(ml + 2, x + (opt.dx || 4))), py = Math.min(mt + ph - 2, Math.max(mt + h, y + (opt.dy || -5)));
-      for (let k = 0; k < 10 && !free(px, py - h + 3, w, h); k++) py += (k % 2 ? 1 : -1) * 14 * (k + 1) / 2 + (k % 2 ? 0 : 0);
-      py = Math.min(mt + ph - 2, Math.max(mt + h, py)); boxes.push([px, py - h + 3, px + w, py + 3]);
-      top.push(`<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" font-size="13" font-weight="700" fill="${col}" style="paint-order:stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`);
+    // put a label at the first free spot among the candidates (x, y = the baseline start of the text)
+    const label = (cands, t, col) => {
+      const w = String(t).replace(/<[^>]+>/g, '').length * 7.4 + 4, h = 15;
+      const fit = ([x, y]) => [Math.min(W - mr - w, Math.max(ml + 2, x)), Math.min(mt + ph - 2, Math.max(mt + h - 2, y))];
+      let pos = null;
+      for (const c of cands) { const [x, y] = fit(c); if (free(x, y - h + 3, w, h)) { pos = [x, y]; break; } }
+      if (!pos) pos = fit(cands[0]);
+      boxes.push([pos[0], pos[1] - h + 3, pos[0] + w, pos[1] + 3]);
+      top.push(`<text x="${pos[0].toFixed(1)}" y="${pos[1].toFixed(1)}" font-size="13" font-weight="700" fill="${col}" style="paint-order:stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`);
     };
+    const wOf = t => String(t).replace(/<[^>]+>/g, '').length * 7.4 + 4;
     const api = {
       curve(pts, col, st, lab) {
         const segs = []; let cur = [];
         pts.forEach(([x, y]) => { if (inb(x, y)) cur.push([X(x), Y(y)]); else if (cur.length) { segs.push(cur); cur = []; } }); if (cur.length) segs.push(cur);
         const dash = st === 'after' ? ' stroke-dasharray="8 5"' : st === 'mid' ? ' stroke-dasharray="3 4"' : '', w = st === 'mid' ? 1.6 : 2.6;
         segs.forEach(sg => { if (sg.length > 1) out.push(`<path d="M${sg.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="${w}"${dash} stroke-linecap="round"/>`); });
-        if (lab && segs.length) { const sg = segs[segs.length - 1], p = sg[sg.length - 1]; label(p[0], p[1], lab, col, { dx: p[0] > W - 70 ? -40 : 4 }); }
+        if (lab && segs.length) {
+          const sg = segs[segs.length - 1], w = wOf(lab), c = [];
+          [1, 0.82, 0.64, 0.46, 0.3, 0.15].forEach(f => { const p = sg[Math.max(0, Math.round((sg.length - 1) * f))]; c.push([p[0] + 5, p[1] - 5], [p[0] - w - 5, p[1] - 5], [p[0] + 5, p[1] + 15]); });
+          label(c, lab, col);
+        }
         return api;
       },
       vline(x, col, st, lab) { return api.curve([[x, o.yr[0]], [x, o.yr[1]]], col, st, lab); },
@@ -194,13 +203,13 @@
       arrow(a, b, col, lab) {
         if (!a || !b || !inb(a[0], a[1]) || !inb(b[0], b[1])) return api; const x1 = X(a[0]), y1 = Y(a[1]), x2 = X(b[0]), y2 = Y(b[1]), d = Math.hypot(x2 - x1, y2 - y1); if (d < 9) return api;
         const k = (d - 7) / d; out.push(`<path d="M${x1} ${y1}L${(x1 + (x2 - x1) * k).toFixed(1)} ${(y1 + (y2 - y1) * k).toFixed(1)}" stroke="${col}" stroke-width="1.8" marker-end="url(#${id})" fill="none"/>`);
-        if (lab) label((x1 + x2) / 2, (y1 + y2) / 2 + 14, lab, col, { dx: -4 });
+        if (lab) label([[(x1 + x2) / 2, (y1 + y2) / 2 + 14]], lab, col);
         return api;
       },
       point(x, y, nm, kind) {
         if (!inb(x, y)) return api; const c = kind === 'A' ? 'var(--ink)' : kind === 'Q' ? 'var(--g4)' : kind === 'B' ? 'var(--g5)' : 'var(--muted)';
         top.push(kind === 'A' ? `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="${c}"/>` : kind === 'K' ? `<circle cx="${X(x)}" cy="${Y(y)}" r="3.6" fill="${c}"/>` : `<circle cx="${X(x)}" cy="${Y(y)}" r="5.2" fill="var(--panel)" stroke="${c}" stroke-width="2.4"/>`);
-        label(X(x), Y(y), nm, c, { dx: 6, dy: 15 });
+        const w = wOf(nm), px = X(x), py = Y(y); label([[px + 7, py + 16], [px + 7, py - 7], [px - w - 7, py + 16], [px - w - 7, py - 7], [px - w / 2, py + 22], [px - w / 2, py - 12]], nm, c);
         return api;
       },
       svg() {
@@ -252,12 +261,12 @@
     /* IS-LM */
     const P2 = Plot({ xr: yr, yr: ir, yl: ['i', 'ריבית'], xl: ['Y', 'תוצר'], aria: 'גרף IS-LM' });
     const isC = E => samp(ir[0], ir[1]).map(i => [E.yIS(i), i]), lmC = (E, P) => samp(yr[0], yr[1], 90).map(Y => [Y, E.iLM(Y, E.s.M / P)]);
-    P2.vline(E0.YF, cL, 'mid', 'Y_F');
+    P2.vline(E0.YF, cL, 'mid', 'Y<tspan font-size="10" dy="3">F</tspan>');
     P2.curve(isC(E0), cA, 'before', 'IS₀');
     if (has('K') || (has('K1') && R.fiscal)) P2.curve(isC(E1), cA, 'after', 'IS₁');
     P2.curve(lmC(E0, A.P), cS, 'before', 'LM(A)');
-    if (has('K1') && R.money) P2.curve(lmC(E1, A.P), cS, phase === 'K1' ? 'after' : 'mid', "LM(K')");
-    if (stB && !close(E1.s.M / B.P, A.mp)) P2.curve(lmC(E1, B.P), cS, sB, 'LM(B)');
+    if (phase === 'K1' && R.money) P2.curve(lmC(E1, A.P), cS, 'after', "LM(K')");
+    if (stB && phase === 'B' && !close(E1.s.M / B.P, A.mp)) P2.curve(lmC(E1, B.P), cS, 'after', 'LM(B)');
     if (stQ && Q && !close(Q.P, B.P)) P2.curve(lmC(E1, Q.P), cP, 'after', 'LM(Q)');
     for (let k = 1; k < seq.length; k++) P2.arrow([seq[k - 1][1].Y, seq[k - 1][1].i], [seq[k][1].Y, seq[k][1].i], seq[k][0] === 'Q' ? cP : cB);
     seq.forEach(([k, p]) => { P2.point(p.Y, p.i, nmP[k], k === 'K' || k === 'K1' ? 'K' : k); if (k === 'A' || p === cur) P2.guide(p.Y, p.i, k === 'A' ? 'var(--gaxis)' : cB, '', nums ? fI(p.i) : ''); });
@@ -267,11 +276,11 @@
     const mdC = (E, Y) => samp(ir[0], ir[1]).map(i => [E.md(Y, i), i]);
     const mseq = seq.filter(([k]) => k !== 'K');
     P3.vline(A.mp, cM, 'before', '(M/P)ˢ'); P3.curve(mdC(E0, A.Y), cA, 'before', '(M/P)ᵈ');
-    mseq.slice(1).forEach(([k, p]) => {
-      const last = p === cur, st = last ? 'after' : 'mid', E = E1, sub = k === 'Q' ? '₂' : '₁';
-      if (!close(p.mp, A.mp)) P3.vline(p.mp, k === 'Q' ? cP : cM, st, last ? '(M/P)ˢ' + sub : '');
-      if (!close(p.Y, A.Y)) P3.curve(mdC(E, p.Y), k === 'Q' ? cP : cA, st, last ? '(M/P)ᵈ' + sub : '');
-    });
+    if (cur !== A && cur !== K) {
+      const sub = phase === 'Q' ? '₂' : '₁', cc = phase === 'Q' ? cP : cB;
+      if (!close(cur.mp, A.mp)) P3.vline(cur.mp, phase === 'Q' ? cP : cM, 'after', '(M/P)ˢ' + sub);
+      if (!close(cur.Y, A.Y)) P3.curve(mdC(E1, cur.Y), phase === 'Q' ? cP : cA, 'after', '(M/P)ᵈ' + sub);
+    }
     for (let k = 1; k < mseq.length; k++) P3.arrow([mseq[k - 1][1].mp, mseq[k - 1][1].i], [mseq[k][1].mp, mseq[k][1].i], mseq[k][0] === 'Q' ? cP : cB);
     mseq.forEach(([k, p]) => { P3.point(p.mp, p.i, nmP[k], k === 'K1' ? 'K' : k); if (k === 'A' || p === cur) P3.guide(p.mp, p.i, k === 'A' ? 'var(--gaxis)' : cB, nums ? f1(p.mp) : '', ''); });
 
@@ -390,7 +399,7 @@
   }
 
   ROUTES.lab = m => { m.innerHTML = '<h1>🧪 מעבדת AD-AS</h1><div id="labHost"></div>'; mount(m.querySelector('#labHost')); };
-  window.MLAB = { parse, build, solve, fit, DEF };
+  window.MLAB = { parse, build, solve, fit, figs, table, chain, DEF };
 
   // a link to the lab at the top of the lessons on AD, AS and the general model
   const LES = ROUTES.lesson;
