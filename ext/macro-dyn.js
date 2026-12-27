@@ -38,7 +38,8 @@
   .dyn-leg{font-size:14px;line-height:1.7;margin:6px 6px 2px;color:var(--ink)}
   .dyn-leg .k{font-weight:700;font-family:"Cambria Math","Times New Roman",serif}
   .dyn-figs{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0}
-  @media (min-width:1100px){.dyn-figs.two{grid-template-columns:1fr 1fr}}
+  @media (min-width:900px){.dyn-figs.two{grid-template-columns:1fr 1fr}}
+  .dyn .axnote{display:none!important}.dyn .dyn-figs{gap:4px}.dyn .dyn-fig{padding:2px 6px}
   .dyn-fig{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel)}
   .dyn-fig .ft{font-weight:600;font-size:15px;margin:2px 4px}
   .dyn-fig svg{width:100%;height:auto;max-width:620px;display:block;margin:0 auto;touch-action:pan-y}
@@ -120,23 +121,21 @@
     const all = cfg.params.flatMap(g => g.items);
     const def = {}; all.forEach(q => def[q.id] = q.val);
     if (cfg.fixBase) cfg.fixBase(def);
-    let P = { ...def }, base = { ...def }, B = cfg.compute(base), lastPreset = -1; const vs = MK.newState();
+    let P = { ...def }, base = { ...def }, B = cfg.compute(base), lastPreset = -1; const vs = MK.newState({ h: window.MDYN.hgt(cfg.panels.length) });
     const shown = q => !q.show || q.show(P);
     const hq = (id, lab) => { const h = MH.param(key, id); return h ? MH.q(lab, MH.two(h)) : ''; };
     const ctrl = q => { const z = { ...q, label: q.label + '</span>' + hq(q.id, q.label) + '<span>' }; return q.opts ? stSelect(z) : stSlider(z); };
     host.className = 'dyn';
-    host.innerHTML = `<div class="dyn-h"><b>🎛 ${cfg.title}</b><span class="small">הזז כל משתנה וראה איך הגרף זז. לא ברור? לחץ על סימן השאלה שליד.</span></div>
-      ${cfg.intro ? `<div class="dyn-intro">${M(cfg.intro)}</div>` : ''}
-      ${cfg.presets ? `<div class="small">מה קורה אם…</div><div class="dyn-bar">${cfg.presets.map((pr, k) => `<button class="btn" data-pr="${k}">${pr.t}</button>`).join('')}</div>` : ''}
+    host.innerHTML = `<div class="dyn-h"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '')}</b>${cfg.intro ? MH.q('הנתונים של הדוגמה', '<p>' + cfg.intro + '</p>') : ''}</div>
+      ${cfg.presets ? `<details><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${cfg.presets.map((pr, k) => `<button class="btn" data-pr="${k}">${pr.t}</button>`).join('')}</div></details>` : ''}
       <div class="dyn-bar"><button class="btn" data-a="reset">↺ חזרה לנתוני הדוגמה</button><button class="btn" data-a="rebase">📌 המצב הנוכחי יהיה נקודת המוצא</button></div>
-      ${cfg.params.map((g, k) => `<details${g.open !== false ? ' open' : ''}><summary>${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
-      <div class="dyn-eq"></div>
-      ${MK.bar({ q: cfg.long })}
-      <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tiph">👆 נגיעה בנקודה בגרף מראה איזו נקודה זו ואת המספרים שלה.</div><div class="dyn-tip" hidden></div>
-      ${cfg.cap ? `<div class="dyn-cap">${M(cfg.cap)}</div>` : ''}
-      <div class="dyn-tab"></div>
+      ${cfg.params.map((g, k) => `<details${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
+      <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tip" hidden></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div>
       <div class="dyn-chain"></div>
-      ${cfg.tasks ? `<div class="dyn-tasks"><b>✍ תרגול: נחש קודם, ואז בדוק על הגרף</b><div class="small">התרגילים לפי סדר החומר בשיעור. סמן לאן כל משתנה יזוז, ואז לחץ "בדוק".</div>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</div>` : ''}`;
+      <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
+      <details><summary>🧮 המשוואות</summary><div class="dyn-eq"></div></details>
+      <details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}</details>
+      ${cfg.tasks ? `<details class="dyn-tasks"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
     const sync = () => {
       all.forEach(q => {
@@ -163,12 +162,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       VS = vs; vs.near = false;
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
       if (MH.eq(key)) q$('.dyn-eq').insertAdjacentHTML('beforeend', `<div>${MH.q('מה כתוב כאן?', '<p>' + MH.eq(key) + '</p>')} <span class="small">מה כתוב כאן?</span></div>`);
-      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig"><div class="ft">${pn.t}${MH.panel(key, pi) ? MH.q('איך קוראים את הגרף הזה', '<p>' + MH.panel(key, pi) + '</p>') : ''}</div>${MK.draw(vs, () => pn.draw(S, B, P, base))}${pn.leg ? `<div class="dyn-leg"><b>מה כל סימן בגרף:</b><div class="small">₀ ליד שם = לפני השינוי, ₁ = אחרי השינוי.</div>${pn.leg.map(([k, v]) => `<div><bdi dir="ltr" class="k">${k.replace(/[\u2066\u2069]/g, '')}</bdi> – ${v}</div>`).join('')}</div>` : ''}</div>`).join('');
+      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig"><div class="ft">${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</div>${MK.draw(vs, () => pn.draw(S, B, P, base))}</div>`).join('');
       q$('.dyn-tab').innerHTML = cfg.table ? cfg.table(S, B) : `<table><tr><th></th><th>לפני</th><th>עכשיו</th><th></th></tr>${cfg.rows.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<tr><th>${M(lab)}</th><td class="n">${f(B[k])}</td><td class="n">${f(S[k])}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${AR(d)}</td></tr>`; }).join('')}</table>`;
       q$$('.dyn-tab tr').forEach(tr => { const th = tr.querySelector('th'), h = th && MH.row(th.innerHTML); if (h && tr.querySelector('td')) th.insertAdjacentHTML('beforeend', MH.q(th.textContent, '<p>' + h + '</p>')); });
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
-      q$('.dyn-chain').innerHTML = `<b>➜ מודל החצים</b><div class="small">לחיצה על כל שלב מסבירה מה הוא אומר ולמה הוא קרה.</div>${ch.length ? chainHtml(list) + resultLine(S) : `<div class="small">עוד לא שינית כלום. ככה העקומות בנויות:</div>${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
+      q$('.dyn-chain').innerHTML = `<b>➜ מודל החצים</b>${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
@@ -221,6 +220,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   const CF = window.MDYN.cfgs;
   // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
   window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
+  // graph height, so that all the graphs of a model fit on one screen
+  window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 900 ? 360 : k === 2 ? 285 : 245;
+  // the "?" of a graph: how to read it, and what every symbol means
+  window.MDYN.help = (key, i) => { const p = MH.panel(key, i), l = CF[key] && CF[key].panels[i].leg; return p || l ? MH.q('איך קוראים את הגרף הזה', (p ? '<p>' + p + '</p>' : '') + (l ? '<p><b>הסימנים בגרף</b> (₀ = לפני השינוי, ₁ = אחרי):</p>' + l.map(([k, v]) => `<div><bdi dir="ltr"><b>${k.replace(/[\u2066\u2069]/g, '')}</b></bdi> – ${v}</div>`).join('') : '')) : ''; };
   window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix };
 
   /* =====================================================================

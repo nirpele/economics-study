@@ -31,7 +31,7 @@
   const newState = (o = {}) => ({ b: true, s: true, q: true, zoom: false, same: true, near: false, ...o });
 
   function kit(o, st) {
-    const G = StPanel({ ...o, pb: o.pb || 70 });
+    const G = StPanel({ ...o, h: o.h || st.h, pb: o.pb || (st.h ? 58 : 70) });
     const [x0, xm, y0, ym] = G.box, L = G.pl, R = G.W - G.pr, T = G.pt0, Bt = G.H - G.pb;
     const inX = x => x >= x0 - 1e-9 && x <= xm + Math.abs(xm) * 1e-6, inY = y => y >= y0 - 1e-9 && y <= ym + Math.abs(ym) * 1e-6;
     const P = [], LB = [], boxes = [], samp = [], bare = [];
