@@ -842,26 +842,31 @@ ROUTES.mistakes = (m) => {
 
 ROUTES.exam = (m, [which]) => {
   const E = window.COURSE.exams[which]; if (!E) return ROUTES.home(m);
-  let mode = null; const picks = {};
+  let mode = null; let picks = {}; let topic = '';
+  const T = E.topics ? E.topics.filter(t => E.qs.some(q => q.tp === t)) : null;
   m.innerHTML = `<h1>📝 ${E.title}</h1><p class="sub">${E.desc}</p>
+  ${T ? `<div class="card"><b>על מה להיבחן?</b><p class="small">כל המבחן, או רק נושא אחד. הציון נשמר בנפרד לכל נושא.</p><div class="topicpick" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn pri" data-tp="">כל המבחן (${E.qs.length})</button>${T.map(t => `<button class="btn" data-tp="${t}">${t} (${E.qs.filter(q => q.tp === t).length})</button>`).join('')}</div></div>` : ''}
   <div class="card"><div class="grid2"><div><b>מצב מבחן אמיתי</b><p class="small">עונים על הכל, ורק בסוף לוחצים "הגש". מקבלים ציון ואז רואים פתרון מלא לכל שאלה. בלי טיימר — עבוד בקצב שלך.</p><button class="btn pri" id="mExam">התחל מבחן</button></div><div><b>מצב תרגול</b><p class="small">משוב מיידי ופתרון אחרי כל שאלה.</p><button class="btn" id="mPrac">התחל תרגול</button></div></div></div>
   ${E.note ? `<div class="box tip">${rich(E.note)}</div>` : ''}<div id="exList"></div><div id="exFoot"></div>`;
+  if (T) $$('[data-tp]', m).forEach(b => b.onclick = () => { topic = b.dataset.tp; $$('[data-tp]', m).forEach(x => x.classList.toggle('pri', x === b)); $('#exList').innerHTML = ''; $('#exFoot').innerHTML = ''; });
   const start = (md) => {
-    mode = md; const host = $('#exList'); host.innerHTML = '';
-    const qs = E.qs.map(q => md === 'exam' ? ({ ...q }) : q);
+    mode = md; picks = {}; const host = $('#exList'); host.innerHTML = '';
+    const pool = topic ? E.qs.filter(q => q.tp === topic) : E.qs;
+    const qs = pool.map(q => md === 'exam' ? ({ ...q }) : q);
     qs.forEach((q, i) => host.appendChild(renderQuestion(q, i, md === 'exam' ? { exam: true, label: 'שאלה ' + (i + 1), onPick: (qq, c) => { picks[qq.id] = c; $('#cnt').textContent = Object.keys(picks).length; } } : { label: 'שאלה ' + (i + 1), fresh: true })));
     $('#exFoot').innerHTML = md === 'exam' ? `<div class="card center"><p>ענית על <b id="cnt">0</b> מתוך ${qs.length}</p><button class="btn acc" id="submit">הגש מבחן וקבל ציון</button></div>` : '';
     if (md === 'exam') $('#submit').onclick = () => {
       let c = 0; qs.forEach(q => { const ch = picks[q.id] ?? null; if (ch === q.a) c++; store.set(quizKey(q.id), ch === null ? null : { c: ch, ok: ch === q.a }); $('#q-' + q.id)._reveal(ch); });
-      const score = Math.round(100 * c / qs.length); const hist = store.get('exam:' + which, []); hist.push({ d: new Date().toISOString().slice(0, 10), s: score }); store.set('exam:' + which, hist);
-      $('#exFoot').innerHTML = `<div class="card"><div class="scorebox"><div class="big">${score}</div><div><b>${c} מתוך ${qs.length} נכונות</b><br><span class="small">ציונים קודמים: ${hist.map(h => h.s).join(' · ')}</span></div></div><p>${score >= 90 ? 'מעולה — אתה ברמת 100. 🏆' : score >= 75 ? 'טוב מאוד. עבור על הפתרונות של מה שפספסת, ואז חזור לשיעור הרלוונטי.' : 'עבור על הפתרונות למעלה, ואז על השיעורים של השאלות שטעית בהן. הן נשמרו גם ב"השאלות שטעיתי בהן".'}</p></div>`;
+      const hk = 'exam:' + which + (topic ? ':' + topic : '');
+      const score = Math.round(100 * c / qs.length); const hist = store.get(hk, []); hist.push({ d: new Date().toISOString().slice(0, 10), s: score }); store.set(hk, hist);
+      const byTp = T && !topic ? T.map(t => { const tq = qs.filter(q => q.tp === t); const tc = tq.filter(q => picks[q.id] === q.a).length; return `<tr><td>${t}</td><td>${tc} / ${tq.length}</td></tr>`; }).join('') : '';
+      $('#exFoot').innerHTML = `<div class="card"><div class="scorebox"><div class="big">${score}</div><div><b>${c} מתוך ${qs.length} נכונות</b>${topic ? `<br><span class="small">נושא: ${topic}</span>` : ''}<br><span class="small">ציונים קודמים: ${hist.map(h => h.s).join(' · ')}</span></div></div>${byTp ? `<p><b>לפי נושא</b> (כדאי לחזור על הנושאים עם הכי הרבה טעויות):</p><div class="tw"><table class="t"><tr><th>נושא</th><th>נכונות</th></tr>${byTp}</table></div>` : ''}<p>${score >= 90 ? 'מעולה — אתה ברמת 100. 🏆' : score >= 75 ? 'טוב מאוד. עבור על הפתרונות של מה שפספסת, ואז חזור לשיעור הרלוונטי.' : 'עבור על הפתרונות למעלה, ואז על השיעורים של השאלות שטעית בהן. הן נשמרו גם ב"השאלות שטעיתי בהן".'}</p></div>`;
       $('#exFoot').scrollIntoView({ behavior: 'smooth' });
     };
     host.scrollIntoView({ behavior: 'smooth' });
   };
   $('#mExam').onclick = () => start('exam'); $('#mPrac').onclick = () => start('prac');
 };
-
 ROUTES.games = (m) => {
   const G = window.COURSE.games;
   m.innerHTML = `<h1>🎮 משחקים ומעבדות</h1><p class="sub">ללמוד בידיים: מזיזים ורואים מה קורה, או משחקים על רצף תשובות נכונות.</p><div class="grid3">${G.map((g, i) => `<a class="tile${g.nw ? ' tile-new' : ''}" href="javascript:void(0)" data-g="${i}">${g.nw ? '<span class="n">חדש</span>' : ''}<b>${g.icon} ${g.t}</b><span class="small">${g.d}</span></a>`).join('')}</div><div id="gHost"></div>`;
@@ -7076,5 +7081,6 @@ function gameSPSS(host) {
 <script src="ext/macro-qlab.js?v=20261225a"></script>
 <script src="ext/stat-more.js"></script>
 <script src="ext/fin-more.js"></script>
+<script src="ext/fin-quiz.js?v=20261227a"></script>
 <script src="ext/plan.js"></script>
 </body></html>
