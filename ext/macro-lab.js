@@ -57,7 +57,8 @@
   .lab-er .n{min-width:62px;font-weight:700;text-align:right}
   .lab-er input,.lab-nv{width:76px;min-width:0;flex:0 1 76px;direction:ltr;text-align:center;font:14.5px/1.2 system-ui,sans-serif;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
   .lab-er input[data-f="e"]{width:44px;flex-basis:44px}
-  .lab-chg label{align-items:center;gap:6px}.lab-nv{width:84px;flex:none}
+  .lab-sl.lab-chg{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .lab-chg label{align-items:center;gap:6px}.lab-chg label b{white-space:nowrap;font-size:14px}.lab .lab-nv{width:88px;flex:none;padding:4px}
   .lab [hidden]{display:none!important}
   </style>`);
 
@@ -437,7 +438,7 @@
       <div class="lab-tabs" role="tablist"><button data-t="ex" role="tab">🔢 תרגיל עם מספרים</button><button data-t="th" role="tab">💡 מצבים (תיאורטי)</button></div>
       <div class="lab-ex">
         <div class="lab-row lab-chips lab-sets">${SETS.map((x, k) => `<button data-set="${k}">${x[0]}</button>`).join('')}</div>
-        <details class="lab-sld lab-eqs"${ph ? '' : ' open'}><summary>המשוואות</summary><div class="lab-eq">${FLD.map(([n, parts]) => `<div class="lab-er"><span class="n">${n} =</span>${parts.map((q, j) => j % 2 ? `<span>${q}</span>` : `<input data-f="${q}" inputmode="decimal" aria-label="${n} ${q}" placeholder="${q === 'w' ? 'ריק' : '0'}">`).join('')}</div>`).join('')}</div>
+        <details class="lab-sld lab-eqs" open><summary>המשוואות</summary><div class="lab-eq">${FLD.map(([n, parts]) => `<div class="lab-er"><span class="n">${n} =</span>${parts.map((q, j) => j % 2 ? `<span>${q}</span>` : `<input data-f="${q}" inputmode="decimal" aria-label="${n} ${q}" placeholder="${q === 'w' ? 'ריק' : '0'}">`).join('')}</div>`).join('')}</div>
         <div class="lab-x">משבצת ריקה = 0. W בהסכם ריק = מתחילים בשיווי משקל של הטווח הארוך.</div></details>
         <div class="lab-err" id="labE" aria-live="polite"></div>
         <details class="lab-sld" open><summary>השינוי</summary><div class="lab-sl lab-chg"></div></details>
