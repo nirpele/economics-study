@@ -193,5 +193,5 @@
 
   /* which data set holds a question: { key, id, lesson } */
   const LES = { growth: 1, islm: 2, baumol: 3, ad: 4, labor: 5, gen: 6, fx: 8, band: 9, parity: 9, open: 10 };
-  D.dsOf = (qid, lid) => { const l = Object.keys(DS).flatMap(k => DS[k].filter(d => d.qs.includes(qid)).map(d => ({ key: k, id: d.id, lesson: LES[k], q: qid }))); return l.find(x => x.lesson === +lid) || l[0]; };
+  D.dsOf = (qid, lid) => { const l = Object.keys(DS).flatMap(k => CF[k].course === (window.COURSE.key === 'macro' ? undefined : window.COURSE.key) ? DS[k].filter(d => d.qs.includes(qid)).map(d => ({ key: k, id: d.id, lesson: LES[k] || CF[k].lesson, q: qid })) : []); return l.find(x => x.lesson === +lid) || l[0]; };
 })();

@@ -78,13 +78,13 @@
 
   /* text: {+}/{-} arrows, {w+}/{w-} עולה/יורד, {r+}/{r-} ימינה/שמאלה (as in macro-dyn), and {a|b} = a when up, b when down */
   const pick = (s, d) => String(s).replace(/\{([^{}|$]*)\|([^{}|$]*)\}/g, (m, a, b) => d > 0 ? a : b);
-  const sub = s => s.replace(/\b(L_d|L_s|Y_F)\b(?![^<]*>)/g, m => `<bdi dir="ltr">${m[0]}<sub>${m[2]}</sub></bdi>`);
+  const sub = s => H.subs(s).replace(/\b(L_d|L_s|Y_F)\b(?![^<]*>)/g, m => `<bdi dir="ltr">${m[0]}<sub>${m[2]}</sub></bdi>`);
   const plain = s => rich(H.bx(s));
   const line = (x, c) => {
     if (typeof x === 'function') x = x(c); if (x === null || x === undefined || x === '') return '';
     const s = H.T(pick(x, c.d), c.d);
-    if (s[0] === '=') return `<div class="eq">${rich(s.slice(1))}</div>`;
-    if (/⇒/.test(s) && !/[<]p|\. /.test(s)) { const st = s.split('⇒').map(z => z.trim()).filter(Boolean); return window.COURSE && window.COURSE.key === 'macro' ? MH.chips(st, z => sub(H.colorArrows(plain(H.stepFix(z))))) : `<div class="dyn-row">${st.map((z, k) => `${k ? '<span class="dyn-sep">⬅</span>' : ''}<span class="dyn-chip${k ? '' : ' first'}">${H.colorArrows(plain(z))}</span>`).join('')}</div>`; }
+    if (s[0] === '=') { const he = /[\u05d0-\u05ea]/.test(s); return `<div class="eq"${he ? '' : ' dir="ltr"'}>${rich(he ? s.slice(1).replace(/⇒/g, '⇐') : s.slice(1))}</div>`; }
+    if (/⇒/.test(s) && !/[<]p|\. /.test(s)) { const st = s.split('⇒').map(z => z.trim()).filter(Boolean); return window.COURSE && window.COURSE.key === 'macro' ? MH.chips(st, z => sub(H.colorArrows(plain(H.stepFix(z))))) : `<div class="dyn-row">${st.map((z, k) => `${k ? '<span class="dyn-sep">⬅</span>' : ''}<span class="dyn-chip${k ? '' : ' first'}">${sub(H.colorArrows(plain(z)))}</span>`).join('')}</div>`; }
     return `<p>${sub(H.colorArrows(plain(s.replace(/(X − N|C \+ I)([↑↓])/g, (m, a, b) => `<bdi dir="ltr" style="white-space:nowrap">${a}<span style="color:var(--${b === '↑' ? 'ok' : 'bad'});font-weight:800">${b}</span></bdi>`))).replace(/<span style="color:var\(--(ok|bad)\);font-weight:800"><bdi[^>]*><span class="[ud]">([↑↓])<\/span><\/bdi>/g, '<span style="color:var(--$1);font-weight:800">$2'))}</p>`;
   };
   const lines = (t, c) => (Array.isArray(t) ? t : [t]).map(x => line(x, c)).join('');
@@ -119,7 +119,7 @@
     let d = q.d || 1, step = 0, pn = null, base = null, P = null, B = null, guess = {}, full = false; let numsOpen = false;
     const vars = q.vars || (cfg && cfg.ql) || [];
     const vS = Array.isArray(vars) ? vars : vars.s || [], vL = Array.isArray(vars) ? vars : vars.l || [];
-    const st = q.steps.map(s => ({ k: s[0], h: s[3] || KIND[s[0]] || s[0], b: s[1], p: s[2], g: q.calc ? 0 : ST[s[0]] === undefined ? 1 : ST[s[0]] }));
+    const st = q.steps.map(s => ({ k: s[0], h: s[3] || KIND[s[0]] || s[0], b: s[1], p: s[2], bt: s[4], g: q.calc ? 0 : ST[s[0]] === undefined ? 1 : ST[s[0]] }));
     const target = () => { const o = {}; if (q.v) o[q.v] = d > 0 ? q.up : q.dn; const e = typeof q.set === 'function' ? q.set({ ...base }, d) : q.set; return { ...base, ...o, ...(e || {}) }; };
     const reset = () => {
       if (!cfg) return;
@@ -132,7 +132,7 @@
 
     host.innerHTML = `<div class="ql"><div class="ql-top"><button class="btn" data-a="list">☰ כל השאלות</button>${isTwo(q) ? `<span class="ql-dir"><button data-d="1">↑ ${q.dl ? q.dl[0] : 'עלייה'}</button><button data-d="-1">↓ ${q.dl ? q.dl[1] : 'ירידה'}</button></span>` : ''}</div>
       <div class="ql-q"></div>
-      <div class="dyn"><div class="ql-dots"></div>${cfg ? `<div class="ql-figs n${cfg.panels.length}">${cfg.panels.map((z, i) => `<div class="ql-f" data-f="${i}"><div class="ft">${z.t.split(':')[0].replace(/^(AD-AS|IS-LM)/, '<button type="button" class="ql-tt" tabindex="-1" dir="ltr">$1</button>')}${window.MDYN.help(q.cf, i)}</div><div class="ql-fig"></div></div>`).join('')}</div><div class="ql-c2"><span class="dyn-cap ql-cap"></span><button data-a="zoom"></button></div>` : ''}
+      <div class="dyn"><div class="ql-dots"></div>${cfg ? `<div class="ql-figs n${cfg.panels.length}">${cfg.panels.map((z, i) => `<div class="ql-f" data-f="${i}"><div class="ft"><span>${z.t.split(':')[0].replace(/^(AD-AS|IS-LM)/, '<button type="button" class="ql-tt" tabindex="-1" dir="ltr">$1</button>')}</span>${window.MDYN.help(q.cf, i)}</div><div class="ql-fig"></div></div>`).join('')}</div><div class="ql-c2"><span class="dyn-cap ql-cap"></span><button data-a="zoom"></button></div>` : ''}
         <div class="ql-body"></div>
         <div class="ql-nav"><button class="btn pri" data-a="next">השלב הבא ←</button></div>
         ${slIds.length ? `<div class="ql-sl"><div class="small">${q.calc ? 'שנה את הנתונים, והחישוב יתעדכן:' : 'שנה את גודל השינוי, והגרף והמספרים יתעדכנו:'}</div>${slIds.map(k => { const z = items.find(i => i.id === k); return z.opts ? stSelect(z) : stSlider(z); }).join('')}</div>` : ''}
@@ -166,12 +166,12 @@
       const c = ctx(), s = st[step]; host.firstElementChild.classList.toggle('s0', step === 0 && !full);
       host.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
       $q('.ql-q').innerHTML = `${at + 1}. ` + H.colorArrows(plain(H.T(pick(typeof q.q === 'function' ? q.q(c) : q.q, d), d)));
-      $q('.ql-dots').innerHTML = full ? '' : st.map((z, i) => `<button data-s="${i}" class="${i === step ? 'on' : i < step ? 'past' : ''}" aria-label="שלב ${i + 1}: ${z.h}">${/^שלב .:/.test(z.h) ? (z.k === 'end' ? 'מסקנה' : z.h.slice(0, 5)) : BTN[z.k] || z.h}</button>`).join('');
+      $q('.ql-dots').innerHTML = full ? '' : st.map((z, i) => `<button data-s="${i}" class="${i === step ? 'on' : i < step ? 'past' : ''}" aria-label="שלב ${i + 1}: ${z.h}">${/^שלב .:/.test(z.h) ? (z.k === 'end' ? 'מסקנה' : z.h.slice(0, 5)) : z.bt || BTN[z.k] || z.h}</button>`).join('');
       $q('.ql-body').innerHTML = full ? st.map((z, i) => body(z, i, c)).join('') : body(s, step, c);
       $q('[data-a="next"]').textContent = step < st.length - 1 ? 'השלב הבא ←' : at < all.length - 1 ? 'השאלה הבאה ←' : 'סיימת. לכל השאלות';
       if (cfg) {
         pn = s.p === undefined ? q.p : s.p; host.querySelectorAll('.ql-f').forEach((f, i) => f.classList.toggle('look', cfg.panels.length > 1 && i === pn && step > 0));
-        const g = full ? 2 : s.g; $q('.ql-cap').textContent = q.calc || q.cf === 'ratio' ? '' : g === 0 ? 'המצב לפני השינוי.' : g === 1 && st.some(z => z.k === 'long') ? 'קו רציף: לפני. קו מקווקו: אחרי, בטווח הקצר.' : 'קו רציף: לפני. קו מקווקו: אחרי.';
+        const g = full ? 2 : s.g; $q('.ql-cap').textContent = q.calc || q.cf === 'ratio' ? '' : g === 0 ? 'המצב לפני השינוי.' : g === 1 && st.some(z => z.k === 'long' && !z.bt) ? 'קו רציף: לפני. קו מקווקו: אחרי, בטווח הקצר.' : 'קו רציף: לפני. קו מקווקו: אחרי.';
         $q('[data-a="zoom"]').textContent = vs.zoom ? '↔ כל הגרף' : '🔍 הגדל את הנקודות'; $q('[data-a="zoom"]').style.display = /^(ratio|bop|parity|growth)$/.test(q.cf) ? 'none' : '';
         slIds.forEach(k => { const z = items.find(i => i.id === k), el = $q(`.ql-sl [data-p="${k}"]`); if (el && document.activeElement !== el) el.value = P[k]; const o = $q(`[data-o="${k}"]`); if (o) o.textContent = z.fmt ? z.fmt(+P[k]) : H.n(P[k]); });
         cancelAnimationFrame(raf); if (anim && !q.calc) animate(); else paint(P, g);
@@ -206,10 +206,10 @@
   }
 
   /* ---------- exam questions inside the lesson ---------- */
-  const EXL = { 'mx82a35-23': 9, 'mx82b35-12': 8 };
-  let BYQ = null;
-  const byQ = () => { if (BYQ) return BYQ; BYQ = {}; Object.entries(REG.macro).forEach(([l, s]) => s.groups.forEach(g => g[1].forEach(q => (q.ex || []).forEach(x => (BYQ[x] = BYQ[x] || []).push([+l, q.id]))))); return BYQ; };
-  const lessonOf = id => EXL[id] || (byQ()[id] || [[0]]).slice(-1)[0][0];
+  const EXL = { macro: { 'mx82a35-23': 9, 'mx82b35-12': 8 } };
+  const BYC = {};
+  const byQ = () => { const ck = window.COURSE.key; if (BYC[ck]) return BYC[ck]; const BYQ = BYC[ck] = {}; Object.entries(REG[ck]).forEach(([l, s]) => s.groups.forEach(g => g[1].forEach(q => (q.ex || []).forEach(x => (BYQ[x] = BYQ[x] || []).push([+l, q.id]))))); return BYQ; };
+  const lessonOf = id => (EXL[window.COURSE.key] || {})[id] || (byQ()[id] || [[0]]).slice(-1)[0][0];
   const letters = s => String(s).replace(/<[^>]+>/g, '').replace(/[^\u05d0-\u05eaA-Za-z0-9]/g, '');
   function examTab(m, tabs, lid, toModel) {
     const C = window.COURSE, ex = Object.entries(C.exams).flatMap(([e, v]) => v.qs.filter(q => lessonOf(q.id) === +lid).map(q => ({ q, e, t: v.navTitle.replace(/ \(.*$/, '') })));
@@ -241,14 +241,14 @@
   const add = (ck, lid, spec) => { (REG[ck] = REG[ck] || {})[lid] = spec; };
   const lesson0 = ROUTES.lesson;
   ROUTES.lesson = (m, a) => {
-    const want = a[1] === 'model', wantQ = a[1] === 'quiz' && window.COURSE.key === 'macro'; lesson0(m, want || wantQ ? [a[0]] : a);
-    document.body.classList.toggle('mac', window.COURSE.key === 'macro');
+    const want = a[1] === 'model', wantQ = a[1] === 'quiz' && !!(REG[window.COURSE.key] || {})[a[0]]; lesson0(m, want || wantQ ? [a[0]] : a);
+    document.body.classList.toggle('mac', !!REG[window.COURSE.key]);
     const ck = window.COURSE.key, spec = REG[ck] && REG[ck][a[0]], tabs = m.querySelector('.tabs'); if (!spec || !tabs) return;
     const b = document.createElement('button'); b.textContent = '🔬 כל השאלות על המודל'; b.dataset.t = 'model'; tabs.children[0].after(b);
     b.onclick = () => { tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { history.replaceState(null, '', `#/${ck}/lesson/${a[0]}/model`); } catch (e) {} const old = m.querySelector('#tabc'), h = document.createElement('div'); old.innerHTML = ''; old.appendChild(h); if (qid) { const i = qid; qid = null; open(h, ck, spec, i); } else list(h, ck, spec); };
     let qid = want && a[2];
-    if (ck === 'macro') examTab(m, tabs, a[0], id => { qid = id; b.click(); window.scrollTo(0, 0); });
+    examTab(m, tabs, a[0], id => { qid = id; b.click(); window.scrollTo(0, 0); });
     if (want) b.click(); if (wantQ) tabs.querySelector('[data-t="quiz"]').click();
   };
-  window.QL = { add, REG, open, findQ };
+  window.QL = { add, EXL, REG, open, findQ };
 })();

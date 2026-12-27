@@ -60,18 +60,22 @@
   };
   const airy = html => html.replace(/(<div class="box ex"><b class="t">[\s\S]*?<\/b>)([\s\S]*?)(<\/div>)(?=\s*(?:<div|<p|<\/div>|$))/g, (m, a, b, z) => /<div/.test(b) ? m : a + split(b) + z);
   const row = (title, els, keepT) => { const d = document.createElement('details'); d.className = 'cl-r'; const s = document.createElement('summary'), sp = document.createElement('span'); sp.innerHTML = title; s.appendChild(sp); d.appendChild(s); els.forEach(e => { if (!keepT) { const t = e.querySelector(':scope>b.t'); if (t) t.remove(); } d.appendChild(e); }); return d; };
-  const clean = (L, tc) => {
+  // parts with no title: a figure takes its caption, a table its first heading
+  const auto = e => { const f = e.querySelector('figcaption'), h = e.querySelector('th'); const t = f ? f.textContent : h ? 'טבלה: ' + h.textContent : ''; const c = (t.split(/[:.–(]/).find(z => /[\u05d0-\u05ea]{3}/.test(z)) || t).trim(); return f ? 'גרף: ' + (c.length > 60 ? c.slice(0, 57) + '…' : c) : t; };
+  const clean = (L, tc, K, T, all) => {
     if (tc.dataset.cl) delete tc.dataset.cl;
     const toc = tc.querySelector(':scope>.card'); if (toc) toc.remove(); const end = tc.querySelector(':scope>.box.tip:last-child'); if (end) end.remove();
     [...tc.querySelectorAll(':scope>h2')].forEach((h, si) => {
       const els = []; for (let n = h.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) els.push(n);
-      const flat = els.flatMap(e => e.classList.contains('grid2') ? [...e.children] : [e]), names = (T[L.id + '.' + si] || []).slice(), rows = [], ex = [], dyn = [];
+      const flat = els.flatMap(e => e.classList.contains('grid2') ? [...e.children] : [e]), names = (T[L.id + '.' + si] || []).slice(), rows = [], ex = [], dyn = []; let loose = null;
       flat.forEach(e => {
         if (e.classList.contains('dyn') || e.classList.contains('dynmount')) return dyn.push(e);
         const t = e.querySelector(':scope>b.t');
         if (e.classList.contains('ex')) return ex.push(e);
         if (t) return rows.push(row(t.innerHTML.replace(/^\s*(💡|⚠|🔤)\s*/, '').replace(/^מלכודת$/, 'איפה טועים').replace(/^תשע"ד מועד ב'$/, 'מתי K\' = K? (נשאל במבחן תשע"ד ב\')').replace(/^דוגמה 7 – קלאסיקה$/, 'הביקוש לכסף לא תלוי ב-Y: מה קורה ל-AD?'), [e]));
-        const nm = names.shift(); if (nm) rows.push(row(nm, [e])); else e.remove();
+        if (!all) { const nm = names.shift(); if (nm) rows.push(row(nm, [e])); else e.remove(); return; }
+        if (e.classList.contains('fig') || e.tagName === 'TABLE' || e.querySelector('table,figure')) { rows.push(row(auto(e) || 'טבלה', [e])); loose = null; return; }
+        if (loose) { loose.appendChild(e); return; } loose = row(names.shift() || 'הרעיון בקצרה', [e]); rows.push(loose);
       });
       const key = document.createElement('p'); key.className = 'cl-key'; key.innerHTML = rich((K[L.id] || [])[si] || '').replace(/Y_F/g, 'Y<sub>F</sub>');
       if (ex.length) rows.push(row(ex.length === 1 ? 'דוגמה פתורה' : `${ex.length} דוגמאות פתורות`, ex, true));
@@ -79,7 +83,11 @@
       els.forEach(e => { if (e.classList.contains('grid2') && !e.children.length) e.remove(); });
     });
   };
+  /* the same clean page for the other courses: CLEAN(course, K, T) */
+  window.CLEAN = (CO, K2, T2) => CO.lessons.forEach(L => {
+    L.sections.forEach(s => { const b = s.b; s.b = () => airy(typeof b === 'function' ? b() : b); });
+    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K2, T2, true); window.MDYN.ready(tc); }; });
   C.lessons.forEach(L => {
     L.sections.forEach(s => { const b = s.b; s.b = () => airy(typeof b === 'function' ? b() : b); });
-    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc); }; });
+    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K, T); }; });
 })();

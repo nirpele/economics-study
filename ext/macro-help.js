@@ -343,8 +343,9 @@
   window.addEventListener('hashchange', close);
   const list = items => `<button type="button" class="btn mh-all" aria-expanded="false">❓ מה קרה ולמה, שלב אחר שלב</button><ol class="mh-list" hidden>${items.map(x => `<li><b>${bdi(x.t)}</b><div><b class="k">מה זה אומר:</b> ${x.e.what}</div>${x.e.why ? `<div><b class="k">למה:</b> ${x.e.why}</div>` : ''}</li>`).join('')}</ol>`;
   /* chips for one chain: raw steps + how to draw them */
+  const mac = () => !window.COURSE || window.COURSE.key === 'macro';
   const chips = (steps, view) => {
-    const ex = steps.map((s, k) => explain(s, k ? steps[k - 1] : ''));
+    const ex = steps.map((s, k) => mac() ? explain(s, k ? steps[k - 1] : '') : null);
     const row_ = steps.map((s, k) => { const v = view(s), sep = k ? '<span class="dyn-sep">⬅</span>' : '', cls = `dyn-chip${k ? '' : ' first'}`;
       if (!ex[k]) return `${sep}<span class="${cls}">${v}</span>`;
       const key = 'c|' + v + '|' + ex[k].what + ex[k].why; if (!(key in memo)) memo[key] = put(v, body(ex[k]));
@@ -384,5 +385,8 @@
   const start = () => { const m = document.querySelector('main'); if (!m) return; const run = () => { tm = null; decorate(m); }; new MutationObserver(() => { if (!tm) tm = setTimeout(run, 160); }).observe(m, { childList: true, subtree: true }); run(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.MH = { explain, chips, q, two, param, row, body, scan, panel: (cfg, i) => (PN[cfg] || [])[i], eq: cfg => EQ[cfg] };
+  // other courses: the short explanations sit in the model itself (item.h, panel.how, cfg.rh)
+  const cfOf = k => window.MDYN && window.MDYN.cfgs[k];
+  const paramOf = (cfg, id) => { const c = cfOf(cfg); if (!c || !c.course) return param(cfg, id); const it = c.params.flatMap(g => g.items).find(z => z.id === id); return it && it.h ? [it.h, ''] : null; };
+  window.MH = { explain, chips, q, two, param: paramOf, row: l => mac() ? row(l) : '', body, scan, panel: (cfg, i) => { const c = cfOf(cfg); return c && c.course ? c.panels[i].how : (PN[cfg] || [])[i]; }, eq: cfg => EQ[cfg] };
 })();

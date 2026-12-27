@@ -95,6 +95,7 @@
   // keep "Y↑" together in right-to-left text: wrap word+arrow in an isolate (ltr for Latin, rtl for Hebrew)
   const colorArrows = s => s.replace(/<span class="ltr" dir="ltr">(\(M\/P\)[\u02e2\u1d48])([↑↓]?)<\/span>([↑↓]?)/g, (m, t, a, b) => (a || b) ? t + a + b : m).replace(/(\(M\/P\)[\u02e2\u1d48]|\(W\/P\)\*|[^\s⇒(),<>]*)([↑↓])/g, (m, w, a) => `<bdi dir="${/[\u0590-\u05FF]/.test(w) ? 'rtl' : 'ltr'}">${w}<span class="${a === '↑' ? 'u' : 'd'}">${a}</span></bdi>`);
   const D = '&#36;';
+  const subs = s => s.replace(/\b(P|W|I|X)_([XYTM])\b(?![^<]*>)/g, '<bdi dir="ltr">$1<sub>$2</sub></bdi>');
   // comparisons like "K' < K" read backwards inside Hebrew text: isolate them left-to-right
   const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’]+(?:[.,][0-9]+)*)/g, (m, a, op, b) => `<bdi dir="ltr" style="white-space:nowrap">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
   // in a chain step, "C↓ ו-I↓" breaks apart in right-to-left text: write "C↓, I↓"
@@ -153,7 +154,7 @@
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
-return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.chips(steps, x => colorArrows(M(bx(stepFix(x)))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
+return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.chips(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
     }).join('');
     const changed = () => all.filter(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12).map(q => ({ id: q.id, d: Math.sign(P[q.id] - base[q.id]) }));
     const resultLine = S => {
@@ -190,7 +191,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         el.min = a; el.max = b; el.step = st; el.value = v;
       });
       q$('.dyn-ask').innerHTML = ds ? '' : cfg.find ? `<b>מה למצוא:</b> ${M(cfg.find)}` : '';
-      if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(C, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
+      if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(window.COURSE, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
       setSolo(); draw();
     };
     // every part opens and closes; what was closed stays closed next time
@@ -255,7 +256,8 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 900 ? 360 : k === 2 ? 285 : 245;
   // the "?" of a graph: how to read it, and what every symbol means
   window.MDYN.help = (key, i) => { const p = MH.panel(key, i), l = CF[key] && CF[key].panels[i].leg; return p || l ? MH.q('איך קוראים את הגרף הזה', (p ? '<p>' + p + '</p>' : '') + (l ? '<p><b>הסימנים בגרף</b> (₀ = לפני השינוי, ₁ = אחרי):</p>' + l.map(([k, v]) => `<div><bdi dir="ltr"><b>${k.replace(/[\u2066\u2069]/g, '')}</b></bdi> – ${v}</div>`).join('') : '')) : ''; };
-  window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix };
+  window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix, subs, ends, tp, bisect, vs: () => VS };
+  window.MDYN.ready = tc => tc.querySelectorAll('.dynmount').forEach(el => { const c = CF[el.dataset.dyn]; if (c && !el.dataset.done) { el.dataset.done = 1; mount(el, c); } });
 
   /* =====================================================================
      L1 – growth rates: cumulative growth is a product, not a sum
