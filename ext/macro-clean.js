@@ -30,8 +30,35 @@
   .cl-r>summary::before{content:'?';flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid var(--brand);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:14px}
   .cl-r[open]>summary::before{content:'×';background:var(--brand);color:#fff}
   .cl-r[open]>summary{font-weight:700}
+  .xl{padding:7px 0;border-top:1px solid var(--line);line-height:1.6;overflow-x:auto}.ex>b.t+.xl,li>.xl:first-child{border-top:0}
+  .xl.xr{padding-right:26px;text-align:right;position:relative;border-top:0;padding-top:0}.xl.xr::before{content:'⇐';position:absolute;right:2px;color:var(--brand);font-weight:700}
+  .xl .m .sq{display:inline-block;vertical-align:middle;padding-top:2px}
+  .ex .steps li{margin:12px 0}
   .cl-r>.box{margin:0 0 12px}
   </style>`);
+  /* solved examples: one thing per line. Works on the source text, before the formulas are rendered.
+     A new line starts after a sentence, before every "⇒", after ";" and between formulas in a list of data. */
+  const INL = /^<\/?(b|i|em|strong|span|a|u|sub|sup|small|bdi)\b/i;
+  const split = src => {
+    const tk = src.match(/\\\$|\$\$[\s\S]+?\$\$|\$(?:\\\$|[^$])+?\$|<[^>]+>|(?:[^$<\\]|\\(?!\$))+|[$<]/g) || [], out = []; let cur = '', dep = 0, par = 0;
+    const flush = () => { const t = cur.trim(); if (t) out.push(`<div class="xl${/^⇒/.test(t) ? ' xr' : ''}">${t.replace(/^⇒\s*/, '')}</div>`); cur = ''; };
+    tk.forEach((t, k) => {
+      if (t[0] === '<' && t.length > 1) { if (INL.test(t)) { dep += t[1] === '/' ? -1 : 1; cur += t; } else { flush(); dep = 0; par = 0; if (!/^<br/i.test(t)) out.push(t); } return; }
+      if (t === '\\$' || (t[0] === '$' && t.length > 1)) { cur += t; return; }
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i], nx = t[i + 1], free = !dep && par <= 0;
+        if (c === '(') par++; if (c === ')') par--;
+        if (free && c === '⇒') { flush(); cur = '⇒ '; continue; }
+        if (free && c === ';' && !/&#?\w+$/.test(cur)) { flush(); continue; }
+        if (free && c === '.' && (nx === undefined ? k === tk.length - 1 || /^</.test(tk[k + 1] || '') || /^\$/.test(tk[k + 1] || '') : /\s/.test(nx))) { flush(); continue; }
+        if (free && c === ',' && t.slice(i + 1).trim() === '' && (tk[k + 1] || '')[0] === '$' && /[\$\d%]\s*$/.test(cur)) { flush(); continue; }
+        if (free && c === ',' && /\s/.test(nx || '') && /(\$|[\d%])\s*$/.test(cur) && /^\s*(\$|[A-Za-z][*\w]*\s*=|מ'|צמיחה|TC|[A-Z]$)/.test(t.slice(i + 1)) && !/^\s*$/.test(cur)) { flush(); continue; }
+        cur += c;
+      }
+    });
+    flush(); return out.join('');
+  };
+  const airy = html => html.replace(/(<div class="box ex"><b class="t">[\s\S]*?<\/b>)([\s\S]*?)(<\/div>)(?=\s*(?:<div|<p|<\/div>|$))/g, (m, a, b, z) => /<div/.test(b) ? m : a + split(b) + z);
   const row = (title, els, keepT) => { const d = document.createElement('details'); d.className = 'cl-r'; const s = document.createElement('summary'), sp = document.createElement('span'); sp.innerHTML = title; s.appendChild(sp); d.appendChild(s); els.forEach(e => { if (!keepT) { const t = e.querySelector(':scope>b.t'); if (t) t.remove(); } d.appendChild(e); }); return d; };
   const clean = (L, tc) => {
     if (tc.dataset.cl) delete tc.dataset.cl;
@@ -43,7 +70,7 @@
         if (e.classList.contains('dyn') || e.classList.contains('dynmount')) return dyn.push(e);
         const t = e.querySelector(':scope>b.t');
         if (e.classList.contains('ex')) return ex.push(e);
-        if (t) return rows.push(row(t.innerHTML.replace(/^\s*(💡|⚠|🔤)\s*/, '').replace(/^מלכודת$/, 'איפה טועים'), [e]));
+        if (t) return rows.push(row(t.innerHTML.replace(/^\s*(💡|⚠|🔤)\s*/, '').replace(/^מלכודת$/, 'איפה טועים').replace(/^תשע"ד מועד ב'$/, 'מתי K\' = K? (נשאל במבחן תשע"ד ב\')').replace(/^דוגמה 7 – קלאסיקה$/, 'הביקוש לכסף לא תלוי ב-Y: מה קורה ל-AD?'), [e]));
         const nm = names.shift(); if (nm) rows.push(row(nm, [e])); else e.remove();
       });
       const key = document.createElement('p'); key.className = 'cl-key'; key.innerHTML = rich((K[L.id] || [])[si] || '').replace(/Y_F/g, 'Y<sub>F</sub>');
@@ -52,5 +79,7 @@
       els.forEach(e => { if (e.classList.contains('grid2') && !e.children.length) e.remove(); });
     });
   };
-  C.lessons.forEach(L => { const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc); }; });
+  C.lessons.forEach(L => {
+    L.sections.forEach(s => { const b = s.b; s.b = () => airy(typeof b === 'function' ? b() : b); });
+    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc); }; });
 })();
