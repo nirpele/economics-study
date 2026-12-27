@@ -42,6 +42,9 @@ nav.side a .num{width:24px;height:24px;border-radius:7px;background:var(--code);
 nav.side a.on .num{background:var(--brand);color:#fff}
 nav.side a .pct{margin-inline-start:auto;font-size:11px;color:var(--muted)}
 main{flex:1;min-width:0;padding:26px 34px 80px;max-width:1040px}
+.thb{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:6px 12px;font-size:15px;min-height:40px;white-space:nowrap}
+.topbar .thb{margin-inline-start:auto;min-height:0;font-size:14px}
+.thb-side{width:100%;margin-bottom:12px}
 .topbar{display:none}
 @media (max-width:900px){
   nav.side{position:fixed;right:0;top:0;z-index:30;transform:translateX(100%);transition:transform .2s;box-shadow:var(--shadow)}
@@ -387,7 +390,7 @@ ol.cs-list>li::before{content:counter(cs);position:absolute;right:0;top:12px;wid
 .g2-in input{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--panel);color:var(--ink);direction:ltr;text-align:right}
 .g2-in input.bad{border-color:var(--bad)}
 </style></head><body>
-<div class="topbar"><button id="menuBtn">☰ תפריט</button><b>תורת המחירים א'</b></div>
+<div class="topbar"><button id="menuBtn">☰ תפריט</button><b>תורת המחירים א'</b><button class="thb" type="button"></button></div>
 <div class="layout"><nav class="side"></nav><main></main></div>
 <script>/* ===== Core helpers ===== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -740,7 +743,7 @@ function nav() {
   <a href="${P('games')}" data-r="games"><span class="num">🎮</span>משחקים ומעבדות</a>
   <a href="${P('formulas')}" data-r="formulas"><span class="num">∑</span>דף נוסחאות</a>
   <a href="${P('mistakes')}" data-r="mistakes"><span class="num">↺</span>השאלות שטעיתי בהן</a>
-  <div style="margin-top:16px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="themeBtn">🌓 מצב תצוגה</button><button class="btn" id="resetBtn">איפוס התקדמות</button></div>`;
+  <div style="margin-top:16px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="resetBtn">איפוס התקדמות</button></div>`;
 }
 function fixLinks(root) {
   $$('a[href^="#/"]', root).forEach(a => { const rest = a.getAttribute('href').slice(2); const first = rest.split('/')[0]; if (!window.COURSES[first]) a.setAttribute('href', `#/${CK}/${rest}`); });
@@ -754,10 +757,10 @@ function render() {
   if (!parts.length) parts = ['home'];
   const h = parts.join('/');
   document.title = window.COURSE.name;
-  const side = $('nav.side'); side.innerHTML = nav(); side.classList.remove('open');
+  const side = $('nav.side'); side.innerHTML = '<button class="thb thb-side" type="button"></button>' + nav(); side.classList.remove('open');
   $('.topbar b').textContent = window.COURSE.name;
   $$('a[data-r]', side).forEach(a => { if (h === a.dataset.r || h.startsWith(a.dataset.r + '/')) a.classList.add('on'); });
-  $('#themeBtn').onclick = () => { const cur = document.documentElement.getAttribute('data-theme'); const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; const nt = dark ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', nt); store.set('theme', nt); };
+  themeUi();
   $('#resetBtn').onclick = () => { if (confirm('למחוק את כל ההתקדמות והתשובות השמורות (בכל הקורסים)?')) { try { Object.keys(localStorage).filter(k => k.startsWith('pt1:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} render(); } };
   const main = $('main'); main.innerHTML = '';
   const fn = ROUTES[parts[0]] || ROUTES.home;
@@ -773,6 +776,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ===== Pages ===== */
+/* day / night: one visible button at the top. The choice is kept in the browser; until a choice is made the site follows the device */
+const isDark = () => { const c = document.documentElement.getAttribute('data-theme'); return c ? c === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function themeUi() { const d = isDark(); $$('.thb').forEach(b => { b.textContent = d ? '☀️ מצב יום' : '🌙 מצב לילה'; b.onclick = () => { const nt = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', nt); store.set('theme', nt); themeUi(); }; }); document.documentElement.style.colorScheme = d ? 'dark' : 'light'; }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => themeUi());
 ROUTES.home = (m) => {
   const C = window.COURSE; const all = Object.values(C.questions).flat(); const s = quizStats(all);
   m.innerHTML = `<div class="hero"><h1>${C.name} — לקראת 100 במבחן</h1><p>כל החומר של הקורס (הרצאות + תרגול), מסודר לפי המצגות. בכל שיעור: <b>הסבר</b> ברור עם גרפים, <b>חקירה מודרכת</b>, <b>שאלות קשות</b> ברמת מבחן עם פתרון מלא, ו<b>משחק או מעבדה</b> אינטראקטיביים.</p><div class="readout"><span style="background:rgba(255,255,255,.15)">${C.lessons.length} שיעורים</span><span style="background:rgba(255,255,255,.15)">${all.length} שאלות תרגול</span><span style="background:rgba(255,255,255,.15)">${Object.keys(C.exams).length} מבחנים</span><span style="background:rgba(255,255,255,.15)">פתרת נכון: ${s.c}</span></div></div>
@@ -7074,12 +7081,13 @@ function gameSPSS(host) {
 </script>
 <script src="ext/prices-more.js"></script>
 <script src="ext/macro-exams.js?v=20261222g"></script>
-<script src="ext/macro-kit.js?v=20261227c"></script>
+<script src="ext/macro-kit.js?v=20261227d"></script>
 <script src="ext/macro-help.js?v=20261223b"></script>
-<script src="ext/macro-dyn.js?v=20261227c"></script>
-<script src="ext/qlab.js?v=20261227c"></script>
-<script src="ext/macro-qlab.js?v=20261227c"></script>
-<script src="ext/macro-clean.js?v=20261227c"></script>
+<script src="ext/macro-dyn.js?v=20261227e"></script>
+<script src="ext/macro-data.js?v=20261227e"></script>
+<script src="ext/qlab.js?v=20261227e"></script>
+<script src="ext/macro-qlab.js?v=20261227d"></script>
+<script src="ext/macro-clean.js?v=20261227d"></script>
 <script src="ext/stat-more.js"></script>
 <script src="ext/fin-more.js"></script>
 <script src="ext/fin-quiz.js?v=20261227b"></script>

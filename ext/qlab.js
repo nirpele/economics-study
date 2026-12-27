@@ -225,12 +225,12 @@
         h.innerHTML = `<div class="ex-bar"><button class="btn${src === 'ex' ? ' on' : ''}" data-x="ex">ממבחנים (${ex.length})</button><button class="btn${src === 'pr' ? ' on' : ''}" data-x="pr">תרגול נוסף (${pr.length})</button>${src === 'ex' && names.length > 1 ? `<select aria-label="בחירת מבחן"><option value="">כל המבחנים</option>${names.map(([e, t]) => `<option value="${e}"${e === f ? ' selected' : ''}>${t} (${ex.filter(y => y.e === e).length})</option>`).join('')}</select>` : ''}</div>
           <div class="ex-n">${L.map((y, k) => { const s = sv(y.q); return `<button data-i="${k}" class="${s ? s.ok ? 'ok' : 'no' : ''}${k === i ? ' on' : ''}" aria-label="שאלה ${k + 1}${s ? s.ok ? ', נכון' : ', טעות' : ''}">${k + 1}</button>`; }).join('')}</div><div class="ex-q"></div>
           <div class="ql-nav">${i > 0 ? '<button class="btn" data-m="-1">→ הקודמת</button>' : ''}${i < L.length - 1 ? '<button class="btn pri" data-m="1">השאלה הבאה ←</button>' : ''}</div>
-          <div class="ex-bar">${(byQ()[z.q.id] || []).filter(y => y[0] === +lid).slice(0, 1).map(y => `<button class="btn" data-g="${y[1]}">🔬 הרעיון הזה על הגרף</button>`).join('')}<button class="btn" data-r="1">↺ לענות שוב</button></div>`;
+          <div class="ex-bar">${(byQ()[z.q.id] || []).filter(y => y[0] === +lid).slice(0, 1).map(y => `<button class="btn" data-g="${y[1]}">🔬 הרעיון הזה על הגרף</button>`).join('')}${window.MDYN.dsOf(z.q.id, lid) ? '<button class="btn acc" data-d="1">📥 טען את הנתונים להסבר ולגרף</button>' : ''}<button class="btn" data-r="1">↺ לענות שוב</button></div>`;
         h.querySelector('.ex-q').appendChild(renderQuestion(z.q, i, { onAnswer: (q, ok) => { h.querySelector(`[data-i="${i}"]`).classList.add(ok ? 'ok' : 'no'); } }));
         const sl = h.querySelector('select'); if (sl) sl.onchange = () => { f = sl.value; i = 0; draw(); };
         h.onclick = e => {
           const t = e.target.closest('button'); if (!t || !h.contains(t)) return; const d = t.dataset;
-          if (d.x) { src = d.x; f = ''; i = 0; draw(); } else if (t.closest('.ex-n')) { i = +d.i; draw(); } else if (d.m) { i += +d.m; draw(); top(h); } else if (d.r) { store.set(quizKey(z.q.id), null); draw(); } else if (d.g) toModel(d.g);
+          if (d.x) { src = d.x; f = ''; i = 0; draw(); } else if (t.closest('.ex-n')) { i = +d.i; draw(); } else if (d.m) { i += +d.m; draw(); top(h); } else if (d.r) { store.set(quizKey(z.q.id), null); draw(); } else if (d.g) toModel(d.g); else if (d.d) { const w = window.MDYN.dsOf(z.q.id, lid); window.MDYN.pending = w; if (w.lesson === +lid) tabs.querySelector('[data-t="explain"]').click(); else location.hash = `#/macro/lesson/${w.lesson}/explain`; }
         };
       };
       draw();

@@ -96,7 +96,7 @@
   const colorArrows = s => s.replace(/<span class="ltr" dir="ltr">(\(M\/P\)[\u02e2\u1d48])([↑↓]?)<\/span>([↑↓]?)/g, (m, t, a, b) => (a || b) ? t + a + b : m).replace(/(\(M\/P\)[\u02e2\u1d48]|\(W\/P\)\*|[^\s⇒(),<>]*)([↑↓])/g, (m, w, a) => `<bdi dir="${/[\u0590-\u05FF]/.test(w) ? 'rtl' : 'ltr'}">${w}<span class="${a === '↑' ? 'u' : 'd'}">${a}</span></bdi>`);
   const D = '&#36;';
   // comparisons like "K' < K" read backwards inside Hebrew text: isolate them left-to-right
-  const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’.,]+)/g, (m, a, op, b) => `<bdi dir="ltr">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
+  const bx = t => String(t).replace(/([A-Za-z][A-Za-z0-9'’*_+\-−·/ ]*?)\s([<>])\s([A-Za-z0-9'’]+(?:[.,][0-9]+)*)/g, (m, a, op, b) => `<bdi dir="ltr" style="white-space:nowrap">${a} ${op === '<' ? '&lt;' : '&gt;'} ${b}</bdi>`);
   // in a chain step, "C↓ ו-I↓" breaks apart in right-to-left text: write "C↓, I↓"
   const stepFix = t => t.replace(/\sו-(?=[A-Za-zΔ(])/g, ', ').replace(/([A-Za-z$;])\s([−+-])\s(?=[A-Za-z])/g, '$1$2');
   const bisect = (f, lo, hi, it = 90) => { let a = lo, b = hi, fa = f(a); if (!isFinite(fa)) return NaN; if (fa * f(b) > 0) return NaN; for (let k = 0; k < it; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; };
@@ -122,29 +122,34 @@
     const def = {}; all.forEach(q => def[q.id] = q.val);
     if (cfg.fixBase) cfg.fixBase(def);
     let P = { ...def }, base = { ...def }, B = cfg.compute(base), lastPreset = -1; const vs = MK.newState({ h: window.MDYN.hgt(cfg.panels.length) });
-    const shown = q => !q.show || q.show(P);
+    const shown = q => !(ds && ds.hide && ds.hide.includes(q.id)) && (!q.show || q.show(P));
     const hq = (id, lab) => { const h = MH.param(key, id); return h ? MH.q(lab, MH.two(h)) : ''; };
     const ctrl = q => { const z = { ...q, label: q.label + '</span>' + hq(q.id, q.label) + '<span>' }; return q.opts ? stSelect(z) : stSlider(z); };
     host.className = 'dyn';
-    host.innerHTML = `<div class="dyn-h"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '')}</b>${cfg.intro ? MH.q('הנתונים של הדוגמה', '<p>' + cfg.intro + '</p>') : ''}</div>
-      ${cfg.presets ? `<details><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${cfg.presets.map((pr, k) => `<button class="btn" data-pr="${k}">${pr.t}</button>`).join('')}</div></details>` : ''}
-      <div class="dyn-bar"><button class="btn" data-a="reset">↺ חזרה לנתוני הדוגמה</button><button class="btn" data-a="rebase">📌 המצב הנוכחי יהיה נקודת המוצא</button></div>
-      ${cfg.params.map((g, k) => `<details${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
+    const DS = window.MDYN.DS[key] || []; let ds = null, solo = false;
+    host.innerHTML = `<div class="dyn-h"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '')}</b></div>
+      ${DS.length ? `<label class="dyn-ds"><span>הנתונים מתוך:</span><select data-ds><option value="">הדוגמה מהשיעור</option>${[['מבחנים', DS.filter(d => d.ex)], ['תרגול', DS.filter(d => !d.ex)]].map(([g, l]) => l.length ? `<optgroup label="${g}">${l.map(d => `<option value="${d.id}">${d.t}</option>`).join('')}</optgroup>` : '').join('')}</select></label>` : ''}
+      <div class="dyn-data"></div><div class="dyn-ask"></div>
+      <button class="btn dyn-solo" data-a="solo"></button>
+      <div class="dyn-open">
+      ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${cfg.presets.map((pr, k) => `<button class="btn" data-pr="${k}">${pr.t}</button>`).join('')}</div></details>` : ''}
+      ${cfg.params.map((g, k) => `<details class="dyn-grp"${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
+      <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
       <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tip" hidden></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div>
       <div class="dyn-chain"></div>
+      <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
-      <details><summary>🧮 המשוואות</summary><div class="dyn-eq"></div></details>
-      <details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}</details>
-      ${cfg.tasks ? `<details class="dyn-tasks"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}`;
+      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div>`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
     const sync = () => {
       all.forEach(q => {
         const el = q$(`[data-p="${q.id}"]`); if (!el) return; const box = el.closest('.sts');
         box.style.display = shown(q) ? '' : 'none';
         if (String(el.value) !== String(P[q.id])) el.value = P[q.id];
-        const o = q$(`[data-o="${q.id}"]`); if (o) o.textContent = q.fmt ? q.fmt(+P[q.id]) : n(+P[q.id], 4);
+        const o = q$(`[data-o="${q.id}"]`); if (o) { const f = q.fmt ? q.fmt(+P[q.id]) : n(+P[q.id], 4); o.textContent = ds ? (+(+P[q.id]).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(f) ? '%' : '') : f; }
         box.classList.toggle('chg', !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12);
       });
+      cfg.params.forEach((g, k) => { q$$('.dyn-grp')[k].hidden = !g.items.some(shown); });
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
@@ -158,20 +163,38 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     const draw = () => {
       sync();
       const S = cfg.compute(P);
-      q$('.dyn-eq').innerHTML = M(cfg.eqs(S, P));
+      const keep = [...q$$('.dyn-eq .sl-s')].map(d => d.open);
+      q$('.dyn-data').innerHTML = window.MDYN.dataHtml(cfg, P, base, ds);
+      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, keep);
       VS = vs; vs.near = false;
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
-      if (MH.eq(key)) q$('.dyn-eq').insertAdjacentHTML('beforeend', `<div>${MH.q('מה כתוב כאן?', '<p>' + MH.eq(key) + '</p>')} <span class="small">מה כתוב כאן?</span></div>`);
       q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig"><div class="ft">${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</div>${MK.draw(vs, () => pn.draw(S, B, P, base))}</div>`).join('');
-      q$('.dyn-tab').innerHTML = cfg.table ? cfg.table(S, B) : `<table><tr><th></th><th>לפני</th><th>עכשיו</th><th></th></tr>${cfg.rows.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<tr><th>${M(lab)}</th><td class="n">${f(B[k])}</td><td class="n">${f(S[k])}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${AR(d)}</td></tr>`; }).join('')}</table>`;
-      q$$('.dyn-tab tr').forEach(tr => { const th = tr.querySelector('th'), h = th && MH.row(th.innerHTML); if (h && tr.querySelector('td')) th.insertAdjacentHTML('beforeend', MH.q(th.textContent, '<p>' + h + '</p>')); });
+      q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
       q$('.dyn-chain').innerHTML = `<b>➜ מודל החצים</b>${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
-    const setFrom = (from) => { P = { ...def, ...(from || {}) }; if (cfg.fixBase) cfg.fixBase(P); base = { ...P }; B = cfg.compute(base); };
+    const setFrom = (from) => { P = { ...def, ...(ds ? ds.p : {}), ...(from || {}) }; if (cfg.fixBase) cfg.fixBase(P); base = { ...P }; B = cfg.compute(base); };
+    // load the numbers of an exam question: the equations, the sliders, the graph and the solution all follow
+    const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; };
+    const load = (id, openQ) => {
+      ds = DS.find(d => d.id === id) || null; solo = !!ds; lastPreset = -1; setFrom(); const sl = q$('[data-ds]'); if (sl) sl.value = ds ? id : '';
+      host.classList.toggle('is-ds', !!ds); host.classList.toggle('is-nos', !!P.nos);
+      all.filter(q => !q.opts).forEach(q => {
+        const el = q$(`[data-p="${q.id}"]`), lb = el.closest('.sts').querySelector('label span'); if (!lb.dataset.o) lb.dataset.o = lb.innerHTML;
+        lb.innerHTML = !ds ? lb.dataset.o : (ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, '');
+        let a = q.min, b = q.max, st = q.step; const v = +P[q.id];
+        if (ds && Math.abs(v - q.val) > 1e-9) { const ref = Math.abs(v) || Math.abs(ds.p.G || 100); st = nice(ref / 100); const k = v ? Math.min(45, Math.floor(Math.abs(v) / st - 1e-9)) : 0; a = v < 0 ? v - 90 * st : v - k * st; b = v + 60 * st; if (q.id === 'c') b = Math.min(b, 0.92 - (ds.p.iy || 0)); }
+        el.min = a; el.max = b; el.step = st; el.value = v;
+      });
+      q$('.dyn-ask').innerHTML = ds ? '' : cfg.find ? `<b>מה למצוא:</b> ${M(cfg.find)}` : '';
+      if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(C, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
+      setSolo(); draw();
+    };
+    const setSolo = () => { q$('.dyn-open').hidden = solo; q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
+    host.addEventListener('change', e => { if (e.target.dataset.ds !== undefined) load(e.target.value); });
     host.addEventListener('input', e => {
       const el = e.target.closest('[data-p]'); if (!el) return; const q = all.find(x => x.id === el.dataset.p);
       if (q.opts && q.live) { P[q.id] = base[q.id] = el.value; B = cfg.compute(base); }
@@ -198,11 +221,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
+      if (b.dataset.a === 'solo') { solo = !solo; setSolo(); draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
       if (b.dataset.a === 'rebase') { base = { ...P }; B = cfg.compute(base); lastPreset = -1; draw(); return; }
       if (b.dataset.v !== undefined) { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
       if (b.classList.contains('chk')) {
-        const box = b.closest('.dyn-task'), tk = cfg.tasks[+box.dataset.tk];
+        const box = b.closest('.dyn-task'); if (!box) return; const tk = cfg.tasks[+box.dataset.tk];
         setFrom(tk.from); Object.assign(P, tk.set); lastPreset = -1; const S = draw();
         let good = 0, tot = 0;
         const lines = tk.vars.map(([key, lab]) => {
@@ -214,9 +238,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         box.querySelector('.out').innerHTML = `<div>${lines.join(' · ')}</div>${good === tot ? '<div class="ok">כל הכבוד, צדקת בהכול.</div>' : ''}<div class="dyn-chain" style="margin-top:6px">${chainHtml(chain)}${resultLine(S)}${tk.why ? `<div class="nt small">${M(bx(tk.why))}</div>` : ''}</div><div class="small">הגרף למעלה עבר למצב של התרגיל. "חזרה לנתוני הדוגמה" מחזיר אותו.</div>`;
       }
     });
-    draw();
+    load('');
+    const pd = window.MDYN.pending; if (pd && pd.key === key) { window.MDYN.pending = null; load(pd.id, pd.q); setTimeout(() => window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 118), 80); }
   }
-  window.MDYN = { mount, cfgs: {} };
+  window.MDYN = { mount, cfgs: {}, DS: {}, pending: null };
   const CF = window.MDYN.cfgs;
   // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
   window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
@@ -234,15 +259,15 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     intro: 'חמש שנות צמיחה (הדוגמה מהשיעור: 5%, 3%, 2%, 6%, 2%). התוצר מתחיל ב-100. שנה כל שיעור וראה למה מצרפים בכפל ולמה הממוצע הוא $(1+\\dot X^*)^{1/H} - 1$.',
     params: [{ t: 'שיעורי הצמיחה בכל שנה', items: [1, 2, 3, 4, 5].map((k, j) => ({ id: 'g' + k, label: `שנה ${k} (%)`, min: -10, max: 15, step: 0.5, val: [5, 3, 2, 6, 2][j], fmt: v => v + '%' })) }],
     compute(p) {
-      const g = [1, 2, 3, 4, 5].map(k => p['g' + k] / 100); const path = [100]; g.forEach(x => path.push(path[path.length - 1] * (1 + x)));
-      const cum = path[5] / 100 - 1, geo = Math.pow(1 + cum, 1 / 5) - 1, ari = g.reduce((a, b) => a + b, 0) / 5;
+      const g = [1, 2, 3, 4, 5].map(k => p['g' + k] / 100); const path = [p.end ? p.end / g.reduce((a, x) => a * (1 + x), 1) : 100]; g.forEach(x => path.push(path[path.length - 1] * (1 + x)));
+      const cum = path[5] / path[0] - 1, geo = Math.pow(1 + cum, 1 / 5) - 1, ari = g.reduce((a, b) => a + b, 0) / 5;
       return { g, path, cum, geo, ari, Y5: path[5], gap: (ari - geo) * 100 };
     },
     eqs: S => `<div>מצטבר: $(1+\\dot X_1)(1+\\dot X_2)\\cdots(1+\\dot X_5) - 1 = ${pc(S.cum, 3)}$</div><div>ממוצע נכון: $(1 + ${n(S.cum, 4)})^{1/5} - 1 = ${pc(S.geo, 3)}$ · ממוצע פשוט (טעות): $${pc(S.ari, 3)}$</div>`,
     panels: [{ t: 'התוצר לאורך 5 שנים', draw(S, B) {
       const ym = Math.max(...S.path, ...B.path) * 1.12, yn = Math.min(...S.path, ...B.path) * 0.9;
       const K = MK.kit({ xmin: 0, xmax: 5.4, ymin: Math.max(0, Math.floor(yn / 10) * 10), ymax: ym, xl: 'שנה', yl: 'התוצר', xn: 5 }, VS);
-      const avg = s => t => 100 * Math.pow(1 + s.geo, t), pth = s => s.path.map((v, k) => [k, v]);
+      const avg = s => t => s.path[0] * Math.pow(1 + s.geo, t), pth = s => s.path.map((v, k) => [k, v]);
       K.pair('fn', avg(B), avg(S), 0, 5, { c: 3, w: 1.8, lab: 'ממוצע קבוע', lab0: 'ממוצע לפני', lab1: 'ממוצע אחרי', at: 'mid' }).pair('path', pth(B), pth(S), 0, 0, { c: 1, lab: 'בפועל', lab0: 'בפועל לפני', lab1: 'בפועל אחרי', at: 'mid' });
       S.path.forEach((v, k) => { if (k < 5) K.free(k, v, '', { c: 1, r: 4, tip: tp(k ? 'סוף שנה ' + k : 'ההתחלה', [['התוצר', n(v, 2)]].concat(k ? [['הצמיחה בשנה', pc(v / S.path[k - 1] - 1, 2)]] : [])) }); });
       ends(K, 5, B.path[5], 5, S.path[5], v => 'שנה ' + v, v => n(v, 1), 'השנה', 'התוצר');
@@ -320,11 +345,11 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       { t: 'מלכודת נזילות ואז G↑', from: { h: 300000 }, set: { G: 400 } },
       { t: 'הביקוש לכסף לא תלוי ב-Y, ואז G↑', from: { k: 0, L0: 1900 }, set: { G: 400 } }
     ],
-    compute(p) { const S = islm(p); S.G0 = p.G; S.YF = 2500; ['X', 'C0', 'I0'].forEach(k => S['p_' + k] = p[k]); S.warn = 1 - S.MPE < 0.08 ? 'MPE קרוב ל-1: המכפיל ענק. במבחנים MPE תמיד קטן מ-1.' : S.trap ? 'הריבית ירדה עד 0: זה מצב של מלכודת נזילות.' : ''; return S; },
+    compute(p) { const S = islm(p); S.G0 = p.G; S.YF = p.YF === undefined ? 2500 : p.YF; ['X', 'C0', 'I0'].forEach(k => S['p_' + k] = p[k]); S.warn = 1 - S.MPE < 0.08 ? 'MPE קרוב ל-1: המכפיל ענק. במבחנים MPE תמיד קטן מ-1.' : S.trap ? 'הריבית ירדה עד 0: זה מצב של מלכודת נזילות.' : ''; return S; },
     eqs: (S, p) => `<div>$AE = ${n(S.A, 0)}${sg(S.MPE, 3)}Y - ${n(S.R, 0)}i$ (MPE = ${n(S.MPE, 3)}, K = ${n(S.K, 2)}, K' = ${n(S.Kp, 2)})</div><div>IS: $Y = ${n(S.K * S.A, 0)} - ${n(S.K * S.R, 0)}i$ · LM: $${n(S.mp, 1)} = ${n(p.L0, 0)}${sg(p.k, 2)}Y - ${n(p.h, 0)}i$</div><div>פתרון: $Y = ${n(S.Y, 1)}$, $i = ${pc(S.i, 3)}$</div>`,
     panels: [
       { t: 'שוק המוצרים: AE וקו 45°', draw(S, B, p) {
-        const xm = Math.max(S.Y, B.Y, 2500) * 1.5; const K = MK.kit({ xmax: xm, ymax: xm, xl: 'Y', yl: 'AE' }, VS);
+        const xm = Math.max(S.Y, B.Y, S.YF || 0) * 1.5; const K = MK.kit({ xmax: xm, ymax: xm, xl: 'Y', yl: 'AE' }, VS);
         K.one('path', [[0, 0], [xm, xm]], 0, 0, { c: 'm', lab: '45°' }).pair('fn', Y => B.AEint + B.MPE * Y, Y => S.AEint + S.MPE * Y, 0, xm, { c: 1, lab: 'AE' });
         ends(K, B.Y, B.Y, S.Y, S.Y, v => n(v, 0), v => n(v, 0), 'Y', 'AE');
         return K.svg();
@@ -336,9 +361,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         return K.svg();
       } },
       { t: 'IS-LM', draw(S, B, p, b) {
-        const xm = Math.max(S.Y, B.Y, 2500) * 1.5, ym = Math.max(0.08, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
+        const xm = Math.max(S.Y, B.Y, S.YF || 0) * 1.5, ym = Math.max(0.08, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
         const isp = s => Array.from({ length: 141 }, (_, k) => { const i = ym * k / 140; return [s.K * (s.A - s.R * i), i]; });
-        K.one('v', 2500, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>' }).pair('path', isp(B), isp(S), 0, 0, { c: 1, lab: 'IS' }).pair('fn', Y => lmI(b, B, Y), Y => lmI(p, S, Y), 0, xm, { c: 2, lab: 'LM' });
+        (S.YF ? K.one('v', S.YF, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>' }) : K).pair('path', isp(B), isp(S), 0, 0, { c: 1, lab: 'IS' }).pair('fn', Y => lmI(b, B, Y), Y => lmI(p, S, Y), 0, xm, { c: 2, lab: 'LM' });
         ends(K, B.Y, B.i, S.Y, S.i, v => n(v, 0), v => pc(v, 2), 'Y', 'i');
         return K.svg();
       } }
@@ -449,7 +474,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         return K.svg();
       } },
       { t: 'עקומת הביקוש המצרפי AD', draw(S, B, p) {
-        const pm = Math.max(10, p.P * 1.3), xm = Math.max(S.Y, B.Y, adY(S.adA, 3)) * 1.25; const K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, VS);
+        const pm = p.C0 === undefined ? Math.max(10, p.P * 1.3) : Math.max(p.P, B.adA.P) * 2.2, xm = Math.max(S.Y, B.Y, adY(S.adA, p.C0 === undefined ? 3 : pm * 0.3)) * 1.25; const K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, VS);
         K.pair('fx', Pv => adY(B.adA, Pv), Pv => adY(S.adA, Pv), 0.5, pm, { c: 1, lab: 'AD', at: 'start' });
         ends(K, B.Y, B.adA.P, S.Y, p.P, v => n(v, 0), v => n(v, 2), 'Y', 'P');
         return K.svg();
@@ -461,7 +486,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     chain(S, B, ch, P) {
       return ch.map(({ id, d }) => ({
         P: { h: 'תזוזה <b>על</b> העקומה', s: T('P{+} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{-} ⇒ LM זזה {r-} ⇒ i{+} ⇒ C{-} + I{-} ⇒ Y{-}', d) },
-        G: { h: 'תזוזה <b>של</b> העקומה: מדיניות פיסקלית', s: T(`G{+} ⇒ AE{+} ⇒ IS זזה {r+} ⇒ Y{+} ⇒ L{+} ⇒ i{+} ⇒ בכל P: ΔY = K'·ΔG ⇒ AD זזה {r+}`, d), n: `כאן K' = ${n(S.Kp, 3)} ⇒ ΔY = ${n(S.Kp * (P.G - 600), 1)} בכל רמת מחירים. ΔC + ΔI = (K' − 1)·ΔG.` },
+        G: { h: 'תזוזה <b>של</b> העקומה: מדיניות פיסקלית', s: T(`G{+} ⇒ AE{+} ⇒ IS זזה {r+} ⇒ Y{+} ⇒ L{+} ⇒ i{+} ⇒ בכל P: ΔY = K'·ΔG ⇒ AD זזה {r+}`, d), n: `כאן K' = ${n(S.Kp, 3)} ⇒ ΔY = ${n(S.Kp * (P.G - B.adA.G), 1)} בכל רמת מחירים. ΔC + ΔI = (K' − 1)·ΔG.` },
         T0: { h: 'מסים', s: T('T{+} ⇒ הכנסה פנויה{-} ⇒ C{-} ⇒ IS זזה {r-} ⇒ Y{-} ⇒ AD זזה {r-}', d) },
         M: { h: 'תזוזה של העקומה: מדיניות מוניטרית', s: T('M{+} ⇒ בכל P: <span class="ltr" dir="ltr">(M/P)ˢ</span>{+} ⇒ LM זזה {r+} ⇒ i{-} ⇒ C{+} + I{+} ⇒ Y{+} ⇒ AD זזה {r+}', d), n: 'בגובה: P צריך להשתנות באותו אחוז כמו M כדי ש-<span class="ltr" dir="ltr">(M/P)ˢ</span> יחזור, ולכן במבט אנכי הריבית לא משתנה.' },
         c: { h: 'הנטייה השולית לצרוך', s: T('c{+} ⇒ MPE{+} ⇒ K{+} ⇒ Y{+} ⇒ AD זזה {r+}', d) },
@@ -482,11 +507,11 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
      L5 – labor market & AS, presentation 5 example 1
      ===================================================================== */
   const lab5 = p0 => { const p = { add: 0, ...p0 }; // Ls = a + s·w ; Y = A L − 2 L² (B=2) ; MPL = A − 4L = w
-    const Bq = 2, ld = w => Math.max(0, (p.A - w) / (2 * Bq)), ls = w => p.a + p.s * w, prod = L => p.add + p.A * L - Bq * L * L;
-    const ws = (p.A - 2 * Bq * p.a) / (1 + 2 * Bq * p.s), Ls = ls(ws), YF = prod(Ls);
+    const sq = p.form === 's', Bq = 2, ld = sq ? w => Math.pow(p.A / (2 * w), 2) : w => Math.max(0, (p.A - w) / (2 * Bq)), ls = w => p.a + p.s * w, prod = sq ? L => p.add + p.A * Math.sqrt(L) : L => p.add + p.A * L - Bq * L * L;
+    const ws = sq ? bisect(w => ld(w) - ls(w), 1e-3, 1e6, 200) : (p.A - 2 * Bq * p.a) / (1 + 2 * Bq * p.s), Ls = ls(ws), YF = prod(Ls);
     const w = p.W / p.P, L = ld(w), Y = prod(L), U = Math.max(0, ls(w) - L);
     const sras = Pv => prod(ld(p.W / Pv));
-    return { ws, Ls, YF, w, L, Y, U, Lsup: ls(w), ld, ls, sras, srasQ: Pv => prod(ld(ws * p.P / Pv)), add: p.add, W: p.W, Pv: p.P, A: p.A, Wlr: ws * p.P };
+    return { ws, Ls, YF, w, L, Y, U, Lsup: ls(w), ld, ls, sras, srasQ: Pv => prod(ld(ws * p.P / Pv)), add: p.add, W: p.W, Pv: p.P, A: p.A, Wlr: ws * p.P, sq };
   };
   CF.labor = {
     long: true,
@@ -511,16 +536,16 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     eqs: (S, p) => `<div>$Y = ${p.add ? n(p.add, 0) + ' + ' : ''}${n(p.A, 0)}L - 2L^2$ · $MPL = ${n(p.A, 0)} - 4L = W/P$ ⇒ $L_d = ${n(p.A / 4, 2)} - 0.25(W/P)$ · $L_s = ${n(p.a, 1)} + ${n(p.s, 3)}(W/P)$</div><div>שיווי משקל: $(W/P)^* = ${n(S.ws, 2)}$, $L^* = ${n(S.Ls, 2)}$, $Y_F = ${n(S.YF, 0)}$ · עכשיו: $W/P = ${n(p.W, 0)}/${n(p.P, 2)} = ${n(S.w, 2)}$ ⇒ $L = ${n(S.L, 2)}$, $Y = ${n(S.Y, 0)}$</div>`,
     panels: [
       { t: 'שוק העבודה', draw(S, B) {
-        const wm = Math.max(520, S.w * 1.15, B.w * 1.15), lm = 140; const K = MK.kit({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' }, VS);
-        K.pair('fx', B.ld, S.ld, 0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' }).pair('fx', B.ls, S.ls, 0, wm, { c: 2, lab: 'L<tspan font-size="10">s</tspan>' });
+        const wm = S.sq ? Math.max(S.w, B.w, S.ws, B.ws) * 1.8 : Math.max(520, S.w * 1.15, B.w * 1.15), lm = S.sq ? Math.max(S.L, B.L, S.Ls, B.Ls) * 1.8 : 140; const K = MK.kit({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' }, VS);
+        K.pair('fx', B.ld, S.ld, S.sq ? wm / 60 : 0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' }).pair('fx', B.ls, S.ls, 0, wm, { c: 2, lab: 'L<tspan font-size="10">s</tspan>' });
         if (S.U > 1e-6) K.seg(S.L, S.w, S.Lsup, S.w, { c: 'r', w: 6 });
         ends(K, B.L, B.w, S.L, S.w, v => n(v, 1), v => n(v, 0), 'L', 'W/P');
         K.pt('q', S.Ls, S.ws, 'E*', n(S.Ls, 1), n(S.ws, 0), tp('E*: תעסוקה מלאה, אחרי שהשכר מתעדכן', [['L', n(S.Ls, 2)], ['W/P', n(S.ws, 1)]]));
         return K.svg();
       } },
       { t: 'ההיצע המצרפי: SRAS ו-LRAS', draw(S, B) {
-        const pm = Math.max(3.2, S.Pv * 1.2), hi = Math.max(S.YF, B.YF, S.Y, B.Y), lo = Math.min(S.YF, B.YF, S.Y, B.Y); const K = MK.kit({ xmin: Math.max(0, Math.min(10000, lo * 0.8)), xmax: Math.max(36000, hi * 1.2), ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, VS);
-        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' }).pair('fx', B.sras, S.sras, 0.3, pm, { c: 2, lab: 'SRAS' }).extra('fx', S.srasQ, [B.sras, S.sras], 0.3, pm, { c: 4, lab: 'SRAS₂' });
+        const pm = S.sq ? Math.max(S.Pv, B.Pv) * 1.8 : Math.max(3.2, S.Pv * 1.2), hi = Math.max(S.YF, B.YF, S.Y, B.Y), lo = Math.min(S.YF, B.YF, S.Y, B.Y); const K = MK.kit({ xmin: S.sq ? lo * 0.5 : Math.max(0, Math.min(10000, lo * 0.8)), xmax: S.sq ? hi * 1.35 : Math.max(36000, hi * 1.2), ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, VS);
+        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' }).pair('fx', B.sras, S.sras, S.sq ? pm / 60 : 0.3, pm, { c: 2, lab: 'SRAS' }).extra('fx', S.srasQ, [B.sras, S.sras], S.sq ? pm / 60 : 0.3, pm, { c: 4, lab: 'SRAS₂' });
         ends(K, B.Y, B.Pv, S.Y, S.Pv, v => n(v, 0), v => n(v, 2), 'Y', 'P');
         K.pt('q', S.YF, S.Pv, 'ארוך', n(S.YF, 0), n(S.Pv, 2), tp('אחרי ש-W מתעדכן, באותה רמת מחירים', [['Y', n(S.YF, 0)], ['P', n(S.Pv, 2)], ['W', n(S.Wlr, 0)]]));
         return K.svg();
@@ -775,12 +800,13 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   /* =====================================================================
      L8 – FX market, presentation 8 example 1 (+ fixed rate)
      ===================================================================== */
-  const fx8 = p => {
+  const FX0 = { x0: 585, xy: 0.01, xq: 500, n0: 3000, ny: 0.05, nq: 4 };
+  const fx8 = p0 => { const p = { ...FX0, ...p0 };
     const k = p.Ps / p.P, F = p.F0 + 100 * p.gap;
-    const S = E => 585 + 0.01 * p.Ys + 500 * E * k + F, D = E => 3000 + 0.05 * p.Y - 4 * E * k;
-    const Eeq = (3000 + 0.05 * p.Y - 585 - 0.01 * p.Ys - F) / (504 * k);
-    const E = p.reg === 'x' ? p.Eb : Eeq, q = E * k, X = 585 + 0.01 * p.Ys + 500 * q, N = 3000 + 0.05 * p.Y - 4 * q, dR = p.reg === 'x' ? X + F - N : 0;
-    return { reg: p.reg, k, F, Sf: S, Df: D, Eeq, E, q, X, N, NM: N - X, dR, dM: dR * (p.reg === 'x' ? p.Eb : 0), Eb: p.Eb,
+    const S = E => p.x0 + p.xy * p.Ys + p.xq * E * k + F, D = E => p.n0 + p.ny * p.Y - p.nq * E * k;
+    const Eeq = (p.n0 + p.ny * p.Y - p.x0 - p.xy * p.Ys - F) / ((p.xq + p.nq) * k);
+    const E = p.reg === 'x' ? p.Eb : Eeq, q = E * k, X = p.x0 + p.xy * p.Ys + p.xq * q, N = p.n0 + p.ny * p.Y - p.nq * q, dR = p.reg === 'x' ? X + F - N : 0;
+    return { m: p, reg: p.reg, k, F, Sf: S, Df: D, Eeq, E, q, X, N, NM: N - X, dR, dM: dR * (p.reg === 'x' ? p.Eb : 0), Eb: p.Eb,
       warn: Eeq <= 0 ? 'עם הנתונים האלה אין שער חיובי שמנקה את השוק.' : p.reg === 'x' ? (dR > 0.5 ? `עודף היצע של מט"ח ב-Ē: הבנק המרכזי קונה ${n(dR, 1)} ⇒ היתרות וכמות הכסף עולות. כדי לעקר: למכור אג"ח בסכום ΔM.` : dR < -0.5 ? `עודף ביקוש למט"ח ב-Ē: הבנק המרכזי מוכר ${n(-dR, 1)} מהיתרות ⇒ כמות הכסף יורדת. כדי לעקר: לקנות אג"ח.` : '') : '' };
   };
   CF.fx = {
@@ -932,24 +958,26 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   /* =====================================================================
      L10 – open economy, perfect capital mobility (exercises 9.1 / 10.1)
      ===================================================================== */
-  const open10 = p => {
-    const k = 0.25, L0 = 300, hh = 9000, oneMPE = 0.25, A0 = 810, Rr = 8500, xq = 4878, Ps = p.Ps, is_ = p.is / 100;
+  const OP0 = { C0: 1960, c: 0.86, T0: 2000, t: 0, cr: 500, I0: 370, iy: 0.04, br: 8000, X0: 800, xq: 3878, N0: 600, m: 0.15, nq: 1000, L0: 300, k: 0.25, h: 9000 };
+  const open10 = p0 => { const p = { ...OP0, ...p0 };
+    const k = p.k, L0 = p.L0, hh = p.h, oneMPE = 1 - (p.c * (1 - p.t) + p.iy - p.m), A0 = p.C0 - p.c * p.T0 + p.I0 + p.X0 - p.N0, Rr = p.cr + p.br, xq = p.xq + p.nq, Ps = p.Ps, is_ = p.is / 100;
     const sL = p.s || 1000, ws = Math.pow(p.z / (2 * Math.sqrt(sL)), 2 / 3), Lf = sL * ws, YF = 5000 + p.z * Math.sqrt(Lf);
     const AD = p.reg === 'f' ? (Pv => (p.M / Pv - L0 + hh * is_) / k) : (Pv => (A0 + p.G - Rr * is_ + xq * p.Eb * Ps / Pv) / oneMPE);
     const SR = (Pv, W) => 5000 + p.z * p.z * Pv / (2 * W);
     const at = (Y, Pv) => {
       const q = p.reg === 'f' ? (oneMPE * Y - A0 - p.G + Rr * is_) / xq : p.Eb * Ps / Pv; const E = p.reg === 'f' ? q * Pv / Ps : p.Eb;
       const Mv = p.reg === 'f' ? p.M : Pv * (L0 + k * Y - hh * is_);
-      const Cc = 1960 + 0.86 * (Y - 2000) - 500 * is_, Ii = 370 + 0.04 * Y - 8000 * is_, X = 800 + 3878 * q, N = 600 + 0.15 * Y - 1000 * q;
+      const Cc = p.C0 + p.c * (Y - p.T0 - p.t * Y) - p.cr * is_, Ii = p.I0 + p.iy * Y - p.br * is_, X = p.X0 + p.xq * q, N = p.N0 + p.m * Y - p.nq * q;
       return { Y, P: Pv, q, E, M: Mv, C: Cc, I: Ii, CI: Cc + Ii, NX: X - N, i: is_ };
     };
     const W = p.W;
-    const PB = bisect(Pv => AD(Pv) - SR(Pv, W), 0.05, 30), PQ = bisect(Pv => AD(Pv) - YF, 0.02, 60);
-    const b = at(SR(PB, W), PB), qd = isFinite(PQ) ? at(YF, PQ) : {};
-    return { reg: p.reg, AD, SR, W, YF, ws, Lf, Pb: p.Eb, b, qd, PB, PQ, YB: b.Y, YQ: YF, EB: b.E, EQ: qd.E, MB: b.M, MQ: qd.M, NXB: b.NX, NXQ: qd.NX, CIB: b.CI, CIQ: qd.CI, qB: b.q, qQ: qd.q, iB: is_, iQ: is_, WQ: ws * PQ,
-      warn: !isFinite(PQ) || !isFinite(PB) ? 'אין שיווי משקל עם הנתונים האלה. החזר את הנתונים.' : '' };
+    const co = { oneMPE, A0, Rr, xq, k, L0, hh };
+    const PB = p.nos ? p.P : bisect(Pv => AD(Pv) - SR(Pv, W), 0.05, 30), PQ = p.nos ? NaN : bisect(Pv => AD(Pv) - YF, 0.02, 60);
+    const b = at(p.nos ? AD(PB) : SR(PB, W), PB), qd = isFinite(PQ) ? at(YF, PQ) : {};
+    return { m: p, co, nos: p.nos, reg: p.reg, AD, SR, W, YF: p.nos ? NaN : YF, ws, Lf, Pb: p.Eb, b, qd, PB, PQ, YB: b.Y, YQ: YF, EB: b.E, EQ: qd.E, MB: b.M, MQ: qd.M, NXB: b.NX, NXQ: qd.NX, CIB: b.CI, CIQ: qd.CI, qB: b.q, qQ: qd.q, iB: is_, iQ: is_, WQ: ws * PQ,
+      warn: p.nos ? '' : !isFinite(PQ) || !isFinite(PB) ? 'אין שיווי משקל עם הנתונים האלה. החזר את הנתונים.' : '' };
   };
-  const fix10 = P => { const S = open10({ ...P, W: 100 }); P.W = +(S.ws * S.PQ).toFixed(4); };
+  const fix10 = P => { if (P.nos) return; const S = open10({ ...P, W: 100 }); P.W = +(S.ws * S.PQ).toFixed(4); };
   CF.open = {
     long: true,
     title: 'גרף דינמי: המודל הכללי במשק פתוח (i = i*)',
@@ -960,6 +988,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         { id: 'M', label: 'כמות הכסף M', min: 41666, max: 101666, step: 500, val: 71666, fmt: v => n(v, 0), show: P => P.reg === 'f' },
         { id: 'Eb', label: 'השער הקבוע Ē', min: 3, max: 8, step: 0.1, val: 5, fmt: v => v.toFixed(2), show: P => P.reg === 'x' },
         { id: 'G', label: 'צריכה ציבורית G', min: 0, max: 6000, step: 100, val: 2000, fmt: v => n(v, 0) },
+        { id: 'P', label: 'רמת המחירים P', min: 0.5, max: 2, step: 0.05, val: 1, fmt: v => v.toFixed(2), show: P => P.nos },
         { id: 'is', label: 'הריבית בחו"ל i* (%)', min: 1, max: 8, step: 0.25, val: 4, fmt: v => v + '%' }] },
       { t: 'חו"ל וצד ההיצע', open: false, items: [
         { id: 'Ps', label: 'המחירים בחו"ל P*', min: 1.2, max: 2.6, step: 0.02, val: 1.8, fmt: v => v.toFixed(2) },
@@ -977,6 +1006,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       return `<div>${S.reg === 'f' ? `AD (מ-LM, i = i*): $Y = ${n((-300 + 9000 * is_) / 0.25, 0)} + ${n(p.M * 4, 0)}/P$ · q מ-IS: $Y = ${n((810 + p.G - 8500 * is_) / 0.25, 0)} + 19{,}512q$` : `AD (מ-IS עם $q = ĒP^*/P$): $Y = ${n((810 + p.G - 8500 * is_) / 0.25, 0)} + ${n(19512 * p.Eb * p.Ps, 0)}/P$ · M נקבע מ-LM`}</div><div>SRAS: $Y = 5000 + \\frac{${n(p.z, 0)}^2}{2·${n(S.W, 2)}}P$ · LRAS: $Y_F = ${n(S.YF, 0)}$ · $(W/P)^* = ${n(S.ws, 2)}$</div>`; },
     panels: [
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
+        if (S.nos) { const pm = Math.max(S.PB, B.PB) * 2, xm = Math.max(S.YB, B.YB) * 1.9, K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS); K.pair('fx', B.AD, S.AD, pm / 40, pm, { c: 1, lab: 'AD', at: 'start' }); ends(K, B.YB, B.PB, S.YB, S.PB, v => n(v, 0), v => n(v, 2), 'Y', 'P'); return K.svg(); }
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.45, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(0.14 * B.YF, (hi - lo) * 1.1);
         const K = MK.kit({ xmin: Math.max(0, lo - pad), xmax: hi + pad, ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.W), s1 = Pv => S.SR(Pv, S.W);
         K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
@@ -986,9 +1016,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         return K.svg();
       } },
       { t: 'IS-LM עם i = i* (נקודה B)', draw(S, B) {
-        const xm = Math.max(S.YF, S.YB, B.YB) * 1.35, ym = Math.max(0.1, S.iB * 2.2, B.iB * 2.2);
+        const xm = Math.max(S.YF || 0, S.YB, B.YB) * 1.35, ym = Math.max(0.1, S.iB * 2.2, B.iB * 2.2);
         const K = MK.kit({ xmin: Math.min(100000, S.YB * 0.7, B.YB * 0.7), xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
-        const isF = s => Y => (810 + s.Gv - 0.25 * Y + 4878 * s.b.q) / 8500, lmF = s => Y => (300 + 0.25 * Y - s.b.M / s.b.P) / 9000;
+        const isF = s => Y => (s.co.A0 + s.Gv - s.co.oneMPE * Y + s.co.xq * s.b.q) / s.co.Rr, lmF = s => Y => (s.co.L0 + s.co.k * Y - s.b.M / s.b.P) / s.co.hh;
         K.pair('fn', isF(B), isF(S), 0, xm, { c: 1, lab: 'IS', at: 'start' }).pair('fn', lmF(B), lmF(S), 0, xm, { c: 2, lab: 'LM' }).pair('h', B.iB, S.iB, 0, 0, { c: 4, w: 2, lab: 'i*' });
         K.pt('b', B.YB, B.iB, 'A', n(B.YB, 0), pc(B.iB, 2), tp(NA, [['Y', n(B.YB, 0)], ['i', pc(B.iB, 2)]])).pt('s', S.YB, S.iB, 'B', n(S.YB, 0), pc(S.iB, 2), tp(NB, [['Y', n(S.YB, 0)], ['i', pc(S.iB, 2)]]));
         return K.svg();
