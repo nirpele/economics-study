@@ -391,7 +391,7 @@
 
   /* ---------------- section 2: theory, the states from the course ---------------- */
   // model variants for the edge cases: vertical AD (liquidity trap), vertical or horizontal labor supply
-  const VAR = { trap: { G: '15000', M: '90000', W: '153.6' }, lsv: { Ls: '256' }, lsh: { Ls: '256*Math.min(Math.pow(w/128,30),1e9)' } };
+  const VAR = { trap: { G: '15000', M: '90000', W: '153.6' }, lsv: { Ls: '256' }, lsh: { Ls: '256*Math.min(Math.pow(w/128,30000),1e9)' } };
   const NOTE = {
     trap: 'מלכודת נזילות: הריבית כבר 0, ולכן AD אנכית.',
     lsv: 'היצע העבודה אנכי: L לא משתנה, הכל עובר לשכר הריאלי.',
