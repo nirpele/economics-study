@@ -17,7 +17,13 @@
   .dd .r.ch>span:last-child .m{color:var(--accent);font-weight:700}
   .dyn-ask{font-size:16px;margin:8px 0}.dyn-ask .q{box-shadow:none;border:0;padding:6px 0;margin:0;background:none}
   .dyn-solo{width:100%;min-height:46px;margin:4px 0 8px}
-  .is-ds .only0,.is-nos .dyn-chain{display:none}
+  .is-ds .only0,.is-nos .dyn-chw{display:none}
+  .dyn .dyn-fold{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--ink);text-align:right;padding:4px 0;min-height:44px;margin:0}
+  .dyn-fold .fi{flex:none;font-size:14px;color:var(--brand);font-weight:600}
+  .dyn details.dyn-sec{background:none;padding:2px 8px}
+  .dyn-sec>.dyn-data .dd{border:0;padding:0 4px 4px;margin:0;background:none}
+  .dyn-sec>.dyn-chain{margin:4px 0 8px}
+  .dyn-sec .dyn-figs{margin:2px 0}
   .dyn [hidden]{display:none!important}
   .dyn-gt{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0 4px}
   .dyn-gt>.btn{min-height:42px}.dyn .dyn-gt>details{flex:1 1 200px;margin:0}
@@ -47,7 +53,7 @@
   D.dataHtml = (cfg, P, base, ds) => {
     if (!cfg.data) return '';
     const a = cfg.data(P, ds), b = cfg.data(base, ds);
-    return `<div class="dd"><b>📋 הנתונים</b>${a.map(([g, rows], i) => `${g ? `<h4>${g}</h4>` : ''}${rows.map(([l, x], j) => `<div class="r${b[i] && b[i][1][j] && b[i][1][j][1] !== x ? ' ch' : ''}"><span>${rich(l)}</span><span>${/[\u05d0-\u05ea]/.test(x) ? x : rich($(x))}</span></div>`).join('')}`).join('')}${ds && ds.note ? `<p class="small">${rich(ds.note)}</p>` : ''}</div>`;
+    return `<div class="dd">${a.map(([g, rows], i) => `${g ? `<h4>${g}</h4>` : ''}${rows.map(([l, x], j) => `<div class="r${b[i] && b[i][1][j] && b[i][1][j][1] !== x ? ' ch' : ''}"><span>${rich(l)}</span><span>${/[\u05d0-\u05ea]/.test(x) ? x : rich($(x))}</span></div>`).join('')}`).join('')}${ds && ds.note ? `<p class="small">${rich(ds.note)}</p>` : ''}</div>`;
   };
   /* ---------- the solution ---------- */
   D.solHtml = (cfg, S, P, ds, keep) => (cfg.sol ? cfg.sol(S, P, ds) : []).map(([t, L], i) => `<details class="sl-s"${keep[i] ? ' open' : ''}><summary>${i + 1}. ${rich(t)}</summary>${L.filter(Boolean).map(x => x[0] === '=' ? `<div class="eq">${rich($(x.slice(1)))}</div>` : `<p>${rich(x)}</p>`).join('')}</details>`).join('') + (P && cfg.sol ? '<p class="small">הזזת סליידר? המספרים כאן מתעדכנים.</p>' : '');

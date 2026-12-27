@@ -127,19 +127,19 @@
     const ctrl = q => { const z = { ...q, label: q.label + '</span>' + hq(q.id, q.label) + '<span>' }; return q.opts ? stSelect(z) : stSlider(z); };
     host.className = 'dyn';
     const DS = window.MDYN.DS[key] || []; let ds = null, solo = false;
-    host.innerHTML = `<div class="dyn-h"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '')}</b></div>
+    host.innerHTML = `<button type="button" class="dyn-h dyn-fold" data-a="fold" aria-expanded="true"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '').replace(/(AD-AS|IS-LM)/, '<bdi dir="ltr" style="white-space:nowrap">$1</bdi>')}</b><span class="fi"></span></button><div class="dyn-all">
       ${DS.length ? `<label class="dyn-ds"><span>הנתונים מתוך:</span><select data-ds><option value="">הדוגמה מהשיעור</option>${[['מבחנים', DS.filter(d => d.ex)], ['תרגול', DS.filter(d => !d.ex)]].map(([g, l]) => l.length ? `<optgroup label="${g}">${l.map(d => `<option value="${d.id}">${d.t}</option>`).join('')}</optgroup>` : '').join('')}</select></label>` : ''}
-      <div class="dyn-data"></div><div class="dyn-ask"></div>
+      <details class="dyn-sec" data-sec="data" open><summary>📋 הנתונים</summary><div class="dyn-data"></div></details><div class="dyn-ask"></div>
       <button class="btn dyn-solo" data-a="solo"></button>
       <div class="dyn-open">
       ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${cfg.presets.map((pr, k) => `<button class="btn" data-pr="${k}">${pr.t}</button>`).join('')}</div></details>` : ''}
       ${cfg.params.map((g, k) => `<details class="dyn-grp"${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
       <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
-      <div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tip" hidden></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div>
-      <div class="dyn-chain"></div>
+      <details class="dyn-sec" data-sec="figs" open><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
+      <details class="dyn-sec dyn-chw" data-sec="chain" open><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
       <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
-      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div>`;
+      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div></div>`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
     const sync = () => {
       all.forEach(q => {
@@ -172,7 +172,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
-      q$('.dyn-chain').innerHTML = `<b>➜ מודל החצים</b>${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
+      q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
@@ -193,6 +193,11 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(C, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
       setSolo(); draw();
     };
+    // every part opens and closes; what was closed stays closed next time
+    const fold = shut => { q$('.dyn-all').hidden = shut; const b = q$('.dyn-fold'); b.setAttribute('aria-expanded', !shut); b.querySelector('.fi').textContent = shut ? '▼ פתח' : '▲ סגור'; };
+    const memo = store.get('fold:' + key, {});
+    q$$('.dyn-sec').forEach(d => { if (memo[d.dataset.sec]) d.open = false; d.addEventListener('toggle', () => { memo[d.dataset.sec] = !d.open; store.set('fold:' + key, memo); }); });
+    fold(!!memo.all);
     const setSolo = () => { q$('.dyn-open').hidden = solo; q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
     host.addEventListener('change', e => { if (e.target.dataset.ds !== undefined) load(e.target.value); });
     host.addEventListener('input', e => {
@@ -221,6 +226,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
+      if (b.dataset.a === 'fold') { memo.all = !q$('.dyn-all').hidden; store.set('fold:' + key, memo); fold(memo.all); return; }
       if (b.dataset.a === 'solo') { solo = !solo; setSolo(); draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
       if (b.dataset.a === 'rebase') { base = { ...P }; B = cfg.compute(base); lastPreset = -1; draw(); return; }
@@ -239,7 +245,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       }
     });
     load('');
-    const pd = window.MDYN.pending; if (pd && pd.key === key) { window.MDYN.pending = null; load(pd.id, pd.q); setTimeout(() => window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 118), 80); }
+    const pd = window.MDYN.pending; if (pd && pd.key === key) { window.MDYN.pending = null; fold(false); q$('[data-sec="data"]').open = true; load(pd.id, pd.q); setTimeout(() => window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 118), 80); }
   }
   window.MDYN = { mount, cfgs: {}, DS: {}, pending: null };
   const CF = window.MDYN.cfgs;
