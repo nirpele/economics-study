@@ -11,6 +11,7 @@
   const ST = { given: 0, shift: 1, short: 1, effect: 1, why: 1, long: 2, end: 2 };
 
   document.head.insertAdjacentHTML('beforeend', `<style>
+  .ql-s .eq .m{white-space:normal}
   .ql-g{margin:20px 0 6px;font-size:18px}
   .ql-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
   .ql-i{display:flex;align-items:center;gap:10px;text-align:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:52px;line-height:1.45}
@@ -143,7 +144,7 @@
 
     const paint = (Pv, g) => {
       if (!cfg) return;
-      const p = g === 0 && !q.calc ? base : Pv, S = cfg.compute(p), bS = q.calc ? S : B; vs.noQ = g < 2;
+      const p = g === 0 && !q.calc ? base : Pv, S = cfg.compute(p), bS = q.calc ? S : B; vs.noQ = q.calc ? undefined : g < 2;
       const svgs = window.MDYN.figs(cfg, S, bS, p, q.calc ? p : base, vs, q.calc || g === 0 || JSON.stringify(p) === JSON.stringify(base)); host.querySelectorAll('.ql-fig').forEach((f, i) => { f.innerHTML = svgs[i]; });
     };
     const animate = () => {
@@ -216,7 +217,7 @@
     const same = new Set(ex.map(z => letters(z.q.q).slice(0, 45))), pr = (C.questions[lid] || []).filter(q => !same.has(letters(q.q).slice(0, 45))).map(q => ({ q, e: '', t: '' }));
     const b = tabs.querySelector('[data-t="quiz"]'); b.textContent = `📝 שאלות ממבחנים (${ex.length})`;
     b.onclick = () => {
-      tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { history.replaceState(null, '', `#/macro/lesson/${lid}/quiz`); } catch (e) {}
+      tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { history.replaceState(null, '', `#/${C.key}/lesson/${lid}/quiz`); } catch (e) {}
       const old = m.querySelector('#tabc'), h = document.createElement('div'); old.innerHTML = ''; old.appendChild(h);
       let src = ex.length ? 'ex' : 'pr', f = '', i = 0;
       const names = [...new Map(ex.map(z => [z.e, z.t]))];
@@ -230,7 +231,7 @@
         const sl = h.querySelector('select'); if (sl) sl.onchange = () => { f = sl.value; i = 0; draw(); };
         h.onclick = e => {
           const t = e.target.closest('button'); if (!t || !h.contains(t)) return; const d = t.dataset;
-          if (d.x) { src = d.x; f = ''; i = 0; draw(); } else if (t.closest('.ex-n')) { i = +d.i; draw(); } else if (d.m) { i += +d.m; draw(); top(h); } else if (d.r) { store.set(quizKey(z.q.id), null); draw(); } else if (d.g) toModel(d.g); else if (d.d) { const w = window.MDYN.dsOf(z.q.id, lid); window.MDYN.pending = w; if (w.lesson === +lid) tabs.querySelector('[data-t="explain"]').click(); else location.hash = `#/macro/lesson/${w.lesson}/explain`; }
+          if (d.x) { src = d.x; f = ''; i = 0; draw(); } else if (t.closest('.ex-n')) { i = +d.i; draw(); } else if (d.m) { i += +d.m; draw(); top(h); } else if (d.r) { store.set(quizKey(z.q.id), null); draw(); } else if (d.g) toModel(d.g); else if (d.d) { const w = window.MDYN.dsOf(z.q.id, lid); window.MDYN.pending = w; if (w.lesson === +lid) tabs.querySelector('[data-t="explain"]').click(); else location.hash = `#/${C.key}/lesson/${w.lesson}/explain`; }
         };
       };
       draw();

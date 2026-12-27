@@ -74,7 +74,7 @@
         if (e.classList.contains('ex')) return ex.push(e);
         if (t) return rows.push(row(t.innerHTML.replace(/^\s*(💡|⚠|🔤)\s*/, '').replace(/^מלכודת$/, 'איפה טועים').replace(/^תשע"ד מועד ב'$/, 'מתי K\' = K? (נשאל במבחן תשע"ד ב\')').replace(/^דוגמה 7 – קלאסיקה$/, 'הביקוש לכסף לא תלוי ב-Y: מה קורה ל-AD?'), [e]));
         if (!all) { const nm = names.shift(); if (nm) rows.push(row(nm, [e])); else e.remove(); return; }
-        if (e.classList.contains('fig') || e.tagName === 'TABLE' || e.querySelector('table,figure')) { rows.push(row(auto(e) || 'טבלה', [e])); loose = null; return; }
+        if (e.classList.contains('fig') || e.tagName === 'TABLE' || e.querySelector('table,figure')) { rows.push(row((!e.querySelector('figcaption') && T[L.id + '.' + si + 't']) || auto(e) || 'טבלה', [e])); loose = null; return; }
         if (loose) { loose.appendChild(e); return; } loose = row(names.shift() || 'הרעיון בקצרה', [e]); rows.push(loose);
       });
       const key = document.createElement('p'); key.className = 'cl-key'; key.innerHTML = rich((K[L.id] || [])[si] || '').replace(/Y_F/g, 'Y<sub>F</sub>');
