@@ -97,6 +97,17 @@
     .ws .dyn-ctrls{grid-template-columns:1fr 1fr}
     .ws .dyn-figs.two svg{max-height:calc((100vh - 190px) / 2)}}
   @media (min-width:1200px) and (max-width:1699px){.ws-g{top:112px}.ws .dyn-figs.two svg{max-height:calc((100vh - 236px) / 2)}}
+  .dyn-fig .ft{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .fz{flex:none;min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--brand);font-size:13px;font-weight:600;padding:2px 10px;white-space:nowrap}
+  .big .fz{background:var(--brand);color:var(--panel)}.fs{overflow-x:auto;direction:ltr}
+  .ws .dyn-figs .big svg{max-width:none;max-height:none}
+  @media (max-width:639px){.ws .big svg{width:170%}}
+  @media (min-width:640px){.ws .dyn-figs.two:has(.big){grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:dense}
+    .ws .dyn-figs.two:has(.big)>.dyn-fig{grid-column:span 3}.ws .dyn-figs.two>.dyn-fig.big{grid-column:1/-1;order:-1}}
+  @media (min-width:640px) and (max-width:1199px){.ws-g:has(.big){position:static}}
+  @media (min-width:1200px){.ws .dyn-figs .big svg{max-height:max(290px,calc(100vh - 470px))}
+    .ws .dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big){grid-column:span 2}
+    .ws .dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big) .ft{font-size:13px}}
   </style>`);
 
   /* ---------- helpers ---------- */
@@ -171,7 +182,7 @@
         <div data-pane="num"><div class="dyn-tab"></div></div>
         ${cfg.tasks ? `<div data-pane="task" class="dyn-tasks">${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</div>` : ''}</section></div></div>`;
     // everything in one place: the change, the graphs, and one panel with tabs
-    let wt = 'sol', gi = 0;
+    let wt = 'sol', gi = 0, big = -1;
     const pane = k => { wt = k; q$$('[data-pane]').forEach(d => { d.hidden = d.dataset.pane !== wt; }); q$$('[data-wt]').forEach(b => { b.classList.toggle('on', b.dataset.wt === wt); b.setAttribute('aria-pressed', b.dataset.wt === wt); }); };
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
     const sync = () => {
@@ -205,7 +216,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       q$('.dyn-data').innerHTML = window.MDYN.dataHtml(cfg, P, base, ds);
       VS = vs; vs.near = false;
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
-      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig"><div class="ft">${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</div>${MK.draw(vs, () => pn.draw(S, B, P, base))}</div>`).join('');
+      const sx = big < 0 ? 0 : (q$('.big .fs') || {}).scrollLeft || 0;
+      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig${pi === big ? ' big' : ''}"><div class="ft"><span>${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</span><button type="button" class="fz" data-big="${pi}" aria-pressed="${pi === big}">${pi === big ? '− הקטן' : '+ הגדל'}</button></div><div class="fs">${MK.draw(vs, () => pn.draw(S, B, P, base))}</div></div>`).join('');
+      if (sx) q$('.big .fs').scrollLeft = sx;
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
@@ -261,6 +274,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (tt) { pinned = tt; showTip(tt); return; }
       if (pinned || !q$('.dyn-tip').hidden) { pinned = null; q$('.dyn-tip').hidden = true; }
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
+      if (b.dataset.big !== undefined) { // one graph at a time is large; the others stay next to it
+        big = +b.dataset.big === big ? -1 : +b.dataset.big; draw(); const f = q$$('.dyn-fig')[+b.dataset.big], sc = f.querySelector('.fs'); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
+        f.querySelector('.fz').focus({ preventScroll: true }); const y = f.getBoundingClientRect(); if (y.top < 110 || y.top > innerHeight - 200) f.scrollIntoView({ block: 'center' }); return; }
       if (b.dataset.wt) { pane(b.dataset.wt); return; }
       if (b.dataset.gi !== undefined) { gi = +b.dataset.gi; sync(); return; }
       if (b.dataset.mk) return;
