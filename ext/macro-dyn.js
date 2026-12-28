@@ -138,7 +138,7 @@
       <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
       <details class="dyn-sec" data-sec="figs" open><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
       <details class="dyn-sec dyn-chw" data-sec="chain" open><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
-      <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
+      <details><summary>🧮 הפתרון, שלב אחר שלב<span class="dyn-solt"></span></summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
       ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div></div>`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
@@ -161,18 +161,28 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const parts = (cfg.result || []).map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `${M(lab)} ${d ? `<span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : '='} (${f(B[k])} ⬅ ${f(S[k])})`; });
       return parts.length ? `<div class="dyn-res"><b>מה קרה בפועל (לפני ⬅ אחרי):</b> ${parts.join(' · ')}</div>` : '';
     };
+    // the solution: before the change and after it
+    let sv = 'a', sig = '';
+    const solRes = S => (cfg.result || []).length ? `<div class="sl-r"><b>התוצאה: לפני ⬅ אחרי</b>${cfg.result.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<div><span>${M(lab)}</span><span>${d ? `<bdi dir="ltr">${f(B[k])}</bdi> ⬅ <b><bdi dir="ltr">${f(S[k])}</bdi></b> <span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : `<bdi dir="ltr">${f(S[k])}</bdi> (לא השתנה)`}</span></div>`; }).join('')}</div>` : '';
+    const drawSol = S => {
+      const open = new Set(q$$('.dyn-eq .sl-s').filter(d => d.open).map(d => d.dataset.k)), ch = changed(), now = ch.map(c => c.id + P[c.id]).join();
+      const txt = q => { const f = v => { const z = q.fmt ? String(q.fmt(+v)) : n(+v, 4); return ds ? (+(+v).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(z) ? '%' : '') : z; }; return `${M((ds && ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, ''))}: <b><bdi dir="ltr">${f(base[q.id])}</bdi> ⬅ <bdi dir="ltr">${f(P[q.id])}</bdi></b>`; };
+      if (now && !sig) sv = 'a'; const first = now && !sig; sig = now;
+      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, ch.length ? { S0: B, P0: base, view: sv, open, what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), res: solRes(S) } : { open });
+      if (first && !open.size) { const d = q$('.dyn-eq .sl-s.chg'); if (d) d.open = true; }
+      q$('.dyn-solt').textContent = ch.length ? ' · לפני ואחרי השינוי' : '';
+    };
     const draw = () => {
       sync();
       const S = cfg.compute(P);
-      const keep = [...q$$('.dyn-eq .sl-s')].map(d => d.open);
       q$('.dyn-data').innerHTML = window.MDYN.dataHtml(cfg, P, base, ds);
-      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, keep);
       VS = vs; vs.near = false;
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
       q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig"><div class="ft">${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</div>${MK.draw(vs, () => pn.draw(S, B, P, base))}</div>`).join('');
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
+      drawSol(S);
       q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
@@ -227,6 +237,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
+      if (b.dataset.sv) { sv = b.dataset.sv; drawSol(cfg.compute(P)); return; }
       if (b.dataset.a === 'fold') { memo.all = !q$('.dyn-all').hidden; store.set('fold:' + key, memo); fold(memo.all); return; }
       if (b.dataset.a === 'solo') { solo = !solo; setSolo(); draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
