@@ -16,12 +16,13 @@
   const T = window.THEORY = {};
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ (h >>> 16)) >>> 0; };
   /* the right answer is written first in the data; here the order is mixed, always the same way for the same question */
-  const mix = (id, right, wrong) => { const a = [right, ...wrong], ord = a.map((_, i) => i).sort((x, y) => hash(id + '|' + x) - hash(id + '|' + y)); return { o: ord.map(i => a[i]), a: ord.indexOf(0) }; };
+  const last = o => /^(כל התשובות|אף תשובה|אף אחת)/.test(o) ? 1 : 0; /* "all of the above" stays at the end */
+  const mix = (id, right, wrong) => { const a = [right, ...wrong], ord = a.map((_, i) => i).sort((x, y) => last(a[x]) - last(a[y]) || hash(id + '|' + x) - hash(id + '|' + y)); return { o: ord.map(i => a[i]), a: ord.indexOf(0) }; };
   T.add = C => {
     C.theory = true; C.questions = {}; C.exams = {}; C.guided = {}; C.games = [];
     C.lessons.forEach((L, i) => {
       L.id = i + 1;
-      C.questions[L.id] = (L.mc || []).map((q, k) => { const id = `${C.key}-${L.id}-${q.id || k + 1}`; return { id, tp: L.tp || L.short, q: q.q, d: q.d, ...mix(id, q.r, q.w), s: q.s, src: q.src, lvl: q.lvl }; });
+      C.questions[L.id] = (L.mc || []).map((q, k) => { const id = `${C.key}-${L.id}-${q.id || k + 1}`; return { id, tp: L.tp || L.short, q: q.q, d: q.d, ...mix(id, q.r, q.w), s: q.s, src: q.src, lvl: q.lvl, ex: q.ex }; });
       L.open = (L.open || []).map((o, k) => ({ ...o, id: `${C.key}-o${L.id}-${o.id || k + 1}`, tp: L.tp || L.short }));
     });
     window.COURSES[C.key] = C;
@@ -104,16 +105,16 @@
   P.opens = m => { const C = window.COURSE; m.innerHTML = '<h1>✍ כל השאלות הפתוחות</h1>'; C.lessons.forEach(l => { if (!l.open.length) return; m.insertAdjacentHTML('beforeend', `<h2>${l.short}</h2>`); l.open.forEach((o, i) => m.appendChild(openQ(o, i))); }); };
   /* full exam: same number of questions, points and time as the real one, spread evenly over the topics */
   P.sim = m => {
-    const C = window.COURSE, X = C.exam, hk = 'sim:' + C.key, hist = store.get(hk, []); let tick = null;
-    m.innerHTML = `<h1>📝 מבחן מלא</h1><p class="cl-key">${X.short}</p>${hist.length ? `<p class="small">ציונים קודמים: ${hist.map(h => h.s).join(' · ')}</p>` : ''}<button class="btn pri" id="go">התחל מבחן חדש</button><div id="ex"></div>`;
-    $('#go', m).onclick = () => {
+    const C = window.COURSE, X = C.exam, hk = 'sim:' + C.key, hist = store.get(hk, []), real = Object.values(C.questions).flat().filter(q => q.ex).sort((a, b) => a.ex - b.ex); let tick = null;
+    m.innerHTML = `<h1>📝 מבחן מלא</h1><p class="cl-key">${X.short}</p>${hist.length ? `<p class="small">ציונים קודמים: ${hist.map(h => h.s).join(' · ')}</p>` : ''}<div class="th-row"><button class="btn pri" id="go">התחל מבחן חדש</button>${real.length ? `<button class="btn" id="goReal">${X.realName}</button>` : ''}</div><div id="ex"></div>`;
+    const start = isReal => {
       clearInterval(tick); const h = $('#ex', m); h.innerHTML = '<div class="th-clock"></div>'; const end = Date.now() + X.min * 6e4, clk = $('.th-clock', h);
       const show = () => { if (!clk.isConnected) return clearInterval(tick); const s = Math.max(0, Math.round((end - Date.now()) / 1e3)); clk.textContent = s ? `נשארו ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'הזמן נגמר. אפשר לסיים ולהגיש.'; }; show(); tick = setInterval(show, 1000);
-      const by = {}; Object.values(C.questions).flat().forEach(q => (by[q.tp] = by[q.tp] || []).push(q)); const pools = Object.values(by).map(shuffle), qs = [];
+      const by = {}; if (!isReal) Object.values(C.questions).flat().forEach(q => (by[q.tp] = by[q.tp] || []).push(q)); const pools = Object.values(by).map(shuffle), qs = isReal ? real.slice() : [];
       while (qs.length < X.mc && pools.some(p => p.length)) pools.forEach(p => { if (p.length && qs.length < X.mc) qs.push(p.pop()); });
       const ob = {}; C.lessons.flatMap(l => l.open).forEach(o => (ob[o.tp] = ob[o.tp] || []).push(o)); const ops = shuffle(Object.values(ob)).slice(0, X.open).map(a => shuffle(a)[0]);
       const pick = {}, sc = ops.map(() => 0), oe = [];
-      h.insertAdjacentHTML('beforeend', `<h2>חלק א: ${qs.length} שאלות, ${X.mcPts} נקודות</h2>`);
+      h.insertAdjacentHTML('beforeend', `<h2>${X.open ? 'חלק א: ' : ''}${qs.length} שאלות, ${X.mcPts} נקודות</h2>`);
       qs.forEach((q, i) => h.appendChild(renderQuestion(q, i, { exam: true, onPick: (z, c) => { pick[z.id] = c; } })));
       if (ops.length) h.insertAdjacentHTML('beforeend', `<h2>חלק ב: ${ops.length} שאלות פתוחות, ${X.openPts} נקודות</h2>`);
       const foot = document.createElement('div'); foot.innerHTML = '<div class="card center"><button class="btn acc">הגש וקבל ציון</button></div>';
@@ -123,6 +124,7 @@
       h.appendChild(foot);
       $('button', foot).onclick = () => { clearInterval(tick); clk.remove(); qs.forEach(q => { const c = pick[q.id] ?? null; store.set(quizKey(q.id), c === null ? null : { c, ok: c === q.a }); $('#q-' + q.id, h)._reveal(c); }); oe.forEach(e => e._show()); sent = true; paint(true); foot.scrollIntoView({ behavior: 'smooth' }); };
     };
+    $('#go', m).onclick = () => start(false); if (real.length) $('#goReal', m).onclick = () => start(true);
   };
   /* every page: a theory course uses the pages above, all the other courses stay exactly as they were */
   ['home', 'lesson'].forEach(k => { const b = ROUTES[k]; ROUTES[k] = (m, a) => window.COURSE.theory ? P[k](m, a) : b(m, a); });
