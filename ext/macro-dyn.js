@@ -143,14 +143,14 @@
     const DS = window.MDYN.DS[key] || []; let ds = null, solo = false;
     host.innerHTML = `<button type="button" class="dyn-h dyn-fold" data-a="fold" aria-expanded="true"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '').replace(/(AD-AS|IS-LM)/, '<bdi dir="ltr" style="white-space:nowrap">$1</bdi>')}</b><span class="fi"></span></button><div class="dyn-all">
       ${DS.length ? `<label class="dyn-ds"><span>הנתונים מתוך:</span><select data-ds><option value="">הדוגמה מהשיעור</option>${[['מבחנים', DS.filter(d => d.ex)], ['תרגול', DS.filter(d => !d.ex)]].map(([g, l]) => l.length ? `<optgroup label="${g}">${l.map(d => `<option value="${d.id}">${d.t}</option>`).join('')}</optgroup>` : '').join('')}</select></label>` : ''}
-      <details class="dyn-sec" data-sec="data" open><summary>📋 הנתונים</summary><div class="dyn-data"></div></details><div class="dyn-ask"></div>
+      <details class="dyn-sec" data-sec="data"><summary>📋 הנתונים</summary><div class="dyn-data"></div></details><div class="dyn-ask"></div>
       <button class="btn dyn-solo" data-a="solo"></button>
       <div class="dyn-open">
       ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${presetBar()}</div></details>` : ''}
-      ${cfg.params.map((g, k) => `<details class="dyn-grp"${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
+      ${cfg.params.map((g, k) => `<details class="dyn-grp"><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
       <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
-      <details class="dyn-sec" data-sec="figs" open><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
-      <details class="dyn-sec dyn-chw" data-sec="chain" open><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
+      <details class="dyn-sec" data-sec="figs"><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
+      <details class="dyn-sec dyn-chw" data-sec="chain"><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
       <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
       ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div></div>`;
@@ -214,7 +214,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(window.COURSE, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
       setSolo(); draw();
     };
-    // every part opens and closes; a lesson always starts with everything open, the same on every device
+    // every part opens and closes; a lesson always starts with every part closed, the same on every device
     const fold = shut => { q$('.dyn-all').hidden = shut; const b = q$('.dyn-fold'); b.setAttribute('aria-expanded', !shut); b.querySelector('.fi').textContent = shut ? '▼ פתח' : '▲ סגור'; };
     fold(false);
     const setSolo = () => { q$('.dyn-open').hidden = solo; q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
