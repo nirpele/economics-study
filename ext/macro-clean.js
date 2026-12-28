@@ -96,5 +96,9 @@
     const k = h.nextElementSibling; if (k && k.classList.contains('cl-key')) k.remove();
     for (let n = h.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) { const s = n.querySelector(':scope>summary>span'); if (s && /דוגמ/.test(s.textContent)) s.textContent += ': זעזועי היצע'; }
     h.remove();
+    // the page is the model, and one row with all the explanations under it
+    const m = tc.querySelector(':scope>.dyn'); if (!m) return; const d = document.createElement('details'); d.className = 'cl-r cl-all'; d.innerHTML = '<summary><span>הסברים, טבלאות ודוגמאות</span></summary>';
+    while (m.nextSibling) d.appendChild(m.nextSibling); m.after(d);
+    const t = tc.querySelector(':scope>h2'); if (t && t.compareDocumentPosition(m) & 4) t.remove(); // the model has its own title
   }
 })();
