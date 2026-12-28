@@ -311,6 +311,18 @@
   .mh-list li{counter-increment:s;border-inline-start:3px solid var(--idealine);padding:4px 12px;margin:8px 0;font-size:15.5px;line-height:1.6}
   .mh-list li>b:first-child::before{content:counter(s) ". "}
   .mh-list div{margin:1px 0}
+  .fl{list-style:none;margin:4px 0;padding:0;counter-reset:f}
+  .fl li{counter-increment:f;position:relative;padding-inline-start:36px}
+  .fl li::before{content:counter(f);position:absolute;inset-inline-start:0;top:9px;width:24px;height:24px;border-radius:50%;background:var(--panel);border:1.5px solid var(--idealine);display:grid;place-items:center;font-size:13px;font-weight:700;z-index:1}
+  .fl li:not(:last-child)::after{content:'';position:absolute;inset-inline-start:11px;top:33px;bottom:-9px;border-inline-start:2px solid var(--idealine)}
+  .fl .t,.dyn .fl details>summary{font-size:16.5px;font-weight:500;line-height:1.5;padding:9px 0;min-height:42px}
+  .dyn .fl details{border:0;background:none;padding:0;margin:0}
+  .dyn .fl details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .fl summary::-webkit-details-marker{display:none}
+  .fl summary i{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--brand);border:1.3px solid var(--brand);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;line-height:1}
+  .fl details[open]>summary{font-weight:700}.fl details[open]>summary i{background:var(--brand);color:var(--panel)}
+  .fl p{margin:0 0 6px;font-size:15.5px;line-height:1.6}.fl b.k{color:var(--brand)}
+  .fl .u{color:var(--ok);font-weight:800}.fl .d{color:var(--bad);font-weight:800}
   </style>`);
   const bdi = s => `<bdi dir="${/[\u0590-\u05ff]/.test(norm(s)) ? 'rtl' : 'ltr'}">${s}</bdi>`;
   const body = e => `<p><b class="k">מה זה אומר:</b> ${e.what}</p>${e.why ? `<p><b class="k">למה:</b> ${e.why}</p>` : ''}`;
@@ -354,6 +366,9 @@
     return `<div class="dyn-row">${row_}</div>${it.length > 1 ? list(it) : ''}`;
   };
 
+  /* the same chain as a list from top to bottom: one line per step, and a tap opens its explanation right under it */
+  const flow = (steps, view) => `<ol class="fl">${steps.map((s, k) => { const v = view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>'), e = mac() ? explain(s, k ? steps[k - 1] : '') : null; return `<li>${e ? `<details><summary><span>${v}</span><i>?</i></summary>${body(e)}</details>` : `<div class="t">${v}</div>`}</li>`; }).join('')}</ol>`;
+
   /* ---------- arrow chains inside the lesson text, summaries and solutions ---------- */
   const TOK = /(\(M\/P\)ˢ|\(W\/P\)\*|W\/P|Y_F|Y\*|P\*|i\*|πᵉ|π\*|MPL|MPE|AE|C\s*\+\s*I|X\s*−\s*N|X\$|N\$|M̄|n\*|[GMTPYiCILWEqFRK])\s*([↑↓])|(IS|LM|AD|LRAS|SRAS|L_d|L_s)\s+(?:זזה\s+)?(ימינה|שמאלה)|(שיפור טכנולוגי|הון יוצא|הון נכנס|הבנק (?:המרכזי )?(?:קונה|מוכר))/g;
   const WORD = /(\(M\/P\)ˢ|\(W\/P\)\*|W\/P|Y_F|MPL|MPE|AE|C \+ I|X − N|[GMTPYiCILWEqFRK])\s+(עולה|עולים|עלה|עלו|גדל|יורד|יורדת|יורדים|ירד|ירדו|קטן)(?![\u05d0-\u05ea])/g;
@@ -388,5 +403,5 @@
   // other courses: the short explanations sit in the model itself (item.h, panel.how, cfg.rh)
   const cfOf = k => window.MDYN && window.MDYN.cfgs[k];
   const paramOf = (cfg, id) => { const c = cfOf(cfg); if (!c || !c.course) return param(cfg, id); const it = c.params.flatMap(g => g.items).find(z => z.id === id); return it && it.h ? [it.h, ''] : null; };
-  window.MH = { explain, chips, q, two, param: paramOf, row: l => mac() ? row(l) : '', body, scan, panel: (cfg, i) => { const c = cfOf(cfg); return c && c.course ? c.panels[i].how : (PN[cfg] || [])[i]; }, eq: cfg => EQ[cfg] };
+  window.MH = { explain, chips, flow, q, two, param: paramOf, row: l => mac() ? row(l) : '', body, scan, panel: (cfg, i) => { const c = cfOf(cfg); return c && c.course ? c.panels[i].how : (PN[cfg] || [])[i]; }, eq: cfg => EQ[cfg] };
 })();

@@ -154,23 +154,19 @@
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
-return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.chips(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
+return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.flow(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
     }).join('');
     const changed = () => all.filter(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12).map(q => ({ id: q.id, d: Math.sign(P[q.id] - base[q.id]) }));
-    const resultLine = S => {
-      const parts = (cfg.result || []).map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `${M(lab)} ${d ? `<span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : '='} (${f(B[k])} ⬅ ${f(S[k])})`; });
-      return parts.length ? `<div class="dyn-res"><b>מה קרה בפועל (לפני ⬅ אחרי):</b> ${parts.join(' · ')}</div>` : '';
-    };
-    // the solution: before the change and after it
-    let sv = 'a', sig = '';
-    const solRes = S => (cfg.result || []).length ? `<div class="sl-r"><b>התוצאה: לפני ⬅ אחרי</b>${cfg.result.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<div><span>${M(lab)}</span><span>${d ? `<bdi dir="ltr">${f(B[k])}</bdi> ⬅ <b><bdi dir="ltr">${f(S[k])}</bdi></b> <span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : `<bdi dir="ltr">${f(S[k])}</bdi> (לא השתנה)`}</span></div>`; }).join('')}</div>` : '';
-    const drawSol = S => {
-      const open = new Set(q$$('.dyn-eq .sl-s').filter(d => d.open).map(d => d.dataset.k)), ch = changed(), now = ch.map(c => c.id + P[c.id]).join();
+    // the solution: one step at a time (macro-data.js)
+    let sn = 0, sig = '';
+    const solRes = S => (cfg.result || []).length ? `<div class="sl-r"><b>לפני ⬅ אחרי</b>${cfg.result.map(([lab, k, f]) => { const d = dirOf(S[k], B[k]); return `<div><span><bdi dir="${/[\u05d0-\u05ea]/.test(lab) ? 'rtl' : 'ltr'}">${M(lab)}</bdi></span><span>${d ? `<bdi dir="ltr">${f(B[k])}</bdi> ⬅ <b><bdi dir="ltr">${f(S[k])}</bdi></b> <span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : `<bdi dir="ltr">${f(S[k])}</bdi> (לא השתנה)`}</span></div>`; }).join('')}</div>` : '';
+    const drawSol = (S, list) => {
+      const ch = changed(), now = ch.map(c => c.id + c.d).join(), was = q$('.dyn-eq .so-was');
+      if (now !== sig) { sn = 0; sig = now; }
       const txt = q => { const f = v => { const z = q.fmt ? String(q.fmt(+v)) : n(+v, 4); return ds ? (+(+v).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(z) ? '%' : '') : z; }; return `${M((ds && ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, ''))}: <b><bdi dir="ltr">${f(base[q.id])}</bdi> ⬅ <bdi dir="ltr">${f(P[q.id])}</bdi></b>`; };
-      if (now && !sig) sv = 'a'; const first = now && !sig; sig = now;
-      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, ch.length ? { S0: B, P0: base, view: sv, open, what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), res: solRes(S) } : { open });
-      if (first && !open.size) { const d = q$('.dyn-eq .sl-s.chg'); if (d) d.open = true; }
-      q$('.dyn-solt').textContent = ch.length ? ' · לפני ואחרי השינוי' : '';
+      const mv = [...new Set((list || []).flatMap(c => c.s.split('⇒').map(x => x.trim()).filter(x => /^(IS|LM|AE|AD|SRAS|LRAS)\s.*זז/.test(x)).map(x => /^טווח ארוך/.test(c.h || '') ? x + ' (רק בטווח הארוך)' : x)))];
+      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, ch.length ? { two: 1, at: sn, S0: B, P0: base, was: was && was.open, what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), move: mv.map(x => `<bdi dir="rtl">${M(bx(x))}</bdi>`).join('. '), res: solRes(S), quick: cfg.quick && cfg.quick(S, B, ch, P, base) } : { at: sn });
+      q$('.dyn-solt').textContent = ch.length ? ' · אחרי השינוי' : '';
     };
     const draw = () => {
       sync();
@@ -182,8 +178,8 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
-      drawSol(S);
-      q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + resultLine(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
+      drawSol(S, list);
+      q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + solRes(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
@@ -235,7 +231,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
-      if (b.dataset.sv) { sv = b.dataset.sv; drawSol(cfg.compute(P)); return; }
+      if (b.dataset.sn !== undefined) {
+        sn = +b.dataset.sn; const S = cfg.compute(P), ch = changed(); drawSol(S, ch.length ? cfg.chain(S, B, ch, P, base) : []);
+        const y = q$('.dyn-eq').getBoundingClientRect().top; if (y < 118) window.scrollTo(0, window.scrollY + y - 160); return;
+      }
       if (b.dataset.a === 'fold') { fold(!q$('.dyn-all').hidden); return; }
       if (b.dataset.a === 'solo') { solo = !solo; setSolo(); draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
@@ -251,7 +250,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
           return `${M(lab)}: ${AR(d)} ${mine === null ? '' : mine === d ? '<span class="ok">✓</span>' : `<span class="bad">✗ (סימנת ${AR(mine)})</span>`}`;
         });
         const ch = changed(); const chain = cfg.chain(S, B, ch, P, base);
-        box.querySelector('.out').innerHTML = `<div>${lines.join(' · ')}</div>${good === tot ? '<div class="ok">כל הכבוד, צדקת בהכול.</div>' : ''}<div class="dyn-chain" style="margin-top:6px">${chainHtml(chain)}${resultLine(S)}${tk.why ? `<div class="nt small">${M(bx(tk.why))}</div>` : ''}</div><div class="small">הגרף למעלה עבר למצב של התרגיל. "חזרה לנתוני הדוגמה" מחזיר אותו.</div>`;
+        box.querySelector('.out').innerHTML = `<div>${lines.join(' · ')}</div>${good === tot ? '<div class="ok">כל הכבוד, צדקת בהכול.</div>' : ''}<div class="dyn-chain" style="margin-top:6px">${chainHtml(chain)}${solRes(S)}${tk.why ? `<div class="nt small">${M(bx(tk.why))}</div>` : ''}</div><div class="small">הגרף למעלה עבר למצב של התרגיל. "חזרה לנתוני הדוגמה" מחזיר אותו.</div>`;
       }
     });
     load('');
