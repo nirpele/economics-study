@@ -86,14 +86,15 @@
   /* the same clean page for the other courses: CLEAN(course, K, T) */
   window.CLEAN = (CO, K2, T2) => CO.lessons.forEach(L => {
     L.sections.forEach(s => { const b = s.b; s.b = () => airy(typeof b === 'function' ? b() : b); });
-    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K2, T2, true); window.MDYN.ready(tc); }; });
+    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K2, T2, true); window.MDYN.ready(tc); window.MDYN.join(tc); }; });
   C.lessons.forEach(L => {
     L.sections.forEach(s => { const b = s.b; s.b = () => airy(typeof b === 'function' ? b() : b); });
-    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K, T); if (L.id === 6) below(tc); }; });
-  /* general model: the two slider models come first, one after the other; the explanations of the first one go below the second */
+    const prev = L.after; L.after = tc => { if (prev) prev(tc); clean(L, tc, K, T); if (L.id === 6) below(tc); window.MDYN.join(tc); }; });
+  /* general model: one model for demand and supply together, and all its explanations under it in one list */
   function below(tc) {
-    const hs = [...tc.querySelectorAll(':scope>h2')]; if (hs.length < 3) return;
-    const rows = []; for (let n = hs[0].nextElementSibling; n && n !== hs[1]; n = n.nextElementSibling) if (n.classList.contains('cl-r')) rows.push(n);
-    const h = document.createElement('h2'); h.textContent = 'שלושת השווקים: הסבר ודוגמה'; hs[2].before(h, ...rows);
+    const h = [...tc.querySelectorAll(':scope>h2')].find(x => x.textContent.includes('זעזועי היצע')); if (!h) return;
+    const k = h.nextElementSibling; if (k && k.classList.contains('cl-key')) k.remove();
+    for (let n = h.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) { const s = n.querySelector(':scope>summary>span'); if (s && /דוגמ/.test(s.textContent)) s.textContent += ': זעזועי היצע'; }
+    h.remove();
   }
 })();

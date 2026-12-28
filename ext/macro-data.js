@@ -30,19 +30,29 @@
   .dyn .dyn-gt>details[open]{flex-basis:100%}
   .so .eq .m{white-space:normal}.sl-r{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:15px}.sl-r>div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.sl-r .u{color:var(--good,#1d8348)}.sl-r .d{color:var(--bad,#c0392b)}
   .sl-r>div>span:first-child{font-weight:600}
-  .so-n{display:flex;gap:5px;margin:4px 0 10px}
-  .so-n button{flex:1 1 0;min-width:0;min-height:38px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;font-size:15px;padding:0}
-  .so-n button.past{border-color:var(--brand)}.so-n button.on{background:var(--brand);border-color:var(--brand);color:var(--panel);font-weight:700}
-  .so-t{font-size:18px;font-weight:700;margin:4px 0 6px}
-  .so-b p{margin:10px 0 4px;font-size:16px;line-height:1.6}
-  .so .eq{text-align:left;direction:ltr;font-size:17px;margin:4px 0;padding:8px 12px;overflow-x:auto}
-  .so-ch{font-size:17px;line-height:1.7;margin:4px 0}
-  .so-l{margin:4px 0 8px;padding-inline-start:24px;font-size:16px;line-height:1.8}
-  .so-ba{margin:10px 0 4px}.so-ba>div{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px}
-  .so-ba>div>span{font-size:14px;color:var(--muted)}.so-ba .eq{color:var(--muted)}
-  .so-ba .now>span{color:var(--brand);font-weight:700}.so-ba .now .eq{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--brand)}
-  .so-q{margin-top:12px}.so-g{display:flex;gap:8px;margin:14px 0 8px}.so-g .btn{flex:1;min-height:46px;font-weight:600}
-  .so-old{padding:6px 0;border-top:1px solid var(--line)}.so-old:first-of-type{border-top:0}
+  .so-v{display:flex;border:1.5px solid var(--brand);border-radius:12px;overflow:hidden;margin:6px 0 10px}
+  .so-v button{flex:1;min-height:46px;border:0;background:var(--panel);color:var(--ink);font-size:16px}
+  .so-v button.on{background:var(--brand);color:var(--panel);font-weight:700}
+  .so-ch{border-inline-start:4px solid var(--accent);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:16px;line-height:1.8;margin:0 0 10px}
+  .so-a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;font-size:16px}
+  .so-a button{border:0;background:none;color:var(--brand);font-size:14px;min-height:40px;padding:0}
+  .so-h{margin:16px 0 0;font-size:15px;color:var(--brand);font-weight:700}
+  .so-i{border-bottom:1px solid var(--line);padding:4px 0 10px}
+  .dyn .so-s{border:0;background:none;padding:0;margin:0}
+  .dyn .so-s>summary,.so-t{list-style:none;display:flex;align-items:center;gap:10px;min-height:46px;font-size:16.5px;font-weight:600;line-height:1.4;padding:4px 0}
+  .so-s>summary::-webkit-details-marker{display:none}
+  .so .no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--panel);display:grid;place-items:center;font-size:14px;font-weight:700}
+  .so .tt{flex:1;min-width:0}
+  .so-s summary i{flex:none;font-style:normal;font-size:14px;font-weight:700;color:var(--brand);border:1.4px solid var(--brand);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;line-height:1}
+  .so-s[open] summary i{background:var(--brand);color:var(--panel)}
+  .so-c{border-inline-start:3px solid var(--line);margin-inline-start:12px;padding-inline-start:14px}
+  .so-c p{margin:10px 0 2px;font-size:15.5px;line-height:1.6}.so-c .eq{background:none;padding:3px 0}
+  .so-r{margin-inline-start:29px}.so-r p{margin:2px 0;font-size:16px}
+  .so .eq{text-align:left;direction:ltr;font-size:16.5px;margin:3px 0;overflow-x:auto}.so-r .eq{padding:7px 12px}
+  .so-ba>div{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:6px}
+  .so-ba>div>span{font-size:14px;color:var(--muted)}.so-ba .eq{color:var(--muted);background:none;padding-block:2px}
+  .so-ba .now>span{color:var(--brand);font-weight:700}.so-ba .now .eq{color:var(--ink);background:var(--code);box-shadow:inset 0 0 0 1.5px var(--brand);padding-block:7px}
+  .so-q{margin-top:12px}.so .sl-r{border-top:0;margin-top:0}.so .sl-r>b{display:none}
   .dyn-eq{background:none;padding:0;margin:4px 0}
   .dyn-tab table{width:100%;min-width:0}
   .dyn-tab th{font-weight:500;font-size:15px}.dyn-tab thead th{font-weight:700;font-size:13.5px;text-align:center;line-height:1.3;vertical-align:bottom}
@@ -68,32 +78,31 @@
     return `<div class="dd">${a.map(([g, rows], i) => `${g ? `<h4>${g}</h4>` : ''}${rows.map(([l, x], j) => `<div class="r${b[i] && b[i][1][j] && b[i][1][j][1] !== x ? ' ch' : ''}"><span>${rich(l)}</span><span>${/[\u05d0-\u05ea]/.test(x) ? x : rich($(x))}</span></div>`).join('')}`).join('')}${ds && ds.note ? `<p class="small">${rich(ds.note)}</p>` : ''}</div>`;
   };
   /* ---------- the solution ---------- */
-  /* One step on the screen at a time. c: { at: the step shown, two: there was a change, S0, P0: the state before it, was: "before" row is open,
-     what: what was changed, move: which curves move, res: the result table, quick: a short check }.
-     After a change only the steps that really change are solved again; each one shows its last line before the change too. */
+  /* All the steps one under the other. Every step: number, title, a "?" that opens the whole calculation, and the result, which is always visible.
+     A step is [title, lines, group]. c: { view: 'b' without the change / 'a' with it, two: there is a change, S0, P0: the state before it,
+     opened: titles of open steps, pick: buttons that make a change, what: what was changed, move: which curves move, res: the result table, quick: a short check }.
+     With the change only the steps that have to be solved again are listed, each with its result before and after. */
   const solKey = t => t.replace(/[-−]?[\d.,]+/g, '#');
   const solLine = x => x[0] === '=' ? `<div class="eq">${rich($(x.slice(1)))}</div>` : `<p>${rich(x)}</p>`;
-  const solAll = L => L.map(([t, l], i) => `<div class="so-old"><b>${i + 1}. ${rich(t)}</b>${l.filter(Boolean).map(solLine).join('')}</div>`).join('');
+  const lastEq = l => l.reduce((k, x, i) => x[0] === '=' ? i : k, -1);
   D.solHtml = (cfg, S, P, ds, c) => {
     if (!cfg.sol) return '';
-    const L = cfg.sol(S, P, ds, !!c.two).map(([t, l]) => [t, l.filter(Boolean)]).filter(z => z[1].length), pages = [];
-    if (!c.two) L.forEach(([t, l]) => pages.push([t, l.map(solLine).join('')]));
-    else {
-      const old = cfg.sol(c.S0, c.P0, ds, false).map(([t, l]) => [t, l.filter(Boolean)]), re = [], st = [];
-      L.forEach(z => { const was = old.find(o => solKey(o[0]) === solKey(z[0])); (was && JSON.stringify(was) === JSON.stringify(z) ? st : re).push([z, was]); });
-      const li = a => a.map(([z]) => `<li>${rich(z[0])}</li>`).join('');
-      pages.push(['מה השתנה', `<div class="so-ch">${c.what}</div>${c.move ? `<p><b>מה זז בגרף:</b> ${c.move}</p>` : ''}${re.length ? `<p><b>מה פותרים מחדש, לפי הסדר:</b></p><ol class="so-l" start="2">${li(re)}</ol>` : '<p>הנוסחאות נשארות כמו קודם.</p>'}${st.length ? `<details class="so-same"><summary>מה לא משתנה (${st.length})</summary>${solAll(st.map(z => z[0]))}</details>` : ''}`]);
-      re.forEach(([[t, l], was]) => {
-        const eq = a => a.filter(x => x[0] === '='), a = was ? eq(was[1]).pop() : '', b = eq(l).pop(), at = l.lastIndexOf(b);
-        pages.push([t, l.map((x, k) => k === at && a && a !== b ? `<div class="so-ba"><div><span>לפני</span>${solLine(a)}</div><div class="now"><span>אחרי</span>${solLine(b)}</div></div>` : solLine(x)).join('')]);
-      });
-      if (c.res) pages.push(['התוצאה', c.res + (c.quick ? `<div class="so-q"><b>בדיקה מהירה</b>${c.quick.map(solLine).join('')}</div>` : '')]);
-    }
-    const n_ = pages.length, at = Math.max(0, Math.min(c.at || 0, n_ - 1)), [t, h] = pages[at];
-    return `<div class="so"><div class="so-n" role="group" aria-label="שלבי הפתרון">${pages.map((p, i) => `<button type="button" data-sn="${i}" class="${i === at ? 'on' : i < at ? 'past' : ''}" aria-label="שלב ${i + 1}: ${p[0].replace(/<[^>]+>|[$"]/g, '')}"${i === at ? ' aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
-      <div class="so-t">${rich(t)}</div><div class="so-b">${h}</div>
-      <div class="so-g">${at > 0 ? `<button type="button" class="btn" data-sn="${at - 1}">→ הקודם</button>` : ''}${at < n_ - 1 ? `<button type="button" class="btn pri" data-sn="${at + 1}">השלב הבא ←</button>` : ''}</div>
-      ${c.two ? `<details class="so-was"${c.was ? ' open' : ''}><summary>הפתרון לפני השינוי</summary>${solAll(cfg.sol(c.S0, c.P0, ds, false))}</details>` : '<p class="small">הזז סליידר, והפתרון יראה מה משתנה ואיך פותרים מחדש.</p>'}</div>`;
+    const aft = c.view === 'a', tidy = L => L.map(([t, l, g]) => [t, l.filter(Boolean), g]).filter(z => z[1].length);
+    const bar = `<div class="so-v" role="group" aria-label="איזה פתרון להציג"><button type="button" data-sv="b" class="${aft ? '' : 'on'}" aria-pressed="${!aft}">בלי שינוי</button><button type="button" data-sv="a" class="${aft ? 'on' : ''}" aria-pressed="${aft}">עם שינוי</button></div>`;
+    if (aft && !c.two) return `<div class="so">${bar}<p>${c.pick ? 'בחר שינוי, או הזז סליידר למעלה:' : 'הזז סליידר למעלה, וכאן יופיע מה צריך לפתור.'}</p>${c.pick ? `<div class="dyn-bar">${c.pick}</div>` : ''}</div>`;
+    const old = tidy(cfg.sol(c.S0, c.P0, ds, false)); let L = old.map(z => [z]);
+    if (aft) L = tidy(cfg.sol(S, P, ds, true)).map(z => [z, old.find(o => solKey(o[0]) === solKey(z[0]))]).filter(([z, was]) => !(was && JSON.stringify(was) === JSON.stringify(z)));
+    let grp = '';
+    const steps = L.map(([[t, l, g], was], i) => {
+      const key = solKey(t), k = lastEq(l), r = k < 0 ? l[l.length - 1] : l[k], calc = l.slice(0, k < 0 ? l.length - 1 : k), tail = k < 0 ? '' : l.slice(k + 1).map(solLine).join(''), o = was ? was[1][lastEq(was[1])] : '';
+      const head = `<span class="no">${i + 1}</span><span class="tt">${rich(t)}</span>`, gh = g && g !== grp ? `<h4 class="so-h">${g}</h4>` : ''; grp = g || grp;
+      return `${gh}<div class="so-i">${calc.length ? `<details class="so-s" data-k="${key.replace(/"/g, '&quot;')}"${c.opened.has(key) ? ' open' : ''}><summary>${head}<i>?</i></summary><div class="so-c">${calc.map(solLine).join('')}</div></details>` : `<div class="so-t">${head}</div>`}<div class="so-r">${aft && k >= 0 && o && o !== r ? `<div class="so-ba"><div><span>לפני</span>${solLine(o)}</div><div class="now"><span>אחרי</span>${solLine(r)}</div></div>` : solLine(r)}${tail}</div></div>`;
+    }).join('');
+    const every = L.every(([z]) => z[1].length < 2 || c.opened.has(solKey(z[0])));
+    return `<div class="so">${bar}
+      ${aft ? `<div class="so-ch"><div><b>מה השתנה:</b> ${c.what}</div>${c.move ? `<div><b>מה זז בגרף:</b> ${c.move}</div>` : ''}</div>` : ''}
+      ${L.length ? `<div class="so-a"><b>${aft ? 'מה פותרים עכשיו, לפי הסדר' : 'הפתרון, לפי הסדר'}</b><button type="button" data-so="1">${every ? 'סגור הכול' : 'פתח הכול'}</button></div>${steps}` : '<p>השינוי הזה לא משנה אף שלב בפתרון.</p>'}
+      ${aft && c.res ? `<h4 class="so-h">התוצאה</h4>${c.res}${c.quick ? `<div class="so-q"><b>בדיקה מהירה</b>${c.quick.map(solLine).join('')}</div>` : ''}` : ''}</div>`;
   };
   /* ---------- the numbers ---------- */
   D.tabHtml = (cfg, S, B, same) => {
@@ -107,8 +116,13 @@
   const taxes = q => q.t ? sum([[q.T0], [q.t, 'Y']]) : v4(q.T0 || 0);
   const goods = q => ['שוק המוצרים', [['צריכה', 'C = ' + sum([[q.C0], [q.c, '(Y - T)'], [-q.cr, 'i']])], ['מסים', 'T = ' + taxes(q)], ['השקעה', 'I = ' + sum([[q.I0], [q.iy, 'Y'], [-q.br, 'i']])], ['ממשלה', 'G = ' + v4(q.G)], ...(q.X ? [['יצוא', 'X = ' + v4(q.X)]] : []), ...(q.N0 || q.m ? [['יבוא', 'N = ' + sum([[q.N0], [q.m, 'Y']])]] : [])]];
   const money = (q, P) => ['שוק הכסף', [['ביקוש לכסף', MD + ' = ' + sum([[q.L0], [q.k, 'Y'], [-q.h, 'i']])], ['כמות הכסף', 'M = ' + v4(q.M)], ...(P ? [['מחירים', 'P = ' + v4(P)]] : [])]];
-  const isStep = (q, s) => ['שוק המוצרים: מוצאים את IS', ['מחברים את כל הרכיבים. במקום T מציבים את נוסחת המס.', E('AE = ' + sum([[s.A], [s.MPE, 'Y'], [-s.R, 'i']])), 'בשיווי משקל AE = Y:', E(`${v4(s.R)}i = ${sum([[s.A], [-(1 - s.MPE), 'Y']])}`)]];
-  const lmStep = (q, P) => ['שוק הכסף: מוצאים את LM', ['היצע הכסף הריאלי שווה לביקוש.', E(`${P ? `\\frac{${v4(q.M)}}{${v4(P)}}` : `\\frac{${v4(q.M)}}{P}`} = ${sum([[q.L0], [q.k, 'Y'], [-q.h, 'i']])}`), E(`${v4(q.h)}i = ${sum([[q.L0], [q.k, 'Y']])} - ${P ? v4(q.M / P) : `\\frac{${v4(q.M)}}{P}`}`)]];
+  const isStep = (q, s) => {
+    const z = k => q[k] || 0, nx = z('X') || z('N0') || z('m');
+    const yk = [z('t') ? `${v4(q.c)}·(1 - ${v4(q.t)})` : v4(q.c), ...(z('iy') ? [v4(q.iy)] : [])].join(' + ') + (z('m') ? ` - ${v4(q.m)}` : '');
+    const a = [[z('C0')], [-z('c') * z('T0'), ''], [z('I0')], [z('G')], [z('X')], [-z('N0')]].map(([v], i) => i === 1 && v ? ` - ${v4(q.c)}·${v4(q.T0)}` : v ? `${v < 0 ? ' - ' : ' + '}${v4(Math.abs(v))}` : '').join('').replace(/^ \+ /, '').replace(/^ - /, '-');
+    return ['שוק המוצרים: מוצאים את IS', ['ההוצאה היא סכום כל הרכיבים:', E('AE = C + I + G' + (nx ? ' + X - N' : '')), 'מחברים את המספרים הקבועים (G ביניהם):', E(`${a} = ${v4(s.A)}`), 'מחברים את מה שליד Y:', E(`${yk} = ${v4(s.MPE)}`),
+      ...(s.R > 0 ? ['מחברים את מה שליד i:', E(`${[z('cr'), z('br')].filter(Boolean).map(v4).join(' + ')}${z('cr') && z('br') ? ` = ${v4(s.R)}` : ''}`)] : []), 'ביחד:', E('AE = ' + sum([[s.A], [s.MPE, 'Y'], [-s.R, 'i']])), 'בשיווי משקל AE = Y:', E('Y = ' + sum([[s.A], [s.MPE, 'Y'], [-s.R, 'i']])), ...(s.R > 0 ? ['משאירים את i לבד בצד אחד:', E(`${v4(s.R)}i = ${sum([[s.A], [-(1 - s.MPE), 'Y']])}`)] : [E(`Y = ${v2(s.A / (1 - s.MPE))}`)])]]; };
+  const lmStep = (q, P) => ['שוק הכסף: מוצאים את LM', ['כמות הכסף הריאלית שווה לביקוש לכסף:', ...(P ? [E(`\\frac{M}{P} = \\frac{${v4(q.M)}}{${v4(P)}} = ${v4(q.M / P)}`)] : []), E(`${P ? v4(q.M / P) : `\\frac{${v4(q.M)}}{P}`} = ${sum([[q.L0], [q.k, 'Y'], [-q.h, 'i']])}`), 'משאירים את i לבד בצד אחד:', E(`${v4(q.h)}i = ${sum([[P ? q.L0 - q.M / P : q.L0], [q.k, 'Y']])}${P ? '' : ` - \\frac{${v4(q.M)}}{P}`}`)]];
   const adOf = (q, s) => [(s.A - s.R * q.L0 / q.h) * s.Kp, s.R * q.M / q.h * s.Kp];
   const adF = (q, s) => { const [a, b] = adOf(q, s); return `Y = ${v2(a)} + \\frac{${v2(b)}}{P}`; };
   const v2 = v => num(Math.abs(v) < 1e-6 ? 0 : v, 2);
@@ -123,7 +137,7 @@
   const adStep = (q, s) => ['מחברים את IS ו-LM: עקומת AD', s.R > 0 ? [...meet(q, s, 0), `מחלקים ב-${v4(q.h / s.R * (1 - s.MPE) + q.k)}:`, E(adF(q, s))] : [E(adF(q, s))]];
   const prodF = (A, B) => 'Y = ' + sum([[A], [B, 'L^{0.5}']]);
   const labStep = (B, s, ws, L, a) => ['שוק העבודה: שכר ריאלי ותעסוקה', ['גוזרים את פונקציית הייצור, ומשווים לשכר הריאלי.', E(`MPL = ${v4(B / 2)}L^{-0.5} = \\frac{W}{P}`), `מציבים את היצע העבודה במקום L:`, ...(a ? [] : [E(`\\frac{W}{P} = \\frac{${v4(B / 2)}}{\\sqrt{${v4(s)}·W/P}}`), E(`\\left(\\frac{W}{P}\\right)^{1.5} = \\frac{${v4(B / 2)}}{\\sqrt{${v4(s)}}} = ${v2(B / 2 / Math.sqrt(s))}`)]), E(`\\frac{W}{P} = ${v2(ws)},  L = ${v2(L)}`)]];
-  const srStep = (A, B, W) => ['עקומת SRAS (כש-W קבוע)', [`כאן W = ${v4(W)}. אם בשאלה כתוב W אחר, הזז את הסליידר.`, E(`L^{0.5} = \\frac{${v4(B / 2)}}{${v4(W)}}P = ${v4(B / 2 / W)}P`), 'מציבים בפונקציית הייצור:', E('Y = ' + sum([[A], [B * B / 2 / W, 'P']]))]];
+  const srStep = (A, B, W) => ['עקומת SRAS (כש-W קבוע)', [`בטווח הקצר W קבוע בהסכם: W = ${v4(W)}. הפירמה מעסיקה עד שהתפוקה השולית שווה לשכר הריאלי:`, E(`MPL = ${v4(B / 2)}L^{-0.5} = \\frac{${v4(W)}}{P}`), 'משאירים את $L^{0.5}$ לבד:', E(`L^{0.5} = \\frac{${v4(B / 2)}}{${v4(W)}}P = ${v4(B / 2 / W)}P`), 'מציבים בפונקציית הייצור:', E(`Y = ${sum([[A], [B, `·${v4(B / 2 / W)}P`]])}`), E('Y = ' + sum([[A], [+(B * B / 2 / W).toFixed(2), 'P']]))]];
 
   /* 1 */
   const Gs = [1, 2, 3, 4, 5];
@@ -165,14 +179,25 @@
     [`טווח קצר: W = ${v4(P.W)}, P = ${v4(P.P)}`, [E(`\\frac{W}{P} = ${v2(S.w)}`), 'התעסוקה לפי הביקוש לעבודה:', E(`L = ${v2(S.L)},  Y = ${v2(S.Y)}`)]]];
 
   /* 6 */
-  CF.gen.data = P => { const q = CF.gen.compute(P).q; return [goods(q), money(q), ['ייצור ועבודה', [['ייצור', prodF(q.As, q.Bp)], ['היצע עבודה', 'L_s = ' + sum([[q.s, '(W/P)']])]]]]; };
-  CF.gen.find = 'בטווח הארוך: Y, P, W ו-i. בטווח הקצר: נוסחת SRAS.';
-  CF.gen.sol = (S, P, ds, aft) => { const q = S.q, L = [isStep(q, S.sB), lmStep(q), adStep(q, S.sB), labStep(q.Bp, q.s, S.ws, S.Lf), ['התוצר בטווח הארוך', [E(`Y_F = ${sum([[q.As], [q.Bp, '·' + v2(Math.sqrt(S.Lf))]])} = ${v2(S.YF)}`)]],
-    ['המחירים והשכר בטווח הארוך', isFinite(S.PQ) ? ['מציבים את $Y_F$ בנוסחת AD:', E(`${v2(S.YF)} = ${v2(adOf(q, S.sB)[0])} + \\frac{${v2(adOf(q, S.sB)[1])}}{P}`), E(`P = \\frac{${v2(adOf(q, S.sB)[1])}}{${v2(S.YF)} - ${v2(adOf(q, S.sB)[0])}} = ${v4(S.PQ)}`), 'השכר הנומינלי הוא השכר הריאלי כפול P:', E(`W = ${v2(S.ws)}·${v4(S.PQ)} = ${v2(S.WQ)}`)] : ['AD ו-LRAS לא נפגשות עם המספרים האלה.']],
-    ['הריבית וההשקעה בטווח הארוך', isFinite(S.PQ) ? ['מציבים את $Y_F$ ב-IS:', ...(S.sB.R > 0 ? [iOf(S.sB, S.YF, S.iQ)] : []), 'מציבים את $Y_F$ ואת i בנוסחת ההשקעה:', E(`I = ${sum([[q.I0], [q.iy, '·' + v2(S.YF)], [-q.br, '·' + v4(S.iQ)]])} = ${v2(S.sQ.I)}`)] : []], srStep(q.As, q.Bp, q.W)]; if (!aft) return L;
-    // after a change: first the short run (W is still the old one), then the long run
-    const [a, b] = adOf(q, S.sB), SR = L.pop();
-    L.splice(3, 0, SR, ['טווח קצר: SRAS פוגשת את AD', ['בטווח הקצר W עוד לא מתעדכן. משווים בין שתי הנוסחאות:', E(`${sum([[q.As], [+(q.Bp * q.Bp / 2 / q.W).toFixed(2), 'P']])} = ${v2(a)} + \\frac{${v2(b)}}{P}`), 'כופלים ב-P, ופותרים משוואה ריבועית:', E(`${sum([[+(q.Bp * q.Bp / 2 / q.W).toFixed(2), 'P^2'], [+(q.As - a).toFixed(2), 'P'], [-(+b.toFixed(2))]])} = 0`), E(`P = ${n(S.PB, 3)},  Y = ${n(S.YB, 0)}`), 'מציבים את Y ב-IS:', S.sB.R > 0 ? iOf(S.sB, S.YB, S.iB) : E(`i = ${pct(+S.iB.toFixed(4))}`)]]); return L; };
+  CF.gen.data = P => { const q = CF.gen.compute(P).q; return [goods(q), money(q), ['ייצור ועבודה', [['ייצור', prodF(q.As, q.Bp)], ['היצע עבודה', P.ls === 'v' ? 'L = 256' : P.ls === 'h' ? 'W/P = 128' : 'L_s = ' + sum([[q.s, '(W/P)']])], ['שכר בהסכם', 'W = ' + v4(q.W)]]]]; };
+  CF.gen.find = 'Y, P, W ו-i, קודם בטווח הקצר ואחר כך בטווח הארוך.';
+  // Y = A0 + sr·P meets Y = a + b/P
+  const cross = (A0, sr, a, b, Pv, Yv) => { const m = +(A0 - a).toFixed(2), c = +b.toFixed(2), d = m * m + 4 * sr * c; return ['משווים בין שתי הנוסחאות:', E(`${sum([[A0], [sr, 'P']])} = ${v2(a)} + \\frac{${v2(b)}}{P}`), 'כופלים ב-P ומעבירים הכול לצד אחד:', E(`${sum([[sr, 'P^2'], [m, 'P'], [-c]])} = 0`), 'נוסחת השורשים. קודם השורש עצמו:', E(`\\sqrt{${v2(Math.abs(m))}^2 + 4·${v2(sr)}·${v2(c)}} = ${v2(Math.sqrt(d))}`), 'לוקחים את התשובה החיובית:', E(`P = \\frac{${v2(-m)} + ${v2(Math.sqrt(d))}}{2·${v2(sr)}} = ${v5(Pv)}`), 'מציבים את P ב-SRAS:', E(`Y = ${sum([[A0], [sr, '·' + v5(Pv)]])}`), E(`P = ${n(Pv, 3)},  Y = ${n(Yv, 0)}`)]; };
+  window.SOLK = { E, sum, v2, v4, v5, pct, n, labStep, srStep, cross };
+  CF.gen.sol = (S, P, ds, aft) => {
+    const q = S.q, lr = S.lr, ok = isFinite(S.PQ), [a, b] = adOf(q, S.sB), sr = +(q.Bp * q.Bp / 2 / q.W).toFixed(2), trap = S.sB.trap, b2 = +(q.As - a).toFixed(2), c2 = +b.toFixed(2), D1 = 'הביקוש המצרפי', K1 = 'טווח קצר (נקודה B)', Q1 = 'טווח ארוך (נקודה Q)';
+    const g = (z, t) => [z[0], z[1], t], yT = E(`Y = \\frac{${v4(S.sB.A)}}{${v4(1 - S.sB.MPE)}} = ${v2(S.sB.K * S.sB.A)}`);
+    const L = [g(isStep(q, S.sB), D1), g(lmStep(q), D1), trap ? ['מחברים את IS ו-LM: עקומת AD', ['הריבית כבר 0 ולא יכולה לרדת. לכן P לא משפיע על Y, ו-AD אנכית. מציבים i = 0 ב-IS:', yT], D1] : g(adStep(q, S.sB), D1), g(srStep(q.As, q.Bp, q.W), K1)];
+    if (aft && !isFinite(S.PB)) L.push(['איפה SRAS פוגשת את AD: המחירים והתוצר', ['העקומות לא נפגשות עם המספרים האלה. החזר את הסליידר.'], K1]);
+    else if (aft) L.push(['איפה SRAS פוגשת את AD: המחירים והתוצר', trap ? ['AD אנכית, ולכן Y כבר ידוע. מציבים אותו ב-SRAS:', E(`P = \\frac{${v2(S.YB)}${q.As < 0 ? ' + ' : ' - '}${v4(Math.abs(q.As))}}{${v2(sr)}}`), E(`P = ${n(S.PB, 3)},  Y = ${n(S.YB, 0)}`)]
+        : cross(q.As, sr, a, b, S.PB, S.YB), K1],
+      ['הריבית בטווח הקצר', trap || !(S.sB.R > 0) ? [E(`i = ${pct(+S.iB.toFixed(4))}`)] : ['מציבים את Y ב-IS:', iOf(S.sB, S.YB, S.iB)], K1],
+      ['שוק העבודה בטווח הקצר', ['השכר הריאלי:', E(`\\frac{W}{P} = \\frac{${v4(q.W)}}{${v5(S.PB)}} = ${n(S.wB, 2)}`), 'התעסוקה לפי הביקוש לעבודה:', E(`L = \\left(\\frac{${v4(q.Bp / 2)}}{${n(S.wB, 2)}}\\right)^2 = ${n(S.LB, 1)}`), E(`\\frac{W}{P} = ${n(S.wB, 1)},  L = ${n(S.LB, 1)}`)], K1]);
+    L.push(S.lsk === 'n' ? g(labStep(lr.Bp, q.s, S.ws, S.Lf), Q1) : ['שוק העבודה: שכר ריאלי ותעסוקה', S.lsk === 'v' ? ['מספר העובדים קבוע: L = 256. מציבים אותו ב-MPL:', E(`\\frac{W}{P} = \\frac{${v4(lr.Bp / 2)}}{\\sqrt{256}} = ${v2(S.ws)}`), E(`\\frac{W}{P} = ${v2(S.ws)},  L = 256`)] : ['השכר הריאלי קבוע: 128. מציבים אותו ב-MPL:', E(`L = \\left(\\frac{${v4(lr.Bp / 2)}}{128}\\right)^2 = ${v2(S.Lf)}`), E(`\\frac{W}{P} = 128,  L = ${v2(S.Lf)}`)], Q1],
+      ['התוצר בטווח הארוך', [S.temp ? 'השינוי הטכנולוגי כבר נעלם. מציבים את L בפונקציית הייצור המקורית:' : 'מציבים את L בפונקציית הייצור:', E(`Y_F = ${sum([[lr.As], [lr.Bp, `·\\sqrt{${v2(S.Lf)}}`]])}`), E(`Y_F = ${v2(S.YF)}`)], Q1],
+      ['המחירים והשכר בטווח הארוך', !ok ? ['AD ו-LRAS לא נפגשות, ולכן אין פתרון לטווח הארוך.'] : [...(S.sQ.trap ? ['AD אנכית ונמצאת בדיוק על LRAS. לכן P נשאר כמו בטווח הקצר:', E(`P = ${v4(S.PQ)}`)] : ['מציבים את $Y_F$ בנוסחת AD:', E(`${v2(S.YF)} = ${v2(a)} + \\frac{${v2(b)}}{P}`), E(`P = \\frac{${v2(b)}}{${v2(S.YF)}${a < 0 ? ' + ' : ' - '}${v2(Math.abs(a))}} = ${v4(S.PQ)}`)]), 'השכר הנומינלי הוא השכר הריאלי כפול P:', E(`W = ${v2(S.ws)}·${v4(S.PQ)} = ${v2(S.WQ)}`), E(`P = ${n(S.PQ, 3)},  W = ${n(S.WQ, 1)}`)], Q1],
+      ['הריבית וההשקעה בטווח הארוך', !ok ? [] : [...(S.sB.R > 0 && !S.sQ.trap ? ['מציבים את $Y_F$ ב-IS:', iOf(S.sB, S.YF, S.iQ)] : []), 'מציבים את $Y_F$ ואת i בנוסחת ההשקעה:', E(`I = ${sum([[q.I0], [q.iy, '·' + v2(S.YF)], [-q.br, '·' + v4(S.iQ)]])}`), E(`i = ${pct(+S.iQ.toFixed(4))},  I = ${v2(S.sQ.I)}`)], Q1]);
+    return L; };
   const three = (S, B, L, more = []) => [['תוצר ומחירים', [['תוצר Y', B.YB, S.YB, S.YQ, v => n(v, 0)], ['רמת מחירים P', B.PB, S.PB, S.PQ, v => n(v, 3)], ['ריבית i', B.iB, S.iB, S.iQ, v => pc(v, 2)], ['C + I', B.CIB, S.CIB, S.CIQ, v => n(v, 0)]]], ...more, ...(L ? [['שוק העבודה', [['שכר נומינלי W', B.q.W, S.q.W, S.WQ, v => n(v, 1)], ['שכר ריאלי W/P', B.wB, S.wB, S.wQ, v => n(v, 1)], ['תעסוקה L', B.LB, S.LB, L, v => n(v, 1)]]]] : [])];
   CF.gen.tab = (S, B) => three(S, B, S.Lf);
   CF.tech.tab = (S, B) => three(S, B, isFinite(S.LQ) ? S.LQ : NaN);
@@ -221,7 +246,7 @@
   ].map(b => { b.p = { ...m0, ...b.p }; const S = CF.gen.compute({ ...b.p, ...b.y, W: 100 }); b.PQ = +S.PQ.toFixed(6); b.WQ = +S.WQ.toFixed(6); return b; });
   const labL = { A: 'פריון: המספר שליד L^0.5', add: 'שינוי טכנולוגי קבוע: תוספת לתוצר', s: 'היצע עבודה: L_s = s·(W/P)' };
   const lab = (id, t, ex, qs, As, Bp, s, W, P) => ({ id, t, ex, qs, hide: ['a'], lab: labL, note: 'W ו-P כתובים בכל שאלה.', p: { form: 's', add: As, A: Bp, a: 0, s, W, P } });
-  DS.gen = BOARD.map(b => ({ id: b.id, t: b.t, ex: 1, qs: b.all, p: { ...b.p, ...b.y, W: b.WQ } }));
+  DS.gen = BOARD.map(b => ({ hide: ['dur', 'ls'], id: b.id, t: b.t, ex: 1, qs: b.all, p: { ...b.p, ...b.y, W: b.WQ } }));
   DS.ad = BOARD.map(b => ({ id: b.id, t: b.t, ex: 1, qs: b.ad, p: { ...b.p, P: b.PQ } })).concat([{ id: 'm4', t: 'חוברת 3.1', qs: ['m4-1'], p: { ...m0, C0: 2000, c: 0.6, T0: 1000, cr: 1000, I0: 600, iy: 0.2, br: 5000, G: 1000, L0: 120, k: 0.03, h: 300, M: 140, P: 1 } }]);
   DS.labor = BOARD.map(b => lab(b.id, b.t, 1, b.lab, b.y.As, b.y.Bp, b.y.s, ...b.sr)).concat([lab('m54', 'מצגת 5, תשע"ז ב\'', 0, ['m5-4'], 33250, 1800, 101.25, 10, 0.5), lab('mxl5', 'תרגול בסגנון מבחן', 0, ['mxl-5-1', 'mxl-5-2'], 6000, 200, 25, 20, 1.6)]);
   DS.islm = [{ id: 'm25', t: 'חוברת 1.1', qs: ['m2-5'], p: { C0: 200, c: 0.8, t: 0.1, cr: 300, I0: 700, iy: 0.06, br: 1700, G: 200, X: 150, N0: 450, m: 0.28, L0: 150, k: 0.2, h: 2200, M: 250, P: 1.25, YF: 0 } }];

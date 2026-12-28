@@ -114,7 +114,7 @@
 
   function open(host, ck, spec, id) {
     const C = window.COURSE, all = spec.groups.flatMap(g => g[1]), at = all.findIndex(q => q.id === id), q = all[at]; if (!q) return list(host, ck, spec);
-    const cfg = q.cf && CF[q.cf], items = cfg ? cfg.params.flatMap(g => g.items) : [];
+    const cf0 = q.cf && CF[q.cf], cfg = cf0 && cf0.qp ? { ...cf0, panels: cf0.qp.map(i => cf0.panels[i]) } : cf0, items = cfg ? cfg.params.flatMap(g => g.items) : [];
     const def = {}; items.forEach(z => { def[z.id] = z.val; });
     const vs = window.MK.newState({ same: true, zoom: !!q.zoom, h: cfg ? window.MDYN.hgt(cfg.panels.length) : 0 }); let raf = 0;
     let d = q.d || 1, step = 0, pn = null, base = null, P = null, B = null, guess = {}, full = false; let numsOpen = false;
