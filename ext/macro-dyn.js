@@ -139,21 +139,23 @@
     const hq = (id, lab) => { const h = MH.param(key, id); return h ? MH.q(lab, MH.two(h)) : ''; };
     const ctrl = q => { const z = { ...q, label: q.label + '</span>' + hq(q.id, q.label) + '<span>' }; return q.opts ? stSelect(z) : stSlider(z); };
     host.className = 'dyn';
-    const presetBar = () => cfg.presets.map((pr, k) => `${pr.g ? `<b class="pr-g">${pr.g}</b>` : ''}<button class="btn" data-pr="${k}">${pr.t}</button>`).join('');
+    let PR = cfg.presets, TK = cfg.tasks; // cfg.forDs: the same changes and exercises, in the numbers of the exam
+    const presetBar = () => PR.map((pr, k) => `${pr.g ? `<b class="pr-g">${pr.g}</b>` : ''}<button class="btn" data-pr="${k}">${pr.t}</button>`).join('');
+    const tasksHtml = () => TK.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('');
     const DS = window.MDYN.DS[key] || []; let ds = null, solo = false;
     host.innerHTML = `<button type="button" class="dyn-h dyn-fold" data-a="fold" aria-expanded="true"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '').replace(/(AD-AS|IS-LM)/, '<bdi dir="ltr" style="white-space:nowrap">$1</bdi>')}</b><span class="fi"></span></button><div class="dyn-all">
       ${DS.length ? `<label class="dyn-ds"><span>הנתונים מתוך:</span><select data-ds><option value="">הדוגמה מהשיעור</option>${[['מבחנים', DS.filter(d => d.ex)], ['תרגול', DS.filter(d => !d.ex)]].map(([g, l]) => l.length ? `<optgroup label="${g}">${l.map(d => `<option value="${d.id}">${d.t}</option>`).join('')}</optgroup>` : '').join('')}</select></label>` : ''}
       <details class="dyn-sec" data-sec="data"><summary>📋 הנתונים</summary><div class="dyn-data"></div></details><div class="dyn-ask"></div>
       <button class="btn dyn-solo" data-a="solo"></button>
       <div class="dyn-open">
-      ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${presetBar()}</div></details>` : ''}
+      ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar dyn-prs">${presetBar()}</div></details>` : ''}
       ${cfg.params.map((g, k) => `<details class="dyn-grp"><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
       <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
       <details class="dyn-sec" data-sec="figs"><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
       <details class="dyn-sec dyn-chw" data-sec="chain"><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
       <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
-      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div></div>`;
+      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary><div class="dyn-tks">${tasksHtml()}</div></details>` : ''}</div>${cfg.forDs ? '<details class="dyn-sec dyn-qs" data-sec="qs" hidden><summary>📝 השאלות מהמבחן</summary><div class="dyn-ask"></div></details>' : ''}</div>`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
     let big = -1; // the graph that is shown large
     const sync = () => {
@@ -178,7 +180,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const ch = changed(); if (!!ch.length !== had) { had = !!ch.length; sv = had ? 'a' : 'b'; }
       const txt = q => { const f = v => { const z = q.fmt ? String(q.fmt(+v)) : n(+v, 4); return ds ? (+(+v).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(z) ? '%' : '') : z; }; return `${M((ds && ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, ''))}: <b><bdi dir="ltr">${f(base[q.id])}</bdi> ⬅ <bdi dir="ltr">${f(P[q.id])}</bdi></b>`; };
       const mv = [...new Set((list || []).flatMap(c => c.s.split('⇒').map(x => x.trim()).filter(x => /^(IS|LM|AE|AD|SRAS|LRAS)\s.*זז/.test(x)).map(x => /^טווח ארוך/.test(c.h || '') ? x + ' (רק בטווח הארוך)' : x)))];
-      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, { view: sv, two: ch.length > 0, opened, S0: B, P0: base, pick: cfg.presets && !ds ? presetBar() : '', what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), move: mv.map(x => `<bdi dir="rtl">${M(bx(x))}</bdi>`).join('. '), res: ch.length ? solRes(S) : '', quick: ch.length && cfg.quick && cfg.quick(S, B, ch, P, base) });
+      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, { view: sv, two: ch.length > 0, opened, S0: B, P0: base, pick: cfg.presets && (!ds || cfg.forDs) ? presetBar() : '', what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), move: mv.map(x => `<bdi dir="rtl">${M(bx(x))}</bdi>`).join('. '), res: ch.length ? solRes(S) : '', quick: ch.length && cfg.quick && cfg.quick(S, B, ch, P, base) });
     };
     const draw = () => {
       sync();
@@ -201,17 +203,19 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     // load the numbers of an exam question: the equations, the sliders, the graph and the solution all follow
     const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; };
     const load = (id, openQ) => {
-      ds = DS.find(d => d.id === id) || null; solo = !!ds; lastPreset = -1; setFrom(); const sl = q$('[data-ds]'); if (sl) sl.value = ds ? id : '';
-      host.classList.toggle('is-ds', !!ds); host.classList.toggle('is-nos', !!P.nos);
+      ds = DS.find(d => d.id === id) || null; solo = !!ds && !cfg.forDs; lastPreset = -1; setFrom(); const sl = q$('[data-ds]'); if (sl) sl.value = ds ? id : '';
+      host.classList.toggle('is-ds', !!ds && !cfg.forDs);
+      if (cfg.forDs) { const f = ds ? cfg.forDs({ ...base }) : cfg; PR = f.presets; TK = f.tasks; q$('.dyn-prs').innerHTML = presetBar(); q$('.dyn-tks').innerHTML = tasksHtml(); } host.classList.toggle('is-nos', !!P.nos);
       all.filter(q => !q.opts).forEach(q => {
         const el = q$(`[data-p="${q.id}"]`), lb = el.closest('.sts').querySelector('label span'); if (!lb.dataset.o) lb.dataset.o = lb.innerHTML;
         lb.innerHTML = !ds ? lb.dataset.o : (ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, '');
         let a = q.min, b = q.max, st = q.step; const v = +P[q.id];
-        if (ds && Math.abs(v - q.val) > 1e-9) { const ref = Math.abs(v) || Math.abs(ds.p.G || 100); st = nice(ref / 100); const k = v ? Math.min(45, Math.floor(Math.abs(v) / st - 1e-9)) : 0; a = v < 0 ? v - 90 * st : v - k * st; b = v + 60 * st; if (q.id === 'c') b = Math.min(b, 0.92 - (ds.p.iy || 0)); }
+        if (ds && Math.abs(v - q.val) > 1e-9) { const ref = Math.abs(v) || Math.abs(ds.p.G || 100); st = nice(ref / 100); const k = v ? Math.min(45, Math.floor(Math.abs(v) / st - 1e-9)) : 0; a = v < 0 ? v - 90 * st : !v && cfg.forDs && q.id === 'As' ? -60 * st : v - k * st; b = v + 60 * st; if (q.id === 'c') b = Math.min(b, 0.92 - (ds.p.iy || 0)); }
         el.min = a; el.max = b; el.step = st; el.value = v;
       });
-      q$('.dyn-ask').innerHTML = ds ? '' : cfg.find ? `<b>מה למצוא:</b> ${M(cfg.find)}` : '';
-      if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(window.COURSE, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
+      q$('.dyn-ask').innerHTML = ds && !cfg.forDs ? '' : cfg.find ? `<b>מה למצוא:</b> ${M(cfg.find)}` : '';
+      const qb = q$('.dyn-qs'); if (qb) { qb.hidden = !ds; qb.open = !!openQ; }
+      if (ds && ds.qs.length) { const h = q$(qb ? '.dyn-qs .dyn-ask' : '.dyn-ask'); h.innerHTML = qb ? '' : `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(window.COURSE, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
       setSolo(); draw();
     };
     // every part opens and closes; a lesson always starts with every part closed, the same on every device
@@ -247,7 +251,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (b.dataset.big !== undefined) { // one graph at a time is large; the others stay next to it
         big = +b.dataset.big === big ? -1 : +b.dataset.big; draw(); const f = q$$('.dyn-fig')[+b.dataset.big], sc = f.querySelector('.fs'); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
         f.querySelector('.fz').focus({ preventScroll: true }); const y = f.getBoundingClientRect(); if (y.top < 110 || y.top > innerHeight - 200) f.scrollIntoView({ block: 'center' }); return; }
-      if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
+      if (b.dataset.pr !== undefined) { const pr = PR[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
       if (b.dataset.sv || b.dataset.so) {
         if (b.dataset.sv) sv = b.dataset.sv; else { const l = q$$('.dyn-eq .so-s[data-k]'), all_ = l.every(d => d.open); l.forEach(d => { if (all_) opened.delete(d.dataset.k); else opened.add(d.dataset.k); }); }
@@ -259,7 +263,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (b.dataset.a === 'rebase') { base = { ...P }; B = cfg.compute(base); lastPreset = -1; draw(); return; }
       if (b.dataset.v !== undefined) { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
       if (b.classList.contains('chk')) {
-        const box = b.closest('.dyn-task'); if (!box) return; const tk = cfg.tasks[+box.dataset.tk];
+        const box = b.closest('.dyn-task'); if (!box) return; const tk = TK[+box.dataset.tk];
         setFrom(tk.from); Object.assign(P, tk.set); lastPreset = -1; const S = draw();
         let good = 0, tot = 0;
         const lines = tk.vars.map(([key, lab]) => {
@@ -623,10 +627,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
      ===================================================================== */
   const P6 = { C0: 21000, c: 0.68, T0: 25000, t: 0, cr: 5000, I0: 5000, iy: 0.08, br: 35000, G: 25000, X: 0, N0: 0, m: 0, L0: 6500, k: 0.6, h: 50000, M: 64800, W: 153.6, Bp: 4096, As: 34464, s: 2 };
   const gen6 = p => {
-    const q = { ...P6, ...p }, v = p.ls === 'v', hz = p.ls === 'h';
+    const q = { ...P6, ...p }, v = p.ls === 'v', hz = p.ls === 'h', o = p.o || P6;
+    // the labor market before any change: the fixed L (vertical supply) and the fixed W/P (horizontal supply)
+    const w0 = p.o ? Math.pow(o.Bp / (2 * Math.sqrt(o.s)), 2 / 3) : 128, L0 = p.o ? o.s * w0 : 256;
     // the technology of the long run: a temporary change is gone by then
-    const lr = p.dur === 't' ? { Bp: P6.Bp, As: P6.As } : { Bp: q.Bp, As: q.As };
-    const ws = v ? lr.Bp / 32 : hz ? 128 : Math.pow(lr.Bp / (2 * Math.sqrt(q.s)), 2 / 3), Lf = v ? 256 : hz ? Math.pow(lr.Bp / 256, 2) : q.s * ws, YF = lr.As + lr.Bp * Math.sqrt(Lf);
+    const lr = p.dur === 't' ? { Bp: o.Bp, As: o.As } : { Bp: q.Bp, As: q.As };
+    const ws = v ? lr.Bp / (2 * Math.sqrt(L0)) : hz ? w0 : Math.pow(lr.Bp / (2 * Math.sqrt(q.s)), 2 / 3), Lf = v ? L0 : hz ? Math.pow(lr.Bp / (2 * w0), 2) : q.s * ws, YF = lr.As + lr.Bp * Math.sqrt(Lf);
     const AD = Pv => islm({ ...q, P: Pv }).Y, SR = (Pv, W) => q.As + q.Bp * q.Bp * Pv / (2 * W);
     const PB = bisect(Pv => AD(Pv) - SR(Pv, q.W), 0.05, 200), YB = SR(PB, q.W), sB = islm({ ...q, P: PB });
     const PQ = sB.trap && Math.abs(YB - YF) < 5e-6 * YF ? PB : bisect(Pv => AD(Pv) - YF, 0.05, 200), ok = isFinite(PQ), sQ = ok ? islm({ ...q, P: PQ }) : {}, WQ = ws * PQ, w = [];
@@ -635,7 +641,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     if (v) w.push('היצע העבודה אנכי: בטווח הארוך L לא משתנה, ורק השכר הריאלי זז.');
     if (hz) w.push('היצע העבודה אופקי: בטווח הארוך השכר הריאלי לא משתנה, ורק התעסוקה זזה.');
     if (p.dur === 't') w.push('השינוי הטכנולוגי זמני: LRAS לא זזה בגללו.');
-    return { q, lr, lsk: p.ls || 'n', temp: p.dur === 't', ws, Lf, YF, AD, SR, SRQ: Pv => lr.As + lr.Bp * lr.Bp * Pv / (2 * WQ), PB, YB, iB: sB.i, CIB: sB.CI, wB: q.W / PB, LB: Math.pow(q.Bp * PB / (2 * q.W), 2), PQ, YQ: ok ? YF : NaN, LQ: ok ? Lf : NaN, iQ: sQ.i, CIQ: sQ.CI, WQ, wQ: ok ? ws : NaN, sB, sQ, Kp: sB.Kp, K: sB.K,
+    return { q, lr, w0, L0, lsk: p.ls || 'n', temp: p.dur === 't', ws, Lf, YF, AD, SR, SRQ: Pv => lr.As + lr.Bp * lr.Bp * Pv / (2 * WQ), PB, YB, iB: sB.i, CIB: sB.CI, wB: q.W / PB, LB: Math.pow(q.Bp * PB / (2 * q.W), 2), PQ, YQ: ok ? YF : NaN, LQ: ok ? Lf : NaN, iQ: sQ.i, CIQ: sQ.CI, WQ, wQ: ok ? ws : NaN, sB, sQ, Kp: sB.Kp, K: sB.K,
       f: L => q.As + q.Bp * Math.sqrt(L), ld: x => Math.pow(q.Bp / (2 * x), 2), warn: w.join('<br>') };
   };
   // the three points A (origin), B (short run), Q (long run)
@@ -713,7 +719,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         const ws = [B.wB, S.wB, S.wQ].filter(isFinite), Ls = [B.LB, S.LB, S.LQ].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65, top = Math.max(...Ls);
         const K = MK.kit({ xmin: Math.max(0, Math.min(...Ls) - top * 0.5), xmax: top * 1.55, ymin: w0, ymax: wm, xl: 'L', yl: 'W/P' }, VS), lb = 'L<tspan font-size="10">s</tspan>';
         K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' });
-        if (S.lsk === 'v') K.one('v', 256, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', 128, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.pair('fx', x => B.q.s * x, x => S.q.s * x, w0, wm, { c: 2, lab: lb });
+        if (S.lsk === 'v') K.one('v', S.L0, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', S.w0, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.pair('fx', x => B.q.s * x, x => S.q.s * x, w0, wm, { c: 2, lab: lb });
         abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, 1), 'L', 'W/P');
         return K.svg();
       } },
@@ -871,6 +877,25 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
 
   // lesson 6 shows one model: the supply-side exercises are part of it (CF.tech stays only for the questions tab)
   CF.gen.tasks.push(...CF.tech.tasks.map(t => { const { add, ...r } = t.set, { dem, ...fr } = t.from || {}; return { ...t, set: add === undefined ? r : { ...r, As: P6.As + add }, from: dem === 'v' ? { ...fr, G: 15000, M: 90000 } : t.from && fr }; }));
+  /* the same changes and exercises in the numbers of an exam: every size keeps its proportion to the lesson's example */
+  CF.gen.forDs = b => {
+    const S = gen6(b), I = S.sB, r3 = v => +v.toPrecision(3), f = v => n(v, 4);
+    const rnd = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), x = v / p; return (x < 1.5 ? 1 : x < 3.5 ? 2 : x < 7.5 ? 5 : 10) * p; };
+    // the size of a change is cut when it would push the interest rate to 0: the liquidity trap has its own cases
+    const fit = mk => { for (const k of [1, 0.5, 0.25, 0.1]) { const l = mk(k); if (l.every(x => { const z = gen6({ ...b, ...x }); return isFinite(z.PQ) && !z.sB.trap && !z.sQ.trap; })) return l[0]; } return mk(0.1)[0]; };
+    const G1 = fit(k => [{ G: b.G + rnd(0.05 * k * S.YF) }]).G, T1 = fit(k => [{ T0: b.T0 + rnd(0.05 * k * S.YF) }]).T0, M1 = fit(k => [{ M: b.M * (1 + 0.2 * k) }]).M, s1 = fit(k => [{ s: +(b.s * (1 + 0.3 * k)).toPrecision(4) }]).s;
+    const dA = fit(k => [{ As: rnd(0.06 * k * S.YF) + b.As }]).As - b.As, up = fit(k => { const v = r3(b.Bp * (1 + 0.074 * k)); return [{ Bp: v }, { Bp: v, ls: 'h' }, { Bp: v, ls: 'v' }]; }).Bp, dn = r3(b.Bp * 0.9375), W1 = r3(b.W * 1.107);
+    // liquidity trap: at i = 0 the demand is exactly Y_F, and there is more money than people want to hold. The demand falls through G, and through I_0 when G is too small
+    const cut = +(I.A - S.YF * (1 - I.MPE)).toFixed(6), G2 = b.G - cut >= 0.3 * b.G ? b.G - cut : +(b.G * (b.G + b.I0 - cut) / (b.G + b.I0)).toPrecision(2);
+    const trap = { G: G2, I0: +(b.I0 - (cut - (b.G - G2))).toFixed(6), M: r3(1.13 * S.PQ * (b.L0 + b.k * S.YF)) };
+    // M that keeps P where it was after the improvement
+    const keepP = () => { const Y = gen6({ ...b, Bp: up }).YF, i = isI(I, Y); return { Bp: up, M: S.PQ * (b.L0 + b.k * Y - b.h * i) }; };
+    const V = { G: { 30000: G1 }, T0: { 30000: T1 }, M: { 77760: M1 }, W: { 170: W1 }, Bp: { 4400: up, 3840: dn }, As: { 40464: b.As + dA, 28464: b.As - dA }, s: { 2.6: s1 } };
+    const set = o => typeof o === 'function' ? keepP : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, V[k][v]]));
+    const from = o => o && (o.G ? { ...o, ...trap } : o);
+    const tx = (t, o) => t && t.replace('זו השאלה מחוברת 4.2 וממבחן תש"ף: ', '').replace(/30,000|4,096 ⇒ 4,400|s מ-2 ל-2\.6|ל-170|6,000|5,000|20%/g, m => ({ '30,000': f(G1), '4,096 ⇒ 4,400': `${f(b.Bp)} ⇒ ${f(up)}`, 's מ-2 ל-2.6': `s מ-${f(b.s)} ל-${f(s1)}`, 'ל-170': 'ל-' + f(W1), '6,000': f(dA), '5,000': f(o.T0 ? T1 - b.T0 : G1 - b.G), '20%': f((M1 / b.M - 1) * 100) + '%' }[m]));
+    return { presets: CF.gen.presets.map(p => ({ ...p, t: tx(p.t, p.set), set: set(p.set), from: from(p.from) })), tasks: CF.gen.tasks.map(t => ({ ...t, q: tx(t.q, t.set), why: tx(t.why, t.set), set: set(t.set), from: from(t.from) })) };
+  };
 
   /* =====================================================================
      L8 – FX market, presentation 8 example 1 (+ fixed rate)
