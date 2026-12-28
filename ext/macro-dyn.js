@@ -204,11 +204,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (ds && ds.qs.length) { const h = q$('.dyn-ask'); h.innerHTML = `<b>${ds.ex ? 'השאלות מהמבחן' : 'השאלה'}:</b>`; ds.qs.forEach((qid, k) => { const z = window.QL.findQ(window.COURSE, qid); if (!z) return; const d = document.createElement('details'); d.innerHTML = `<summary>${z.src || 'שאלה ' + (k + 1)}</summary>`; d.addEventListener('toggle', () => { if (d.open && !d.dataset.on) { d.dataset.on = 1; d.appendChild(renderQuestion(z, k, { fresh: true, label: 'נסה לפתור' })); } }); h.appendChild(d); if (openQ === qid || ds.qs.length === 1) d.open = true; }); }
       setSolo(); draw();
     };
-    // every part opens and closes; what was closed stays closed next time
+    // every part opens and closes; a lesson always starts with everything open, the same on every device
     const fold = shut => { q$('.dyn-all').hidden = shut; const b = q$('.dyn-fold'); b.setAttribute('aria-expanded', !shut); b.querySelector('.fi').textContent = shut ? '▼ פתח' : '▲ סגור'; };
-    const memo = store.get('fold:' + key, {});
-    q$$('.dyn-sec').forEach(d => { if (memo[d.dataset.sec]) d.open = false; d.addEventListener('toggle', () => { memo[d.dataset.sec] = !d.open; store.set('fold:' + key, memo); }); });
-    fold(!!memo.all);
+    fold(false);
     const setSolo = () => { q$('.dyn-open').hidden = solo; q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
     host.addEventListener('change', e => { if (e.target.dataset.ds !== undefined) load(e.target.value); });
     host.addEventListener('input', e => {
@@ -238,7 +236,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
       if (b.dataset.sv) { sv = b.dataset.sv; drawSol(cfg.compute(P)); return; }
-      if (b.dataset.a === 'fold') { memo.all = !q$('.dyn-all').hidden; store.set('fold:' + key, memo); fold(memo.all); return; }
+      if (b.dataset.a === 'fold') { fold(!q$('.dyn-all').hidden); return; }
       if (b.dataset.a === 'solo') { solo = !solo; setSolo(); draw(); return; }
       if (b.dataset.a === 'reset') { setFrom(); lastPreset = -1; draw(); return; }
       if (b.dataset.a === 'rebase') { base = { ...P }; B = cfg.compute(base); lastPreset = -1; draw(); return; }
