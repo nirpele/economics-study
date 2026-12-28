@@ -89,7 +89,7 @@
     if (!cfg.sol) return '';
     const aft = c.view === 'a', tidy = L => L.map(([t, l, g]) => [t, l.filter(Boolean), g]).filter(z => z[1].length);
     const bar = `<div class="so-v" role="group" aria-label="איזה פתרון להציג"><button type="button" data-sv="b" class="${aft ? '' : 'on'}" aria-pressed="${!aft}">בלי שינוי</button><button type="button" data-sv="a" class="${aft ? 'on' : ''}" aria-pressed="${aft}">עם שינוי</button></div>`;
-    if (aft && !c.two) return `<div class="so">${bar}<p>בחר שינוי או הזז סליידר ב"מה משנים?", וכאן יופיע מה צריך לפתור.</p></div>`;
+    if (aft && !c.two) return `<div class="so">${bar}<p>${c.pick ? 'בחר שינוי, או הזז סליידר למעלה:' : 'הזז סליידר למעלה, וכאן יופיע מה צריך לפתור.'}</p>${c.pick ? `<div class="dyn-bar">${c.pick}</div>` : ''}</div>`;
     const old = tidy(cfg.sol(c.S0, c.P0, ds, false)); let L = old.map(z => [z]);
     if (aft) L = tidy(cfg.sol(S, P, ds, true)).map(z => [z, old.find(o => solKey(o[0]) === solKey(z[0]))]).filter(([z, was]) => !(was && JSON.stringify(was) === JSON.stringify(z)));
     let grp = '';

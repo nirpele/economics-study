@@ -42,7 +42,7 @@
   .dyn-leg{font-size:14px;line-height:1.7;margin:6px 6px 2px;color:var(--ink)}
   .dyn-leg .k{font-weight:700;font-family:"Cambria Math","Times New Roman",serif}
   .dyn-figs{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0}
-  @media (min-width:900px){.dyn-figs.two{grid-template-columns:1fr 1fr}}
+  @media (min-width:640px){.dyn-figs.two{grid-template-columns:1fr 1fr}}
   .dyn .axnote{display:none!important}.dyn .dyn-figs{gap:4px}.dyn .dyn-fig{padding:2px 6px}
   .dyn-fig{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel)}
   .dyn-fig .ft{font-weight:600;font-size:15px;margin:2px 4px}
@@ -76,38 +76,14 @@
   .dyn-task .out{margin-top:8px}
   .dyn-task .ok{color:var(--ok);font-weight:700}.dyn-task .bad{color:var(--bad);font-weight:700}
   .dyn-note{font-size:14px;background:var(--tip);border:1px solid var(--tipline);border-radius:10px;padding:6px 10px;margin:8px 0}
-    /* one work area: what changes, all the graphs, and one panel (data / solution / arrows / numbers / practice) */
-  .ws{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.ws>section{min-width:0}
-  .ws-r{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}.ws-r .btn{min-height:40px;font-size:14px;padding:4px 12px}
-  .ws-c select[data-prs]{width:100%;min-height:46px;margin:6px 0;border:1.5px solid var(--brand);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:4px 10px}
-  .ws-gs,.ws-t{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:6px 0}
-  .ws-gs button,.ws-t button{flex:1 1 auto;min-height:44px;border:0;border-inline-start:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;padding:4px 8px}
-  .ws-gs button:first-child,.ws-t button:first-child{border-inline-start:0}
-  .ws-gs button.on{background:var(--idea);font-weight:700}.ws-gs button.chg::after{content:' ●';color:var(--accent)}
-  .ws-t button.on{background:var(--brand);color:var(--panel);font-weight:700}
-  .ws .dyn-figs{margin:0;gap:8px}.ws .dyn-chain{margin:8px 0}
-  .dyn .ws-o{border:0;background:none;padding:0 4px;margin:4px 0 0}.dyn .ws-o>summary{font-size:14px;font-weight:400;color:var(--muted)}.ws-o u{color:var(--brand)}
-  .is-solo .ws-g,.is-solo .ws-c,.is-solo .ws-t{display:none}
-  @media (min-width:640px){.ws .dyn-figs.two{grid-template-columns:1fr 1fr}}
-  @media (min-width:640px) and (max-width:1199px) and (min-height:1000px){.ws-g{position:sticky;top:112px;z-index:4;background:var(--panel);padding-bottom:4px}}
-  @media (min-width:1200px){main:has(.ws){max-width:1720px}
-    .ws{grid-template-columns:minmax(340px,5fr) minmax(0,8fr);grid-template-areas:"c g" "p g";grid-template-rows:auto 1fr;gap:4px 20px}
-    .is-solo .ws{display:block;max-width:760px}
-    .ws-c{grid-area:c}.ws-p{grid-area:p}.ws-g{grid-area:g;position:sticky;top:66px;align-self:start}
-    .ws .dyn-ctrls{grid-template-columns:1fr 1fr}
-    .ws .dyn-figs.two svg{max-height:calc((100vh - 190px) / 2)}}
-  @media (min-width:1200px) and (max-width:1699px){.ws-g{top:112px}.ws .dyn-figs.two svg{max-height:calc((100vh - 236px) / 2)}}
   .dyn-fig .ft{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .fz{flex:none;min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--brand);font-size:13px;font-weight:600;padding:2px 10px;white-space:nowrap}
   .big .fz{background:var(--brand);color:var(--panel)}.fs{overflow-x:auto;direction:ltr}
-  .ws .dyn-figs .big svg{max-width:none;max-height:none}
-  @media (max-width:639px){.ws .big svg{width:170%}}
-  @media (min-width:640px){.ws .dyn-figs.two:has(.big){grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:dense}
-    .ws .dyn-figs.two:has(.big)>.dyn-fig{grid-column:span 3}.ws .dyn-figs.two>.dyn-fig.big{grid-column:1/-1;order:-1}}
-  @media (min-width:640px) and (max-width:1199px){.ws-g:has(.big){position:static}}
-  @media (min-width:1200px){.ws .dyn-figs .big svg{max-height:max(290px,calc(100vh - 470px))}
-    .ws .dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big){grid-column:span 2}
-    .ws .dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big) .ft{font-size:13px}}
+  .dyn-figs .big svg{max-width:none;max-height:max(290px,calc(100vh - 330px))}
+  @media (max-width:639px){.dyn-figs .big svg{width:170%;max-height:none}}
+  @media (min-width:640px){.dyn-figs.two:has(.big){grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:dense}
+    .dyn-figs.two:has(.big)>.dyn-fig{grid-column:span 3}.dyn-figs.two>.dyn-fig.big{grid-column:1/-1;order:-1}}
+  @media (min-width:900px){.dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big){grid-column:span 2}.dyn-figs.two:has(.big):has(>:nth-child(4))>.dyn-fig:not(.big) .ft{font-size:13px}}
   </style>`);
 
   /* ---------- helpers ---------- */
@@ -163,28 +139,23 @@
     const hq = (id, lab) => { const h = MH.param(key, id); return h ? MH.q(lab, MH.two(h)) : ''; };
     const ctrl = q => { const z = { ...q, label: q.label + '</span>' + hq(q.id, q.label) + '<span>' }; return q.opts ? stSelect(z) : stSlider(z); };
     host.className = 'dyn';
-    const plain = t => String(t).replace(/<[^>]+>/g, '').replace(/\$/g, '');
-    const presetOpts = () => { let h = '', op = false; cfg.presets.forEach((pr, k) => { if (pr.g) { h += `${op ? '</optgroup>' : ''}<optgroup label="${pr.g}">`; op = true; } h += `<option value="${k}">${plain(pr.t)}</option>`; }); return h + (op ? '</optgroup>' : ''); };
+    const presetBar = () => cfg.presets.map((pr, k) => `${pr.g ? `<b class="pr-g">${pr.g}</b>` : ''}<button class="btn" data-pr="${k}">${pr.t}</button>`).join('');
     const DS = window.MDYN.DS[key] || []; let ds = null, solo = false;
     host.innerHTML = `<button type="button" class="dyn-h dyn-fold" data-a="fold" aria-expanded="true"><b>🎛 ${cfg.title.replace('גרף דינמי: ', '').replace(/(AD-AS|IS-LM)/, '<bdi dir="ltr" style="white-space:nowrap">$1</bdi>')}</b><span class="fi"></span></button><div class="dyn-all">
       ${DS.length ? `<label class="dyn-ds"><span>הנתונים מתוך:</span><select data-ds><option value="">הדוגמה מהשיעור</option>${[['מבחנים', DS.filter(d => d.ex)], ['תרגול', DS.filter(d => !d.ex)]].map(([g, l]) => l.length ? `<optgroup label="${g}">${l.map(d => `<option value="${d.id}">${d.t}</option>`).join('')}</optgroup>` : '').join('')}</select></label>` : ''}
-      <div class="ws">
-      <section class="ws-c"><div class="ws-r"><b>מה משנים?</b><button class="btn" data-a="reset">↺ איפוס</button></div>
-        ${cfg.presets ? `<select class="only0" data-prs aria-label="בחירת שינוי"><option value="">בחר שינוי מוכן, או הזז סליידר</option>${presetOpts()}</select>` : ''}
-        ${cfg.params.length > 1 ? `<div class="ws-gs" role="group">${cfg.params.map((g, k) => `<button type="button" data-gi="${k}">${g.t}</button>`).join('')}</div>` : ''}
-        ${cfg.params.map(g => `<div class="dyn-grp"><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></div>`).join('')}</section>
-      <section class="ws-g"><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-tip" hidden></div>
-        <details class="ws-o"><summary>קו רציף: לפני. מקווקו: אחרי. <u>מה להציג</u></summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></section>
-      <section class="ws-p"><div class="ws-t" role="group">${[['data', 'הנתונים'], ['sol', 'הפתרון'], ['chain', 'חצים', 'dyn-chw'], ['num', 'מספרים'], ...(cfg.tasks ? [['task', 'תרגול', 'only0']] : [])].map(([k, t, c]) => `<button type="button" data-wt="${k}" class="${c || ''}">${t}</button>`).join('')}</div>
-        <div data-pane="data"><div class="dyn-data"></div><div class="dyn-ask"></div><button class="btn dyn-solo" data-a="solo"></button></div>
-        <div data-pane="sol"><div class="dyn-eq"></div></div>
-        <div data-pane="chain"><div class="dyn-chain"></div></div>
-        <div data-pane="num"><div class="dyn-tab"></div></div>
-        ${cfg.tasks ? `<div data-pane="task" class="dyn-tasks">${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</div>` : ''}</section></div></div>`;
-    // everything in one place: the change, the graphs, and one panel with tabs
-    let wt = 'sol', gi = 0, big = -1;
-    const pane = k => { wt = k; q$$('[data-pane]').forEach(d => { d.hidden = d.dataset.pane !== wt; }); q$$('[data-wt]').forEach(b => { b.classList.toggle('on', b.dataset.wt === wt); b.setAttribute('aria-pressed', b.dataset.wt === wt); }); };
+      <details class="dyn-sec" data-sec="data" open><summary>📋 הנתונים</summary><div class="dyn-data"></div></details><div class="dyn-ask"></div>
+      <button class="btn dyn-solo" data-a="solo"></button>
+      <div class="dyn-open">
+      ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar">${presetBar()}</div></details>` : ''}
+      ${cfg.params.map((g, k) => `<details class="dyn-grp"${k === 0 ? ' open' : ''}><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
+      <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><details><summary>👁 מה להציג בגרף</summary>${MK.bar({ q: cfg.long })}<button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</details></div>
+      <details class="dyn-sec" data-sec="figs" open><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs${cfg.panels.length > 1 ? ' two' : ''}"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
+      <details class="dyn-sec dyn-chw" data-sec="chain" open><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
+      <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
+      <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
+      ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary>${cfg.tasks.map((tk, k) => `<div class="dyn-task" data-tk="${k}"><div class="q">${k + 1}. ${M(tk.q)}</div><div>${tk.vars.map(([key, lab]) => `<span class="pv" data-k="${key}">${M(lab)}: <button data-v="1">↑</button><button data-v="0">=</button><button data-v="-1">↓</button></span>`).join('')}</div><button class="btn pri chk">בדוק על הגרף</button><div class="out"></div></div>`).join('')}</details>` : ''}</div></div>`;
     const q$ = s => host.querySelector(s), q$$ = s => [...host.querySelectorAll(s)];
+    let big = -1; // the graph that is shown large
     const sync = () => {
       all.forEach(q => {
         const el = q$(`[data-p="${q.id}"]`); if (!el) return; const box = el.closest('.sts');
@@ -193,8 +164,7 @@
         const o = q$(`output[data-o="${q.id}"]`); if (o) { const f = q.fmt ? q.fmt(+P[q.id]) : n(+P[q.id], 4); o.textContent = ds ? (+(+P[q.id]).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(f) ? '%' : '') : f; }
         box.classList.toggle('chg', !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12);
       });
-      const ok = cfg.params.map(g => g.items.some(shown)); if (!ok[gi]) gi = Math.max(0, ok.indexOf(true));
-      q$$('.dyn-grp').forEach((d, k) => { d.hidden = !ok[k] || k !== gi; }); q$$('[data-gi]').forEach((b, k) => { b.hidden = !ok[k]; b.classList.toggle('on', k === gi); b.classList.toggle('chg', cfg.params[k].items.some(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12)); });
+      cfg.params.forEach((g, k) => { q$$('.dyn-grp')[k].hidden = !g.items.some(shown); });
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
@@ -208,7 +178,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const ch = changed(); if (!!ch.length !== had) { had = !!ch.length; sv = had ? 'a' : 'b'; }
       const txt = q => { const f = v => { const z = q.fmt ? String(q.fmt(+v)) : n(+v, 4); return ds ? (+(+v).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) + (/%/.test(z) ? '%' : '') : z; }; return `${M((ds && ds.lab && ds.lab[q.id]) || q.label.replace(/\s*\([\d,]+ (בדוגמה|במקור)\)/, ''))}: <b><bdi dir="ltr">${f(base[q.id])}</bdi> ⬅ <bdi dir="ltr">${f(P[q.id])}</bdi></b>`; };
       const mv = [...new Set((list || []).flatMap(c => c.s.split('⇒').map(x => x.trim()).filter(x => /^(IS|LM|AE|AD|SRAS|LRAS)\s.*זז/.test(x)).map(x => /^טווח ארוך/.test(c.h || '') ? x + ' (רק בטווח הארוך)' : x)))];
-      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, { view: sv, two: ch.length > 0, opened, S0: B, P0: base, what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), move: mv.map(x => `<bdi dir="rtl">${M(bx(x))}</bdi>`).join('. '), res: ch.length ? solRes(S) : '', quick: ch.length && cfg.quick && cfg.quick(S, B, ch, P, base) });
+      q$('.dyn-eq').innerHTML = window.MDYN.solHtml(cfg, S, P, ds, { view: sv, two: ch.length > 0, opened, S0: B, P0: base, pick: cfg.presets && !ds ? presetBar() : '', what: ch.map(c => txt(all.find(q => q.id === c.id))).join('<br>'), move: mv.map(x => `<bdi dir="rtl">${M(bx(x))}</bdi>`).join('. '), res: ch.length ? solRes(S) : '', quick: ch.length && cfg.quick && cfg.quick(S, B, ch, P, base) });
     };
     const draw = () => {
       sync();
@@ -224,7 +194,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
       drawSol(S, list);
       q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + solRes(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
-      const ps = q$('[data-prs]'); if (ps) ps.value = lastPreset >= 0 ? lastPreset : '';
+      q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
     const setFrom = (from) => { P = { ...def, ...(ds ? ds.p : {}), ...(from || {}) }; if (cfg.fixBase) cfg.fixBase(P); base = { ...P }; B = cfg.compute(base); };
@@ -247,9 +217,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     // every part opens and closes; a lesson always starts with everything open, the same on every device
     const fold = shut => { q$('.dyn-all').hidden = shut; const b = q$('.dyn-fold'); b.setAttribute('aria-expanded', !shut); b.querySelector('.fi').textContent = shut ? '▼ פתח' : '▲ סגור'; };
     fold(false);
-    const setSolo = () => { host.classList.toggle('is-solo', solo); pane(solo ? 'data' : ds && wt === 'task' ? 'sol' : wt === 'data' && !solo ? 'sol' : wt); q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
+    const setSolo = () => { q$('.dyn-open').hidden = solo; q$('.dyn-solo').innerHTML = solo ? '👀 הראה את הגרף והפתרון' : '✍ לפתור לבד קודם (הסתר את הגרף)'; q$('.dyn-solo').classList.toggle('pri', solo); };
     host.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('.so-s') && d.isConnected) { if (d.open) opened.add(d.dataset.k); else opened.delete(d.dataset.k); const a = q$('[data-so]'); if (a) a.textContent = q$$('.dyn-eq .so-s').every(x => x.open) ? 'סגור הכול' : 'פתח הכול'; } }, true);
-    host.addEventListener('change', e => { const t = e.target; if (t.dataset.ds !== undefined) load(t.value); if (t.dataset.prs !== undefined) { if (t.value === '') { setFrom(); lastPreset = -1; draw(); return; } const pr = cfg.presets[+t.value]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +t.value; const c0 = changed()[0]; if (c0) gi = Math.max(0, cfg.params.findIndex(g => g.items.some(q => q.id === c0.id))); if (wt === 'data' || wt === 'task') pane('sol'); draw(); } });
+    host.addEventListener('change', e => { if (e.target.dataset.ds !== undefined) load(e.target.value); });
     host.addEventListener('input', e => {
       const el = e.target.closest('[data-p]'); if (!el) return; const q = all.find(x => x.id === el.dataset.p);
       if (q.opts && q.live) { P[q.id] = base[q.id] = el.value; B = cfg.compute(base); }
@@ -277,8 +247,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       if (b.dataset.big !== undefined) { // one graph at a time is large; the others stay next to it
         big = +b.dataset.big === big ? -1 : +b.dataset.big; draw(); const f = q$$('.dyn-fig')[+b.dataset.big], sc = f.querySelector('.fs'); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
         f.querySelector('.fz').focus({ preventScroll: true }); const y = f.getBoundingClientRect(); if (y.top < 110 || y.top > innerHeight - 200) f.scrollIntoView({ block: 'center' }); return; }
-      if (b.dataset.wt) { pane(b.dataset.wt); return; }
-      if (b.dataset.gi !== undefined) { gi = +b.dataset.gi; sync(); return; }
+      if (b.dataset.pr !== undefined) { const pr = cfg.presets[+b.dataset.pr]; setFrom(pr.from); Object.assign(P, typeof pr.set === 'function' ? pr.set(P) : pr.set); lastPreset = +b.dataset.pr; draw(); return; }
       if (b.dataset.mk) return;
       if (b.dataset.sv || b.dataset.so) {
         if (b.dataset.sv) sv = b.dataset.sv; else { const l = q$$('.dyn-eq .so-s[data-k]'), all_ = l.every(d => d.open); l.forEach(d => { if (all_) opened.delete(d.dataset.k); else opened.add(d.dataset.k); }); }
@@ -303,7 +272,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       }
     });
     load('');
-    const pd = window.MDYN.pending; if (pd && pd.key === key) { window.MDYN.pending = null; host.dataset.want = '1'; fold(false); load(pd.id, pd.q); setTimeout(() => window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 118), 80); }
+    const pd = window.MDYN.pending; if (pd && pd.key === key) { window.MDYN.pending = null; host.dataset.want = '1'; fold(false); q$('[data-sec="data"]').open = true; load(pd.id, pd.q); setTimeout(() => window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 118), 80); }
   }
   window.MDYN = { mount, cfgs: {}, DS: {}, pending: null };
   const CF = window.MDYN.cfgs;
@@ -319,7 +288,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
   window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
   // graph height, so that all the graphs of a model fit on one screen
-  window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 1200 && k > 2 && innerHeight < 1000 ? 300 : innerWidth >= 900 ? 360 : k === 2 ? 285 : 245;
+  window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 900 ? (k > 2 ? 300 : 360) : k === 2 ? 285 : 245;
   // the "?" of a graph: how to read it, and what every symbol means
   window.MDYN.help = (key, i) => { const p = MH.panel(key, i), l = CF[key] && CF[key].panels[i].leg; return p || l ? MH.q('איך קוראים את הגרף הזה', (p ? '<p>' + p + '</p>' : '') + (l ? '<p><b>הסימנים בגרף</b> (₀ = לפני השינוי, ₁ = אחרי):</p>' + l.map(([k, v]) => `<div><bdi dir="ltr"><b>${k.replace(/[\u2066\u2069]/g, '')}</b></bdi> – ${v}</div>`).join('') : '')) : ''; };
   window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix, subs, ends, tp, bisect, vs: () => VS };
