@@ -59,6 +59,8 @@
   .dyn-ch .ttl{font-weight:600;font-size:14.5px;margin-bottom:4px}
   .dyn-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
   .dyn-chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:15px;white-space:nowrap}
+  .dyn-ch .dyn-chip{white-space:normal}.dyn-ch{margin:12px 0}
+  @media (max-width:640px){.dyn-ch .dyn-row{gap:5px 2px}.dyn-ch .dyn-chip{padding:3px 8px;font-size:14px;min-height:34px;gap:4px}.dyn-ch .dyn-chip i{width:15px;height:15px;font-size:11px;border:0;line-height:15px}.dyn-ch .dyn-sep{font-size:13px}}
   .dyn-chip.first{border-color:var(--accent);font-weight:700}
   .dyn-chip .u{color:var(--ok);font-weight:800}.dyn-chip .d{color:var(--bad);font-weight:800}
   .dyn-sep{color:var(--muted);font-size:16px}
@@ -167,7 +169,7 @@
     };
     const chainHtml = (list) => list.map(c => {
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
-return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.flow(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
+return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.line(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
     }).join('');
     const changed = () => all.filter(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12).map(q => ({ id: q.id, d: Math.sign(P[q.id] - base[q.id]) }));
     // the solution: all the steps one under the other, without the change or with it (macro-data.js)
@@ -650,6 +652,24 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   };
   // the three points A (origin), B (short run), Q (long run)
   const abq = (K, a, b, q, fx, fy, nx, ny) => K.pt('b', a[0], a[1], 'A', fx(a[0]), fy(a[1]), tp(NA, [[nx, fx(a[0])], [ny, fy(a[1])]])).pt('s', b[0], b[1], 'B', fx(b[0]), fy(b[1]), tp(NB, [[nx, fx(b[0])], [ny, fy(b[1])]])).pt('q', q[0], q[1], 'Q', fx(q[0]), fy(q[1]), tp(NQ, [[nx, fx(q[0])], [ny, fy(q[1])]]));
+  const yv = v => n(v, Math.abs(v) < 20000 ? 1 : 0);
+  /* arrow model of a change in demand (G, T, M), split by the two offsets. The numbers are the computed Y of every stage */
+  const demChain = (S, B, id, d, one) => {
+    const g = id === 'T0' ? -d : d, q = S.q, a = islm({ ...q, P: B.PB }), out = [], pol = id !== 'M', V = x => one ? x : '';
+    const CI = q.cr ? 'C{x} ו-I{x}' : 'I{x}', neg = CI.replace(/x/g, '-'), pos = CI.replace(/x/g, '+'), dY = v => v - B.YB;
+    const Y0 = B.YB + S.K * (S.sB.A - B.sB.A), m1 = pol && dirOf(a.i, B.iB) === g, m2 = Math.abs(S.YB / a.Y - 1) > 1e-6;
+    const k = v => id === 'G' && one ? n(dY(v) / (q.G - B.q.G), 3) : '';
+    if (pol) {
+      out.push({ h: `1. הדחיפה הראשונה, בלי קיזוז${k(Y0) && `: K = ${k(Y0)}`}`, s: T(`${id === 'G' ? 'G{+} ⇒ AE{+}' : 'T{-} ⇒ הכנסה פנויה{+} ⇒ C{+} ⇒ AE{+}'} ⇒ Y{+}${V(`: מ-${yv(B.YB)} ל-${yv(Y0)}`)}`, g) });
+      out.push(m1 ? { h: `2. קיזוז ראשון, דרך הריבית${k(a.Y) && `: K' = ${k(a.Y)}`}`, s: T(`Y{+} ⇒ ביקוש לכסף{+} ⇒ i{+} ⇒ ${neg} ⇒ Y{-}${V(`: מ-${yv(Y0)} ל-${yv(a.Y)}`)}`, g), n: `P עוד לא זז. זו הנקודה A' בגרף, וזו התזוזה של AD ${g > 0 ? 'ימינה' : 'שמאלה'}.` }
+        : { h: '2. קיזוז ראשון, דרך הריבית', s: "i לא משתנה ⇒ אין קיזוז ראשון: K' = K" });
+    } else out.push({ h: '1. הכסף מזיז את AD', s: T(`M{+} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{+} ⇒ i{-} ⇒ ${pos} ⇒ Y{+}${V(`: מ-${yv(B.YB)} ל-${yv(a.Y)}`)}`, g), n: `P עוד לא זז. זו הנקודה A' בגרף, וזו התזוזה של AD ${g > 0 ? 'ימינה' : 'שמאלה'}.` });
+    const z = pol ? 3 : 2;
+    out.push(m2 ? { h: `${z}. קיזוז ${pol ? 'שני, ' : ''}דרך המחירים${k(S.YB) && `: K'' = ${k(S.YB)}`}`, s: T(`AD זזה {r+} ⇒ P{+} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{-} ⇒ i{+} ⇒ ${neg} ⇒ Y{-}${V(`: מ-${yv(a.Y)} ל-${yv(S.YB)}`)}`, g), n: 'זו הנקודה B: הטווח הקצר, לפני חידוש החוזה.' }
+      : { h: `${z}. קיזוז דרך המחירים`, s: T("AD זזה {r+} ⇒ i לא משתנה ⇒ אין קיזוז שני: K'' = K'", g) });
+    out.push({ h: 'איך הפירמות מייצרות יותר בטווח הקצר'.replace('יותר', g > 0 ? 'יותר' : 'פחות'), s: T(`P{+} ⇒ W/P{-} ⇒ L{+} ⇒ Y{+}${V(`: מ-${yv(B.YB)} ל-${yv(S.YB)}`)}`, g), n: 'W עוד קבוע בהסכם.' });
+    return out;
+  };
   /* arrow model of a technology shock. Every arrow is taken from the computed equilibrium, not assumed. */
   const stp = (nm, d) => d ? nm + (d > 0 ? '↑' : '↓') : nm + ' לא משתנה';
   const side = d => d > 0 ? 'ימינה' : 'שמאלה';
@@ -701,12 +721,15 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     panels: [
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.45, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(0.14 * B.YF, (hi - lo) * 1.1);
-        const K = MK.kit({ xmin: Math.max(0, lo - pad), xmax: hi + pad, ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS);
+        // A': the new AD at the old P. This is Y after the first offset (K'), before the prices rise
+        const Yk = S.AD(B.PB), mk = Math.abs(Yk / B.AD(B.PB) - 1) > 1e-4;
+        const K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, mk ? Yk - 0.06 * B.YF : Infinity)), xmax: Math.max(hi + pad, mk ? Yk + 0.08 * B.YF : 0), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS);
         const s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
         K.pair('fx', B.AD, S.AD, 0.15, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
         if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' });
-        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P');
+        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], yv, v => n(v, 3), 'Y', 'P');
+        if (mk) K.pt('k', Yk, B.PB, "A'", yv(Yk), n(B.PB, 3), tp("A': AD כבר זזה, ו-P עוד לא. לפני הקיזוז השני", [['Y', yv(Yk)], ['P', n(B.PB, 3)]]));
         return K.svg();
       } },
       { t: 'IS-LM: מה קורה לריבית', draw(S, B) {
@@ -747,12 +770,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const out = [];
       ch.forEach(({ id, d }) => {
         if (id === 'G' || id === 'T0') {
-          const g = id === 'G' ? d : -d, nm = id === 'G' ? 'G' : 'T';
-          out.push({ h: `טווח קצר (מ-A ל-B): ${id === 'G' ? 'מדיניות פיסקלית' : 'מסים'}`, s: T(`${nm}${d > 0 ? '↑' : '↓'} ⇒ ${id === 'G' ? 'AE{+}' : 'הכנסה פנויה{+} ⇒ C{+}'} ⇒ AD זזה {r+} ב-${id === 'G' ? "K'·ΔG" : "K'·c·ΔT"} ⇒ P{+} ⇒ W/P{-} ⇒ L{+} ⇒ Y{+} ⇒ i{+}`, g), n: 'גם P↑ ⇒ <span class="ltr" dir="ltr">(M/P)ˢ↓</span> ⇒ i↑: זה הקיזוז השני, ולכן K\'\' < K\'.'.replace(/↑/, g > 0 ? '↑' : '↓').replace(/M\/P↓/, g > 0 ? '<span class="ltr" dir="ltr">(M/P)ˢ↓</span>' : '<span class="ltr" dir="ltr">(M/P)ˢ↑</span>').replace(/i↑/, g > 0 ? 'i↑' : 'i↓') });
-          out.push({ h: 'טווח ארוך (מ-B ל-Q)', s: id === 'G' ? T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} עוד ⇒ Y חוזר ל-Y_F ⇒ i{+} ⇒ C + I{-} בדיוק ב-ΔG (דחיקה מלאה)', g) : T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} עוד ⇒ Y חוזר ל-Y_F ⇒ i{+} ⇒ C + I חוזרים לסך הקודם (כי Y ו-G לא השתנו)', g) });
+          const g = id === 'G' ? d : -d;
+          out.push(...demChain(S, B, id, d, ch.length === 1));
+          out.push({ h: id === 'G' ? "4. טווח ארוך, אחרי חידוש החוזה: K''' = 0" : '4. טווח ארוך, אחרי חידוש החוזה', s: id === 'G' ? T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} עוד ⇒ Y חוזר ל-Y_F ⇒ i{+} ⇒ C + I{-} בדיוק ב-ΔG (דחיקה מלאה)', g) : T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} עוד ⇒ Y חוזר ל-Y_F ⇒ i{+} ⇒ C + I חוזרים לסך הקודם (כי Y ו-G לא השתנו)', g) });
         } else if (id === 'M') {
-          out.push({ h: 'טווח קצר (מ-A ל-B): מדיניות מוניטרית', s: T('M{+} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{+} ⇒ i{-} ⇒ C{+} + I{+} ⇒ AD זזה {r+} ⇒ P{+} ⇒ W/P{-} ⇒ L{+} ⇒ Y{+}', d) });
-          out.push({ h: 'טווח ארוך (מ-B ל-Q): ניטרליות הכסף', s: T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} ו-W{+} באותו אחוז כמו M ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> חוזר ⇒ i, Y, C + I חוזרים לקדמותם', d) });
+          out.push(...demChain(S, B, id, d, ch.length === 1));
+          out.push({ h: '3. טווח ארוך, אחרי חידוש החוזה: ניטרליות הכסף', s: T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} ו-W{+} באותו אחוז כמו M ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> חוזר ⇒ i, Y, C + I חוזרים לקדמותם', d) });
         } else if (id === 'W') {
           out.push({ h: 'טווח קצר: זעזוע בשכר', s: T('W{+} ⇒ W/P{+} ⇒ L{-} ⇒ SRAS זזה {r-} ⇒ P{+} ⇒ Y{-} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{-} ⇒ i{+}', d) });
           out.push({ h: 'טווח ארוך', s: 'השכר חוזר לרמה של שיווי המשקל ⇒ חוזרים לנקודה A (Q = A)' });

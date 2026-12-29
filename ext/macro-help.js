@@ -272,7 +272,7 @@
     baumol: ['כל "שן" היא משיכה אחת: הכסף יורד כל יום עד 0, ואז מושכים שוב.', 'העלות הכוללת היא עמלות ועוד ריבית שהפסדת. בוחרים את מספר המשיכות בנקודה הנמוכה של TC.'],
     ad: ['כאן רואים מאיפה באה כל נקודה על AD: לכל P יש LM אחרת, וחיתוך אחר עם IS.', 'הציר האנכי הוא P. שינוי ב-P מזיז אותך על העקומה. שינוי ב-G, ב-T או ב-M מזיז את כל העקומה.'],
     labor: ['הפירמות מעסיקות לפי הביקוש לעבודה L_d בשכר הריאלי של עכשיו. אם השכר גבוה מדי, הקו האדום מראה כמה אנשים רוצים לעבוד ולא מועסקים.', 'SRAS מראה כמה מייצרים בכל P כש-W קבוע. LRAS מראה את התוצר בתעסוקה מלאה. שינוי טכנולוגי מזיז את שתיהן. שינוי ב-W מזיז רק את SRAS.'],
-    gen: ['A היא נקודת המוצא. B היא החיתוך של AD עם SRAS כש-W עוד קבוע. Q היא החיתוך של AD עם LRAS, אחרי ש-W התעדכן.', 'אותן שלוש נקודות, הפעם עם הריבית. LM זזה גם כש-M קבוע, כי P משתנה.', 'הפירמות תמיד על L_d. שינוי ב-MPL מזיז את L_d. שינוי טכנולוגי קבוע לא מזיז אותה. ב-Q חוזרים לחיתוך עם L_s.', 'כמה תוצר יוצא מכל מספר עובדים. אם השיפוע משתנה, MPL השתנתה. אם העקומה רק עולה או יורדת, MPL לא השתנתה.'],
+    gen: ['A היא נקודת המוצא. A\' היא AD החדשה במחיר הישן: אחרי הקיזוז הראשון (הריבית), לפני השני (המחירים). B היא החיתוך של AD עם SRAS כש-W עוד קבוע. Q היא החיתוך של AD עם LRAS, אחרי ש-W התעדכן.', 'אותן שלוש נקודות, הפעם עם הריבית. LM זזה גם כש-M קבוע, כי P משתנה.', 'הפירמות תמיד על L_d. שינוי ב-MPL מזיז את L_d. שינוי טכנולוגי קבוע לא מזיז אותה. ב-Q חוזרים לחיתוך עם L_s.', 'כמה תוצר יוצא מכל מספר עובדים. אם השיפוע משתנה, MPL השתנתה. אם העקומה רק עולה או יורדת, MPL לא השתנתה.'],
     tech: ['השינוי הטכנולוגי מזיז את SRAS מיד. לכן עוברים מ-A ל-B על עקומת AD. אחר כך W מתעדכן, SRAS זזה שוב, ומגיעים ל-Q על LRAS החדשה.', 'זה המקור של הכול: כמה תוצר יוצא מכל מספר עובדים. אם השיפוע משתנה, MPL השתנתה. אם העקומה רק עולה או יורדת, MPL לא השתנתה.', 'הפירמות תמיד על L_d. שינוי ב-MPL מזיז את L_d. שינוי קבוע לא מזיז אותה. ב-Q חוזרים לחיתוך עם L_s.'],
     fx: ['השער E נקבע איפה שהביקוש לדולרים שווה להיצע. בשער קבוע, הקו האדום מראה את הפער שהבנק המרכזי סוגר.'],
     band: ['השער חייב להישאר בין הקו העליון לתחתון. מהשער של היום לקו העליון בסוף התקופה זה הפיחות הגדול ביותר. לקו התחתון זה הייסוף הגדול ביותר.'],
@@ -356,15 +356,18 @@
   const list = items => `<button type="button" class="btn mh-all" aria-expanded="false">❓ מה קרה ולמה, שלב אחר שלב</button><ol class="mh-list" hidden>${items.map(x => `<li><b>${bdi(x.t)}</b><div><b class="k">מה זה אומר:</b> ${x.e.what}</div>${x.e.why ? `<div><b class="k">למה:</b> ${x.e.why}</div>` : ''}</li>`).join('')}</ol>`;
   /* chips for one chain: raw steps + how to draw them */
   const mac = () => !window.COURSE || window.COURSE.key === 'macro';
-  const chips = (steps, view) => {
+  const chips = (steps, view, noList) => {
     const ex = steps.map((s, k) => mac() ? explain(s, k ? steps[k - 1] : '') : null);
     const row_ = steps.map((s, k) => { const v = view(s), sep = k ? '<span class="dyn-sep">⬅</span>' : '', cls = `dyn-chip${k ? '' : ' first'}`;
       if (!ex[k]) return `${sep}<span class="${cls}">${v}</span>`;
       const key = 'c|' + v + '|' + ex[k].what + ex[k].why; if (!(key in memo)) memo[key] = put(v, body(ex[k]));
       return `${sep}<button type="button" class="${cls}" data-mh="${memo[key]}" aria-expanded="false"><span>${v}</span><i>?</i></button>`; }).join('');
     const it = steps.map((s, k) => ex[k] && { t: view(s), e: ex[k] }).filter(Boolean);
-    return `<div class="dyn-row">${row_}</div>${it.length > 1 ? list(it) : ''}`;
+    return `<div class="dyn-row">${row_}</div>${it.length > 1 && !noList ? list(it) : ''}`;
   };
+
+  /* the same chain in a row, one step after another. A tap on a step opens its explanation */
+  const line = (steps, view) => chips(steps, s => view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>'), 1);
 
   /* the same chain as a list from top to bottom: one line per step, and a tap opens its explanation right under it */
   const flow = (steps, view) => `<ol class="fl">${steps.map((s, k) => { const v = view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>'), e = mac() ? explain(s, k ? steps[k - 1] : '') : null; return `<li>${e ? `<details><summary><span>${v}</span><i>?</i></summary>${body(e)}</details>` : `<div class="t">${v}</div>`}</li>`; }).join('')}</ol>`;
@@ -403,5 +406,5 @@
   // other courses: the short explanations sit in the model itself (item.h, panel.how, cfg.rh)
   const cfOf = k => window.MDYN && window.MDYN.cfgs[k];
   const paramOf = (cfg, id) => { const c = cfOf(cfg); if (!c || !c.course) return param(cfg, id); const it = c.params.flatMap(g => g.items).find(z => z.id === id); return it && it.h ? [it.h, ''] : null; };
-  window.MH = { explain, chips, flow, q, two, param: paramOf, row: l => mac() ? row(l) : '', body, scan, panel: (cfg, i) => { const c = cfOf(cfg); return c && c.course ? c.panels[i].how : (PN[cfg] || [])[i]; }, eq: cfg => EQ[cfg] };
+  window.MH = { explain, chips, flow, line, q, two, param: paramOf, row: l => mac() ? row(l) : '', body, scan, panel: (cfg, i) => { const c = cfOf(cfg); return c && c.course ? c.panels[i].how : (PN[cfg] || [])[i]; }, eq: cfg => EQ[cfg] };
 })();
