@@ -21,7 +21,12 @@
   .mk-t{font-size:13.5px;color:var(--muted);margin-top:8px}
   .mk-tg{margin-top:4px}
   @media (max-width:520px){.mk-tg button{padding:5px 9px;font-size:13.5px;gap:4px}.mk-tg button svg{width:26px}}
-  .mk-ar{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:2px 8px}
+  .mk-ch{display:flex;flex-wrap:wrap;gap:5px;padding:2px 2px 6px;direction:ltr;justify-content:center}
+  .mk-ch button{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--muted);font:inherit;font-size:13.5px;text-decoration:line-through;opacity:.6}
+  .mk-ch button.on{background:var(--panel);color:var(--ink);text-decoration:none;opacity:1;font-weight:600}
+  .mk-ch button.zm{text-decoration:none;opacity:1}.mk-ch button.zm.on{border-color:var(--brand);color:var(--brand)}
+  .mk-ch svg{width:20px!important;height:6px!important;flex:none;margin:0!important}.mk-ch svg.pt{width:12px!important;height:12px!important}.mk-ch button:not(.on) svg{opacity:.45}
+  .mk-ch sub{font-size:.75em;line-height:0}
   .mk-zn{font-size:13.5px;color:var(--muted);margin-top:6px}
   </style>`);
 
@@ -29,10 +34,13 @@
   const tw = (s, fs) => strip(s).replace(/[\u0300-\u036f]/g, '').length * fs * 0.6 + 2;
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-  const newState = (o = {}) => ({ b: true, s: true, q: true, zoom: false, arr: true, same: true, near: false, ...o });
+  const hid = (st, k) => !!(st.hide && st.hide[st.pi] && st.hide[st.pi][k]);
+  const nice = s => String(s).replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '<sub>$1</sub>');
+  const newState = (o = {}) => ({ b: true, s: true, q: true, zoom: false, hide: {}, same: true, near: false, ...o });
 
   function kit(o, st) {
-    const G = StPanel({ ...o, h: o.h || st.h, pb: o.pb || (st.h ? 58 : 70) });
+    st.items = [];
+    const G = StPanel({ ...o, w: o.w || st.w, h: o.h || st.h, pb: o.pb || (st.h ? 58 : 70) });
     const [x0, xm, y0, ym] = G.box, L = G.pl, R = G.W - G.pr, T = G.pt0, Bt = G.H - G.pb;
     const inX = x => x >= x0 - 1e-9 && x <= xm + Math.abs(xm) * 1e-6, inY = y => y >= y0 - 1e-9 && y <= ym + Math.abs(ym) * 1e-6;
     const P = [], LB = [], boxes = [], samp = [], bare = [];
@@ -60,14 +68,15 @@
     };
     const put = (pts, q) => {
       if (!pts) return;
-      G.path(pts, { c: q.c, w: q.w, dash: q.dash, tip: q.tip });
-      const ins = []; let prev = null;
+      const ins = [], own = []; let prev = null;
       pts.forEach(p => {
         if (!p) { prev = null; return; }
         const a = px(p);
-        if (prev) { const n = Math.max(1, Math.ceil(Math.hypot(a[0] - prev[0], a[1] - prev[1]) / 7)); for (let k = 0; k <= n; k++) { const z = [prev[0] + (a[0] - prev[0]) * k / n, prev[1] + (a[1] - prev[1]) * k / n]; if (z[0] >= L && z[0] <= R + 1 && z[1] >= T - 1 && z[1] <= Bt + 1) { ins.push(z); samp.push(z); } } }
+        if (prev) { const n = Math.max(1, Math.ceil(Math.hypot(a[0] - prev[0], a[1] - prev[1]) / 7)); for (let k = 0; k <= n; k++) { const z = [prev[0] + (a[0] - prev[0]) * k / n, prev[1] + (a[1] - prev[1]) * k / n]; if (z[0] >= L && z[0] <= R + 1 && z[1] >= T - 1 && z[1] <= Bt + 1) { ins.push(z); own.push(z); } } }
         prev = a;
       });
+      if (q.lab && ins.length) { const k = strip(q.id || q.lab).replace(/["'<>&]/g, '') + (q.dash ? 1 : 0); if (!st.items.some(z => z.k === k)) st.items.push({ k, t: nice(q.lab), c: stCol(q.c), dash: q.dash }); if (hid(st, k)) return; }
+      G.path(pts, { c: q.c, w: q.w, dash: q.dash, tip: q.tip }); own.forEach(z => samp.push(z));
       if (q.lab && ins.length) LB.push({ ins, text: q.lab, c: q.c, at: q.at, fs: q.fs || 14, tip: q.tip }); else if (ins.length) bare.push({ ins });
     };
     const api = {
@@ -75,6 +84,7 @@
       /* the same curve before (fB, solid) and after (fS, dashed). When it did not move, only the solid line is drawn. */
       pair(type, fB, fS, a, b, q = {}) {
         const A = sample(type, fB, a, b), S = sample(type, fS, a, b), same = st.same || equal(A, S) || !S;
+        q = { ...q, id: q.lab };
         if (same) put(A || S, { ...q, w: q.w || 2.8 });
         else {
           put(A, { ...q, w: q.w || 2.8, lab: q.lab && (q.lab0 || q.lab + '₀') });
@@ -98,7 +108,9 @@
       free(x, y, lab, q = {}) { G.pt(x, y, '', q); if (lab && inX(x) && inY(y)) { const a = [G.X(x), G.Y(y)]; api._free = (api._free || []).concat([{ a, lab, c: q.tc || q.c || 'a', tip: q.tip }]); boxes.push([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6]); } return api; },
       note(x, y, s, q) { G.label(x, y, s, q); return api; },
       svg() {
-        const pts = st.same ? P.filter(p => p.k === 'b') : P.slice();
+        const all = (st.same ? P.filter(p => p.k === 'b') : P).filter(p => inX(p.x) && inY(p.y));
+        all.forEach(p => { if (p.lab && !st.items.some(z => z.k === '.' + p.k)) st.items.push({ k: '.' + p.k, t: nice(p.lab), c: COL[p.k], pt: p.k }); });
+        const pts = all.filter(p => !hid(st, '.' + p.k));
         st.rec = (st.rec || []).concat([{ box: G.box, pts: P.map(p => [p.x, p.y]) }]);
         const grp = [];
         pts.forEach(p => {
@@ -110,7 +122,7 @@
         // dashed guide lines from each point to both axes, with the value on the axis
         const xs = [], ys = [];
         grp.forEach(g => {
-          const p = g.m.find(z => st[z.k]); if (!p) return; const c = COL[p.k];
+          const p = g.m.find(z => st[z.k]); if (!p || hid(st, '~')) return; const c = COL[p.k];
           G.raw(`<path data-g="${p.k}" d="M${g.a[0]},${Bt}L${g.a[0]},${g.a[1]}L${L},${g.a[1]}" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 4" fill="none"/>`);
           for (let d = 0; d < Bt - g.a[1]; d += 7) samp.push([g.a[0], g.a[1] + d]);
           for (let d = 0; d < g.a[0] - L; d += 7) samp.push([L + d, g.a[1]]);
@@ -133,7 +145,7 @@
         // arrows between the points
         const seq = o.noArrow ? [] : ['b', 's', 'q'].map(k => { const g = grp.find(z => z.m.some(p => p.k === k)); return g && { a: g.a, k, g }; }).filter(Boolean);
         for (let k = 1; k < seq.length; k++) {
-          const back = seq.slice(0, k - 1).some(z => z.g === seq[k].g); let a = seq[k - 1].a, b = seq[k].a; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 30) continue; st.hasArr = true; if (!st.arr) continue;
+          const back = seq.slice(0, k - 1).some(z => z.g === seq[k].g); let a = seq[k - 1].a, b = seq[k].a; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 30) continue;
           const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], c = COL[seq[k].k];
           if (back) { const f = [-u[1] * 7, u[0] * 7]; a = [a[0] + f[0], a[1] + f[1]]; b = [b[0] + f[0], b[1] + f[1]]; }
           const e = [b[0] - u[0] * 11, b[1] - u[1] * 11], n = [-u[1], u[0]];
@@ -180,8 +192,8 @@
 
   /* draws a panel; with zoom on, draws it again around its points */
   function draw(st, fn) {
-    st.rec = null; const svg = fn();
-    if (!st.zoom || window.__stFz) return svg;
+    st.rec = null; st.items = []; const svg = fn();
+    if (!(st.zoom || hid(st, '+')) || window.__stFz) return svg;
     const r = st.rec && st.rec[0]; if (!r || !r.pts.length) return svg;
     const rng = (k, lo, hi) => { const v = r.pts.map(p => p[k]).filter(z => z >= lo - 1e-9 && z <= hi * 1.0001); if (!v.length) return [lo, hi]; const a = Math.min(...v), b = Math.max(...v), full = hi - lo, sp = Math.max((b - a) * 2.4, full * 0.22), m = (a + b) / 2; return [Math.max(lo, m - sp / 2), Math.min(hi, m + sp / 2)]; };
     window.__stFz = [...rng(0, r.box[0], r.box[1]), ...rng(1, r.box[2], r.box[3])];
@@ -190,9 +202,16 @@
 
   /* an enlarged graph: only the space grows. The lines and the points get thinner, so that they do not grow with it.
      Widths of 13 and up are the invisible touch areas */
-  const thin = svg => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => +w < 13 ? `stroke-width="${+(w * 0.55).toFixed(2)}"` : m).replace(/ r="6\.5"/g, ' r="4.5"');
-  // the button under a graph that shows or hides the arrows between the points; only for a graph that has arrows
-  const arrBtn = st => `<button type="button" class="mk-ar" data-mk="arr" aria-pressed="${st.arr}">${st.arr ? '➜ הסתר חצים' : '➜ הצג חצים'}</button>`;
+  const thin = (svg, f = 0.55) => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => +w < 13 ? `stroke-width="${+(w * f).toFixed(2)}"` : m).replace(/ r="6\.5"/g, ' r="4.5"');
+  /* the row under a graph: a button for every curve and every point, and one for the guide lines. A tap hides it, another tap brings it back.
+     Every graph (st.pi) remembers its own choices in st.hide */
+  const chips = (st, o = {}) => {
+    const off = k => hid(st, k), it = st.items || [], pts = it.some(z => z.pt);
+    const b = (k, on, h, c = '') => `<button type="button" class="${on ? 'on' : ''}${c}" data-ch="${k}" data-pi="${st.pi}" aria-pressed="${on}">${h}</button>`;
+    const sw = z => z.pt ? `<svg viewBox="0 0 12 12" class="pt" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="${z.pt === 'b' ? z.c : 'none'}" stroke="${z.c}" stroke-width="2"/></svg>` : `<svg viewBox="0 0 22 6" aria-hidden="true"><path d="M1 3H21" stroke="${z.c}" stroke-width="2.4"${z.dash ? ' stroke-dasharray="5 3"' : ''}/></svg>`;
+    return it.length ? `<div class="mk-ch" role="group" aria-label="מה להציג בגרף">${it.map(z => b(z.k, !off(z.k), `${sw(z)}<bdi>${z.t}</bdi>`)).join('')}${pts ? b('~', !off('~'), 'קווי עזר') : ''}${pts && !o.noZoom ? b('+', !!off('+'), '🔍 קרוב לנקודות', ' zm') : ''}</div>` : '';
+  };
+  const flip = (st, d) => { const h = st.hide[d.pi] = st.hide[d.pi] || {}; h[d.ch] = !h[d.ch]; };
 
   const ln = (dash, c) => `<svg viewBox="0 0 44 10" aria-hidden="true"><path d="M2 5H42" stroke="${c}" stroke-width="3.2" fill="none"${dash ? ' stroke-dasharray="8 6"' : ''} stroke-linecap="round"/></svg>`;
   const dot = (k) => `<svg viewBox="0 0 34 14" aria-hidden="true"><path d="M1 7H21" stroke="${COL[k]}" stroke-width="2" stroke-dasharray="3 4"/><circle cx="26" cy="7" r="5" fill="${k === 'b' ? COL.b : 'var(--panel)'}" stroke="${COL[k]}" stroke-width="2.4"/></svg>`;
@@ -204,5 +223,5 @@
   };
   const bind = (host, st, redraw) => host.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mk]'); if (!b || !host.contains(b)) return; st[b.dataset.mk] = !st[b.dataset.mk]; redraw(); });
 
-  window.MK = { kit, draw, thin, arrBtn, bar, sync, bind, newState, COL };
+  window.MK = { kit, draw, thin, chips, flip, bar, sync, bind, newState, COL };
 })();

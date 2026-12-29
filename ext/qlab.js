@@ -134,7 +134,7 @@
 
     host.innerHTML = `<div class="ql"><div class="ql-top"><button class="btn" data-a="list">☰ כל השאלות</button>${isTwo(q) ? `<span class="ql-dir"><button data-d="1">↑ ${q.dl ? q.dl[0] : 'עלייה'}</button><button data-d="-1">↓ ${q.dl ? q.dl[1] : 'ירידה'}</button></span>` : ''}</div>
       <div class="ql-q"></div>
-      <div class="dyn"><div class="ql-dots"></div>${cfg ? `<div class="ql-figs n${cfg.panels.length}">${cfg.panels.map((z, i) => `<div class="ql-f" data-f="${i}"><div class="ft"><span>${z.t.split(':')[0].replace(/^(AD-AS|IS-LM)/, '<button type="button" class="ql-tt" tabindex="-1" dir="ltr">$1</button>')}</span>${window.MDYN.help(q.cf, i)}</div><div class="ql-fig"></div></div>`).join('')}</div><div class="ql-c2"><span class="dyn-cap ql-cap"></span><button data-a="arr"></button><button data-a="zoom"></button></div>` : ''}
+      <div class="dyn"><div class="ql-dots"></div>${cfg ? `<div class="ql-figs n${cfg.panels.length}">${cfg.panels.map((z, i) => `<div class="ql-f" data-f="${i}"><div class="ft"><span>${z.t.split(':')[0].replace(/^(AD-AS|IS-LM)/, '<button type="button" class="ql-tt" tabindex="-1" dir="ltr">$1</button>')}</span>${window.MDYN.help(q.cf, i)}</div><div class="ql-fig"></div></div>`).join('')}</div><div class="ql-c2"><span class="dyn-cap ql-cap"></span><button data-a="zoom"></button></div>` : ''}
         <div class="ql-body"></div>
         <div class="ql-nav"><button class="btn pri" data-a="next">השלב הבא ←</button></div>
         ${slIds.length ? `<div class="ql-sl"><div class="small">${q.calc ? 'שנה את הנתונים, והחישוב יתעדכן:' : 'שנה את גודל השינוי, והגרף והמספרים יתעדכנו:'}</div>${slIds.map(k => { const z = items.find(i => i.id === k); return z.opts ? stSelect(z) : stSlider(z); }).join('')}</div>` : ''}
@@ -146,7 +146,7 @@
     const paint = (Pv, g) => {
       if (!cfg) return;
       const p = g === 0 && !q.calc ? base : Pv, S = cfg.compute(p), bS = q.calc ? S : B; vs.noQ = q.calc ? undefined : g < 2;
-      const svgs = window.MDYN.figs(cfg, S, bS, p, q.calc ? p : base, vs, q.calc || g === 0 || JSON.stringify(p) === JSON.stringify(base)); host.querySelectorAll('.ql-fig').forEach((f, i) => { f.innerHTML = svgs[i]; }); { const ab = $q('[data-a="arr"]'); if (ab) { ab.hidden = !vs.hasArr; ab.textContent = vs.arr ? '➜ הסתר חצים' : '➜ הצג חצים'; } }
+      const svgs = window.MDYN.figs(cfg, S, bS, p, q.calc ? p : base, vs, q.calc || g === 0 || JSON.stringify(p) === JSON.stringify(base)); host.querySelectorAll('.ql-fig').forEach((f, i) => { f.innerHTML = svgs[i]; });
     };
     const animate = () => {
       cancelAnimationFrame(raf); const g = full ? 2 : st[step].g;
@@ -195,7 +195,7 @@
       if (z.g) { guess[z.g] = +z.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
       if (z.a === 'list') { cancelAnimationFrame(raf); host.onclick = host.oninput = null; list(host, ck, spec); top(host); }
       if (z.a === 'next') { if (step < st.length - 1) go(step + 1); else if (at < all.length - 1) { open(host, ck, spec, all[at + 1].id); top(host); } else { host.onclick = host.oninput = null; list(host, ck, spec); top(host); } }
-      if (z.a === 'arr') { vs.arr = !vs.arr; draw(); }
+      if (z.ch) { window.MK.flip(vs, z); draw(); return; }
       if (z.a === 'zoom') { vs.zoom = !vs.zoom; draw(); }
     };
     host.onchange = null; host.oninput = e => {
