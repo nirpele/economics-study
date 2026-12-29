@@ -651,7 +651,20 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       f: L => q.As + q.Bp * Math.sqrt(L), ld: x => Math.pow(q.Bp / (2 * x), 2), warn: w.join('<br>') };
   };
   // the three points A (origin), B (short run), Q (long run)
-  const abq = (K, a, b, q, fx, fy, nx, ny) => K.pt('b', a[0], a[1], 'A', fx(a[0]), fy(a[1]), tp(NA, [[nx, fx(a[0])], [ny, fy(a[1])]])).pt('s', b[0], b[1], 'B', fx(b[0]), fy(b[1]), tp(NB, [[nx, fx(b[0])], [ny, fy(b[1])]])).pt('q', q[0], q[1], 'Q', fx(q[0]), fy(q[1]), tp(NQ, [[nx, fx(q[0])], [ny, fy(q[1])]]));
+  const abq = (K, a, b, q, fx, fy, nx, ny, mids) => { K.pt('b', a[0], a[1], 'A', fx(a[0]), fy(a[1]), tp(NA, [[nx, fx(a[0])], [ny, fy(a[1])]]));
+    (mids || []).forEach(m => m && K.pt(m.k, m.x, m.y, m.lab, fx(m.x), fy(m.y), tp(m.tip, [[nx, fx(m.x)], [ny, fy(m.y)]]))); return K.pt('s', b[0], b[1], 'B', fx(b[0]), fy(b[1]), tp(NB, [[nx, fx(b[0])], [ny, fy(b[1])]])).pt('q', q[0], q[1], 'Q', fx(q[0]), fy(q[1]), tp(NQ, [[nx, fx(q[0])], [ny, fy(q[1])]])); };
+  /* A': the first reaction, while P has not moved yet. d = the new AD at the old P; s = the new SRAS at the old P; l = only the long run moved (labor supply): the new Y_F at the old P */
+  const mid = (S, B) => {
+    const P0 = B.PB, W1 = S.q ? S.q.W : S.W, W0 = B.q ? B.q.W : B.W, far = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a / b - 1) > 1e-4;
+    const Yd = S.AD(P0), Ys = S.SR(P0, W1), d = far(Yd, B.AD(P0)), s = far(Ys, B.SR(P0, W0)), l = !d && !s && isFinite(S.YQ) && far(S.YF, B.YF);
+    const w = W1 / P0, L = S.q ? Math.pow(S.q.Bp * P0 / (2 * W1), 2) : NaN;
+    const td = "A': הביקוש כבר השתנה, ו-P עוד לא", ts = "A': מה שהפירמות רוצות לייצר לפני ש-P משתנה", tl = "A': התוצר החדש בתעסוקה מלאה, לפני ש-P משתנה";
+    const two = d && s, pt = (k, x, y, tip, lab) => ({ k, x, y, tip, lab: lab || "A'" });
+    return { d, s, l, Yd, Ys, w, L, P0, any: d || s || l, Ys_: d ? [Yd] : [],
+      adas: [d && pt('k', Yd, P0, td, two && "A'(AD)"), s && pt(d ? 'm' : 'k', Ys, P0, ts, two && "A'(SRAS)"), l && pt('l', S.YF, P0, tl)].filter(Boolean),
+      labor: s ? [pt('k', L, w, ts)] : d ? [pt('k', B.LB, B.wB, "A': הביקוש השתנה, אבל הפירמות עוד לא הגיבו")] : l ? [pt('l', S.Lf, S.ws, tl)] : [],
+      prod: s ? [pt('k', L, Ys, ts)] : d ? [pt('k', B.LB, B.YB, "A': הביקוש השתנה, אבל הפירמות עוד לא הגיבו")] : l ? [pt('l', S.Lf, S.YF, tl)] : [] };
+  };
   const yv = v => n(v, Math.abs(v) < 20000 ? 1 : 0);
   /* arrow model of a change in demand (G, T, M), split by the two offsets. The numbers are the computed Y of every stage */
   const demChain = (S, B, id, d, one) => {
@@ -673,16 +686,20 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
   /* arrow model of a technology shock. Every arrow is taken from the computed equilibrium, not assumed. */
   const stp = (nm, d) => d ? nm + (d > 0 ? '↑' : '↓') : nm + ' לא משתנה';
   const side = d => d > 0 ? 'ימינה' : 'שמאלה';
-  const techChain = (S, B, kind, d) => {
-    const at = B.PB, sr = dirOf(S.SR(at, S.q.W), B.SR(at, B.q.W)), out = [];
-    const head = kind === 'mpl' ? `${d > 0 ? 'שיפור טכנולוגי: הפריון↑' : 'נסיגה טכנולוגית: הפריון↓'} ⇒ MPL${d > 0 ? '↑' : '↓'} ⇒ L_d זזה ${side(d)}` : `תוספת קבועה לתוצר${d > 0 ? '↑' : '↓'} ⇒ MPL לא משתנה ⇒ L_d לא זזה`;
-    out.push({ h: 'טווח קצר, מ-A ל-B. השכר קבוע בהסכם', s: `${head} ⇒ באותם W ו-P מייצרים ${d > 0 ? 'יותר' : 'פחות'} ⇒ SRAS זזה ${side(sr || d)} ⇒ ${stp('P', dirOf(S.PB, B.PB))} ⇒ ${stp('Y', dirOf(S.YB, B.YB))} ⇒ ${stp('W/P', dirOf(S.wB, B.wB))} ⇒ ${stp('L', dirOf(S.LB, B.LB))}`,
-      n: `SRAS זזה ב-${n(Math.abs(S.SR(at, S.q.W) - B.SR(at, B.q.W)), 0)} יחידות תוצר כש-P = ${n(at, 2)}. ${dirOf(S.LB, B.LB) < 0 && d > 0 ? 'שים לב: בטווח הקצר התעסוקה יורדת למרות השיפור, כי המחירים ירדו ו-W עוד לא.' : ''}` });
-    if (S.temp) out.push({ h: 'טווח ארוך, מ-B ל-Q. השינוי היה זמני', s: 'הטכנולוגיה חוזרת לקדמותה ⇒ W לא משתנה ⇒ SRAS חוזרת למקומה ⇒ LRAS לא זזה ⇒ חוזרים לנקודה A (Q = A)' });
-    else if (!isFinite(S.PQ)) out.push({ h: 'טווח ארוך: אין נקודה Q', s: 'W מתעדכן ⇒ SRAS זזה עוד ימינה ⇒ AD אנכית ⇒ Y לא משתנה ⇒ המחירים ממשיכים לרדת' });
+  const techChain = (S, B, kind, d, one) => {
+    const at = B.PB, out = [], g = kind === 'W' ? -d : d, m = mid(S, B), V = x => one ? x : '', CI = S.q.cr ? 'C{+} ו-I{+}' : 'I{+}', mp = '<span class="ltr" dir="ltr">(M/P)ˢ</span>';
+    const head = kind === 'W' ? T('W{-} ⇒ W/P{-} ⇒ L{+}', g) : kind === 'mpl' ? `${d > 0 ? 'שיפור טכנולוגי: הפריון↑' : 'נסיגה טכנולוגית: הפריון↓'} ⇒ MPL${d > 0 ? '↑' : '↓'} ⇒ L_d זזה ${side(d)}` : `תוספת קבועה לתוצר${d > 0 ? '↑' : '↓'} ⇒ MPL לא משתנה ⇒ L_d לא זזה`;
+    out.push({ h: "1. הדחיפה הראשונה, לפני ש-P זז: מ-A ל-A'", s: T(`${head} ⇒ SRAS זזה {r+} ⇒ Y{+}${V(`: מ-${yv(B.YB)} ל-${yv(m.Ys)}`)}`, g), n: `זה מה שהפירמות רוצות לייצר באותו P. הביקוש עדיין ${yv(B.YB)}.` });
+    if (one) {
+      out.push({ h: "2. הקיזוז דרך המחירים, בצד ההיצע: מ-A' ל-B", s: T(`${g > 0 ? 'עודף היצע' : 'עודף ביקוש'} ⇒ P{-} ⇒ W/P{+} ⇒ L{-} ⇒ Y{-}: מ-${yv(m.Ys)} ל-${yv(S.YB)}`, g), n: 'W עוד קבוע בהסכם, לכן השכר הריאלי זז עם המחירים.' });
+      out.push({ h: '3. איך הביקוש מגיע לאותה נקודה B', s: dirOf(S.iB, B.iB) ? T(`P{-} ⇒ ${mp}{+} ⇒ i{-} ⇒ ${CI} ⇒ Y{+}: מ-${yv(B.YB)} ל-${yv(S.YB)}`, g) : T('P{-} ⇒ i לא משתנה ⇒ Y לא משתנה', g), n: `${dirOf(S.LB, B.LB) < 0 && d > 0 && kind !== 'W' ? 'שים לב: L בנקודה B נמוך מ-A למרות השיפור, כי P ירד ו-W עוד לא.' : ''}` });
+    } else out.push({ h: 'טווח קצר: כל השינויים יחד, עד B', s: `${stp('P', dirOf(S.PB, B.PB))} ⇒ ${stp('W/P', dirOf(S.wB, B.wB))} ⇒ ${stp('L', dirOf(S.LB, B.LB))} ⇒ ${stp('Y', dirOf(S.YB, B.YB))}` });
+    if (kind === 'W') { out.push({ h: '4. טווח ארוך, אחרי חידוש החוזה', s: 'השכר חוזר לרמה של שיווי המשקל ⇒ חוזרים לנקודה A (Q = A)' }); return out; }
+    if (S.temp) out.push({ h: '4. טווח ארוך, מ-B ל-Q. השינוי היה זמני', s: 'הטכנולוגיה חוזרת לקדמותה ⇒ W לא משתנה ⇒ SRAS חוזרת למקומה ⇒ LRAS לא זזה ⇒ חוזרים לנקודה A (Q = A)' });
+    else if (!isFinite(S.PQ)) out.push({ h: '4. טווח ארוך: אין נקודה Q', s: 'W מתעדכן ⇒ SRAS זזה עוד ימינה ⇒ AD אנכית ⇒ Y לא משתנה ⇒ המחירים ממשיכים לרדת' });
     else {
       const s2 = dirOf(S.SRQ(at), S.SR(at, S.q.W));
-      out.push({ h: 'טווח ארוך, מ-B ל-Q. השכר מתעדכן', s: `W מתעדכן ⇒ ${stp('(W/P)*', dirOf(S.ws, B.ws))} ⇒ ${stp('L*', dirOf(S.Lf, B.Lf))} ⇒ LRAS זזה ${side(dirOf(S.YF, B.YF))}${s2 ? ` ⇒ SRAS זזה עוד ${side(s2)}` : ''} ⇒ ${stp('P', dirOf(S.PQ, B.PB))}${dirOf(S.PQ, B.PB) ? ' בטווח הארוך' : ''} ⇒ Y מגיע ל-Y_F החדש`,
+      out.push({ h: '4. טווח ארוך, אחרי חידוש החוזה: מ-B ל-Q', s: `W מתעדכן ⇒ ${stp('(W/P)*', dirOf(S.ws, B.ws))} ⇒ ${stp('L*', dirOf(S.Lf, B.Lf))} ⇒ LRAS זזה ${side(dirOf(S.YF, B.YF))}${s2 ? ` ⇒ SRAS זזה עוד ${side(s2)}` : ''} ⇒ ${stp('P', dirOf(S.PQ, B.PB))}${dirOf(S.PQ, B.PB) ? ' בטווח הארוך' : ''} ⇒ Y מגיע ל-Y_F החדש${V(`: מ-${yv(S.YB)} ל-${yv(S.YF)}`)}`,
         n: kind === 'add' && S.lsk !== 'h' ? `W יורד או עולה בדיוק באחוז של P (${pc(S.PQ / B.PB - 1, 1)}), כי W/P חוזר ל-${n(S.ws, 1)}.` : '' });
     }
     return out;
@@ -721,48 +738,51 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     panels: [
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.45, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(0.14 * B.YF, (hi - lo) * 1.1);
-        // A': the new AD at the old P. This is Y after the first offset (K'), before the prices rise
-        const Yk = S.AD(B.PB), mk = Math.abs(Yk / B.AD(B.PB) - 1) > 1e-4;
-        const K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, mk ? Yk - 0.06 * B.YF : Infinity)), xmax: Math.max(hi + pad, mk ? Yk + 0.08 * B.YF : 0), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS);
+        const md = mid(S, B), xs = md.adas.map(z => z.x);
+        const K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, ...xs.map(x => x - 0.06 * B.YF))), xmax: Math.max(hi + pad, ...xs.map(x => x + 0.08 * B.YF)), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS);
         const s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
         K.pair('fx', B.AD, S.AD, 0.15, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
         if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' });
-        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], yv, v => n(v, 3), 'Y', 'P');
-        if (mk) K.pt('k', Yk, B.PB, "A'", yv(Yk), n(B.PB, 3), tp("A': AD כבר זזה, ו-P עוד לא. לפני הקיזוז השני", [['Y', yv(Yk)], ['P', n(B.PB, 3)]]));
+        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], yv, v => n(v, 3), 'Y', 'P', md.adas);
         return K.svg();
       } },
       { t: 'IS-LM: מה קורה לריבית', draw(S, B) {
-        const ym = Math.max(0.1, S.iB * 1.7, (S.iQ || 0) * 1.7, B.iB * 1.7), xm = Math.max(S.YF, S.YB, B.YB) * 1.4;
-        const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS), l0 = Y => lmI(B.q, B.sB, Y), l1 = Y => lmI(S.q, S.sB, Y);
+        // K = the shift of IS at the old interest rate (no offset). A' = the new IS and M at the old P (after the first offset)
+        const md = mid(S, B), sA = islm({ ...S.q, P: B.PB }), Y0 = S.K * (S.sB.A - S.sB.R * B.iB), isK = !B.sB.trap && Math.abs(Y0 / B.YB - 1) > 1e-4;
+        const mids = [isK && { k: 'm', x: Y0, y: B.iB, lab: 'K', tip: 'K: התזוזה של IS כש-i עוד לא זז. בלי שום קיזוז' }, md.any && { k: md.l ? 'l' : 'k', x: md.d ? md.Yd : B.YB, y: md.d ? sA.i : B.iB, lab: "A'", tip: md.d ? "A': אחרי הקיזוז הראשון (הריבית). P עוד לא זז" : "A': הביקוש עוד לא השתנה, כי P עוד לא זז" }].filter(Boolean);
+        const near = (v, f, w) => { const l = v.filter(isFinite), a = Math.min(...l), b = Math.max(...l), sp = Math.max((b - a) * f, b * w); return [Math.max(0, a - sp), b + sp]; };
+        const [x0, xm] = near([B.YB, S.YB, S.YQ, ...mids.map(z => z.x)], 0.45, 0.12); let [y0, ym] = near([B.iB, S.iB, S.iQ, ...mids.map(z => z.y)], 0.9, 0.25); if (Math.min(B.iB, S.iB) < 1e-6) { y0 = 0; ym = Math.max(ym, 0.05); }
+        const K = MK.kit({ xmin: x0, xmax: xm, ymin: y0, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS), l0 = Y => lmI(B.q, B.sB, Y), l1 = Y => lmI(S.q, S.sB, Y), lA = Y => lmI(S.q, sA, Y);
         const isp = s => Array.from({ length: 141 }, (_, k) => { const i = ym * k / 140; return [s.K * (s.A - s.R * i), i]; });
         K.pair('path', isp(B.sB), isp(S.sB), 0, 0, { c: 1, lab: 'IS' }).pair('fn', l0, l1, 0, xm, { c: 2, lab: 'LM' });
+        if (md.d) K.extra('fn', lA, [l0, l1], 0, xm, { c: 'var(--mk-k)', w: 2, lab: "LM'" });
         if (isFinite(S.PQ)) K.extra('fn', Y => lmI(S.q, S.sQ, Y), [l0, l1], 0, xm, { c: 4, lab: 'LM₂' });
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>' });
-        abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], v => n(v, 0), v => pc(v, 2), 'Y', 'i');
+        abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], yv, v => pc(v, 2), 'Y', 'i', mids);
         return K.svg();
       } },
       { t: 'שוק העבודה', draw(S, B) {
-        const ws = [B.wB, S.wB, S.wQ].filter(isFinite), Ls = [B.LB, S.LB, S.LQ].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65, top = Math.max(...Ls);
+        const ma = mid(S, B).labor[0] || {}, ws = [B.wB, S.wB, S.wQ, ma.y].filter(isFinite), Ls = [B.LB, S.LB, S.LQ, ma.x].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65, top = Math.max(...Ls);
         const K = MK.kit({ xmin: Math.max(0, Math.min(...Ls) - top * 0.5), xmax: top * 1.55, ymin: w0, ymax: wm, xl: 'L', yl: 'W/P' }, VS), lb = 'L<tspan font-size="10">s</tspan>';
         K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' });
         if (S.lsk === 'v') K.one('v', S.L0, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', S.w0, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.pair('fx', x => B.q.s * x, x => S.q.s * x, w0, wm, { c: 2, lab: lb });
-        abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, 1), 'L', 'W/P');
+        abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, Math.abs(v) < 20 ? 2 : 1), 'L', 'W/P', mid(S, B).labor);
         return K.svg();
       } },
       { t: 'פונקציית הייצור', draw(S, B) {
-        const Ls = [B.LB, S.LB, S.LQ].filter(isFinite), top = Math.max(...Ls), l0 = Math.max(0, Math.min(...Ls) - top * 0.6), l1 = top * 1.6, ys = [B.f(l0), S.f(l0), B.f(l1), S.f(l1)];
+        const Ls = [B.LB, S.LB, S.LQ, (mid(S, B).prod[0] || {}).x].filter(isFinite), top = Math.max(...Ls), l0 = Math.max(0, Math.min(...Ls) - top * 0.6), l1 = top * 1.6, ys = [B.f(l0), S.f(l0), B.f(l1), S.f(l1)];
         const K = MK.kit({ xmin: l0, xmax: l1, ymin: Math.min(...ys), ymax: Math.max(...ys) * 1.02, xl: 'L', yl: 'Y' }, VS);
         K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)' });
-        abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), v => n(v, 0), 'L', 'Y');
+        abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), yv, 'L', 'Y', mid(S, B).prod);
         return K.svg();
       } }
     ],
     table(S, B) {
-      const r = (lab, a, b, c, f) => { const d1 = dirOf(b, a), d2 = dirOf(c, a); return `<tr><th>${lab}</th><td class="n">${f(a)}</td><td class="n">${f(b)} <span class="${d1 > 0 ? 'u' : d1 < 0 ? 'd' : ''}">${AR(d1)}</span></td><td class="n">${f(c)} <span class="${d2 > 0 ? 'u' : d2 < 0 ? 'd' : ''}">${AR(d2)}</span></td></tr>`; };
-      return `<table><tr><th></th><th>A מוצא</th><th>B טווח קצר</th><th>Q טווח ארוך</th></tr>${[
-        r('תוצר Y', B.YB, S.YB, S.YQ, v => n(v, 0)), r('רמת מחירים P', B.PB, S.PB, S.PQ, v => n(v, 3)), r('ריבית i', B.iB, S.iB, S.iQ, v => pc(v, 2)),
-        r('שכר נומינלי W', B.q.W, S.q.W, S.WQ, v => n(v, 1)), r('שכר ריאלי W/P', B.wB, S.wB, S.wQ, v => n(v, 2)), r('תעסוקה L', B.LB, S.LB, S.Lf, v => n(v, 1)), r('C + I', B.CIB, S.CIB, S.CIQ, v => n(v, 0))].join('')}</table>`;
+      const m = mid(S, B), sA = islm({ ...S.q, P: B.PB }), r = (lab, a, b, c, f, k) => { const d1 = dirOf(b, a), d2 = dirOf(c, a); return `<tr><th>${lab}</th><td class="n">${f(a)}</td>${m.any ? `<td class="n">${f(k)}</td>` : ''}<td class="n">${f(b)} <span class="${d1 > 0 ? 'u' : d1 < 0 ? 'd' : ''}">${AR(d1)}</span></td><td class="n">${f(c)} <span class="${d2 > 0 ? 'u' : d2 < 0 ? 'd' : ''}">${AR(d2)}</span></td></tr>`; };
+      return `<table><tr><th></th><th>A מוצא</th>${m.any ? "<th>A' לפני ש-P זז</th>" : ''}<th>B טווח קצר</th><th>Q טווח ארוך</th></tr>${[
+        r('תוצר Y', B.YB, S.YB, S.YQ, yv, m.d ? m.Yd : m.s ? m.Ys : S.YF), r('רמת מחירים P', B.PB, S.PB, S.PQ, v => n(v, 3), B.PB), r('ריבית i', B.iB, S.iB, S.iQ, v => pc(v, 2), m.d ? sA.i : B.iB),
+        r('שכר נומינלי W', B.q.W, S.q.W, S.WQ, v => n(v, Math.abs(v) < 20 ? 2 : 1), m.l ? S.ws * B.PB : S.q.W), r('שכר ריאלי W/P', B.wB, S.wB, S.wQ, v => n(v, 2), m.l ? S.ws : m.w), r('תעסוקה L', B.LB, S.LB, S.Lf, v => n(v, 1), m.l ? S.Lf : m.L), r('C + I', B.CIB, S.CIB, S.CIQ, yv, m.d ? sA.CI : B.CIB)].join('')}</table>`;
     },
     result: [['Y בקצר', 'YB', v => n(v, 0)], ['P בקצר', 'PB', v => n(v, 3)], ['i בקצר', 'iB', v => pc(v, 2)], ['Y בארוך', 'YQ', v => n(v, 0)], ['P בארוך', 'PQ', v => n(v, 3)], ['W בארוך', 'WQ', v => n(v, 1)], ['i בארוך', 'iQ', v => pc(v, 2)]],
     idle: () => [{ h: 'AD יורדת', s: 'P↓ ⇒ <span class="ltr" dir="ltr">(M/P)ˢ↑</span> ⇒ i↓ ⇒ C↑ + I↑ ⇒ Y↑' }, { h: 'SRAS עולה (W קבוע)', s: 'P↑ ⇒ W/P↓ ⇒ L↑ ⇒ Y↑' }, { h: 'LRAS אנכית', s: 'W מתעדכן ⇒ W/P = (W/P)* ⇒ Y = Y_F' }],
@@ -777,13 +797,14 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
           out.push(...demChain(S, B, id, d, ch.length === 1));
           out.push({ h: '3. טווח ארוך, אחרי חידוש החוזה: ניטרליות הכסף', s: T('W מתעדכן ⇒ SRAS זזה {r-} ⇒ P{+} ו-W{+} באותו אחוז כמו M ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span> חוזר ⇒ i, Y, C + I חוזרים לקדמותם', d) });
         } else if (id === 'W') {
-          out.push({ h: 'טווח קצר: זעזוע בשכר', s: T('W{+} ⇒ W/P{+} ⇒ L{-} ⇒ SRAS זזה {r-} ⇒ P{+} ⇒ Y{-} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{-} ⇒ i{+}', d) });
-          out.push({ h: 'טווח ארוך', s: 'השכר חוזר לרמה של שיווי המשקל ⇒ חוזרים לנקודה A (Q = A)' });
+          out.push(...techChain(S, B, 'W', d, ch.length === 1));
         } else if (id === 'Bp' || id === 'As') {
-          out.push(...techChain(S, B, id === 'Bp' ? 'mpl' : 'add', d));
+          out.push(...techChain(S, B, id === 'Bp' ? 'mpl' : 'add', d, ch.length === 1));
         } else if (id === 's') {
-          out.push({ h: 'טווח קצר: היצע העבודה', s: 'SRAS לא זזה ⇒ P לא משתנה', n: 'W קבוע והתעסוקה נקבעת לפי הביקוש לעבודה. לכן B נמצאת על A.' });
-          out.push({ h: 'טווח ארוך (מ-B ל-Q)', s: T('היצע עבודה{+} ⇒ (W/P)*{-} ⇒ L*{+} ⇒ Y_F{+} (LRAS זזה {r+}) ⇒ P{-} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{+} ⇒ i{-} ⇒ C{+} ו-I{+}', d), n: 'W משתנה באחוז גדול יותר מ-P, כי גם השכר הריאלי זז לאותו כיוון.' });
+          out.push({ h: '1. טווח קצר: B נשארת על A', s: 'SRAS לא זזה ⇒ P לא משתנה', n: 'W קבוע והתעסוקה נקבעת לפי הביקוש לעבודה. לכן B נמצאת על A.' });
+          const o1 = ch.length === 1, CI = S.q.cr ? 'C{+} ו-I{+}' : 'I{+}';
+          out.push({ h: "2. חידוש החוזה, לפני ש-P זז: מ-A ל-A'", s: T(`היצע עבודה{+} ⇒ (W/P)*{-} ⇒ L*{+} ⇒ LRAS זזה {r+} ⇒ Y{+}${o1 ? `: מ-${yv(B.YB)} ל-${yv(S.YF)}` : ''}`, d), n: `זה מה שהפירמות רוצות לייצר בשכר החדש. הביקוש עדיין ${yv(B.YB)}.` });
+          out.push({ h: "3. הקיזוז דרך המחירים: מ-A' ל-Q", s: T(`${d > 0 ? 'עודף היצע' : 'עודף ביקוש'} ⇒ P{-} ⇒ <span class="ltr" dir="ltr">(M/P)ˢ</span>{+} ⇒ i{-} ⇒ ${CI} ⇒ Y{+}${o1 ? `: הביקוש מ-${yv(B.YB)} ל-${yv(S.YF)}` : ''}`, d), n: 'W משתנה באחוז גדול יותר מ-P, כי גם השכר הריאלי זז לאותו כיוון.' });
         } else {
           const nm = { c: 'הנטייה השולית לצרוך', br: 'רגישות ההשקעה לריבית', k: 'רגישות הביקוש לכסף לתוצר', h: 'רגישות הביקוש לכסף לריבית' }[id];
           out.push({ h: nm, s: `שינוי בשיפוע של IS או של LM ⇒ AD משתנה ⇒ ראה את A ⇐ B ⇐ Q בגרף` });
@@ -855,27 +876,27 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     panels: [
       { t: 'AD-AS: לאן SRAS זזה', draw(S, B) {
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.35, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(12000, (hi - lo) * 1.1);
-        const K = MK.kit({ xmin: lo - pad, xmax: hi + pad, ymin: Math.min(...pts) * 0.55, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
+        const xs = mid(S, B).adas.map(z => z.x), K = MK.kit({ xmin: Math.min(lo - pad, ...xs.map(x => x * 0.95)), xmax: Math.max(hi + pad, ...xs.map(x => x * 1.05)), ymin: Math.min(...pts) * 0.55, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
         // with a vertical AD the two solid lines stand on each other: draw LRAS wide and AD on top of it
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', w: S.trap ? 7 : 2.8 });
         K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
         if (isFinite(S.PQ)) K.extra('fx', S.SRQ, [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
-        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P');
+        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P', mid(S, B).adas);
         return K.svg();
       } },
       { t: 'פונקציית הייצור: מה הטכנולוגיה שינתה', draw(S, B) {
         const Ls = [B.LB, S.LB, S.LQ].filter(isFinite), l0 = Math.max(0, Math.min(...Ls) - 170), l1 = Math.max(...Ls) + 170;
         const ys = [B.f(l0), S.f(l0), B.f(l1), S.f(l1)], K = MK.kit({ xmin: l0, xmax: l1, ymin: Math.min(...ys), ymax: Math.max(...ys) * 1.02, xl: 'L', yl: 'Y' }, VS);
         K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)' });
-        abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), v => n(v, 0), 'L', 'Y');
+        abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), yv, 'L', 'Y', mid(S, B).prod);
         return K.svg();
       } },
       { t: 'שוק העבודה', draw(S, B) {
-        const ws = [B.wB, S.wB, S.wQ].filter(isFinite), Ls = [B.LB, S.LB, S.LQ].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65;
+        const ma = mid(S, B).labor[0] || {}, ws = [B.wB, S.wB, S.wQ, ma.y].filter(isFinite), Ls = [B.LB, S.LB, S.LQ, ma.x].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65;
         const K = MK.kit({ xmin: Math.max(0, Math.min(...Ls) - 130), xmax: Math.max(...Ls) + 150, ymin: w0, ymax: wm, xl: 'L', yl: 'W/P' }, VS);
         K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' });
         const lb = 'L<tspan font-size="10">s</tspan>'; if (S.lsk === 'v') K.one('v', 256, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', 128, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.one('fx', v => 2 * v, w0, wm, { c: 2, w: 2.8, lab: lb });
-        abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, 1), 'L', 'W/P');
+        abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, Math.abs(v) < 20 ? 2 : 1), 'L', 'W/P', mid(S, B).labor);
         return K.svg();
       } }
     ],
@@ -889,7 +910,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     idle: () => [{ h: 'שיפור שמעלה את MPL', s: 'שיפור טכנולוגי: הפריון↑ ⇒ MPL↑ ⇒ L_d זזה ימינה ⇒ SRAS זזה ימינה' }, { h: 'שיפור קבוע', s: 'תוספת קבועה לתוצר↑ ⇒ MPL לא משתנה ⇒ L_d לא זזה ⇒ SRAS זזה ימינה' }],
     chain(S, B, ch, P, base) {
       const out = [];
-      ch.forEach(c => { if (c.id === 'Bp' || c.id === 'add') out.push(...techChain(S, B, c.id === 'Bp' ? 'mpl' : 'add', c.d)); else out.push(...CF.gen.chain(S, B, [c], P, base)); });
+      ch.forEach(c => { if (c.id === 'Bp' || c.id === 'add') out.push(...techChain(S, B, c.id === 'Bp' ? 'mpl' : 'add', c.d, ch.length === 1)); else out.push(...CF.gen.chain(S, B, [c], P, base)); });
       return out;
     },
     tasks: [
@@ -1135,19 +1156,21 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       { t: 'AD-AS: המוצא A, טווח קצר B, טווח ארוך Q', draw(S, B) {
         if (S.nos) { const pm = Math.max(S.PB, B.PB) * 2, xm = Math.max(S.YB, B.YB) * 1.9, K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS); K.pair('fx', B.AD, S.AD, pm / 40, pm, { c: 1, lab: 'AD', at: 'start' }); ends(K, B.YB, B.PB, S.YB, S.PB, v => n(v, 0), v => n(v, 2), 'Y', 'P'); return K.svg(); }
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.45, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(0.14 * B.YF, (hi - lo) * 1.1);
-        const K = MK.kit({ xmin: Math.max(0, lo - pad), xmax: hi + pad, ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.W), s1 = Pv => S.SR(Pv, S.W);
+        const xs = mid(S, B).adas.map(z => z.x), K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, ...xs.map(x => x * 0.95))), xmax: Math.max(hi + pad, ...xs.map(x => x * 1.05)), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.W), s1 = Pv => S.SR(Pv, S.W);
         K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
         if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' });
-        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P');
+        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P', mid(S, B).adas);
         return K.svg();
       } },
-      { t: 'IS-LM עם i = i* (נקודה B)', draw(S, B) {
-        const xm = Math.max(S.YF || 0, S.YB, B.YB) * 1.35, ym = Math.max(0.1, S.iB * 2.2, B.iB * 2.2);
-        const K = MK.kit({ xmin: Math.min(100000, S.YB * 0.7, B.YB * 0.7), xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
-        const isF = s => Y => (s.co.A0 + s.Gv - s.co.oneMPE * Y + s.co.xq * s.b.q) / s.co.Rr, lmF = s => Y => (s.co.L0 + s.co.k * Y - s.b.M / s.b.P) / s.co.hh;
-        K.pair('fn', isF(B), isF(S), 0, xm, { c: 1, lab: 'IS', at: 'start' }).pair('fn', lmF(B), lmF(S), 0, xm, { c: 2, lab: 'LM' }).pair('h', B.iB, S.iB, 0, 0, { c: 4, w: 2, lab: 'i*' });
-        K.pt('b', B.YB, B.iB, 'A', n(B.YB, 0), pc(B.iB, 2), tp(NA, [['Y', n(B.YB, 0)], ['i', pc(B.iB, 2)]])).pt('s', S.YB, S.iB, 'B', n(S.YB, 0), pc(S.iB, 2), tp(NB, [['Y', n(S.YB, 0)], ['i', pc(S.iB, 2)]]));
+      { t: 'IS-LM עם i = i*', draw(S, B) {
+        const md = S.nos ? { any: false } : mid(S, B), xk = md.d ? md.Yd : B.YB, ys = [S.YB, B.YB, S.YQ, xk].filter(isFinite), hw = Math.max(Math.max(...ys) - Math.min(...ys), 0.08 * B.YB), xm = Math.max(...ys) + hw * 0.7, ym = Math.max(0.1, S.iB * 2.2, B.iB * 2.2);
+        const K = MK.kit({ xmin: Math.max(0, Math.min(...ys) - hw * 0.7), xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
+        const isF = (s, b = s.b) => Y => (s.co.A0 + s.Gv - s.co.oneMPE * Y + s.co.xq * b.q) / s.co.Rr, lmF = (s, b = s.b) => Y => (s.co.L0 + s.co.k * Y - b.M / b.P) / s.co.hh;
+        K.pair('fn', isF(B), isF(S), 0, xm, { c: 1, lab: 'IS', at: 'start' }).pair('fn', lmF(B), lmF(S), 0, xm, { c: 2, lab: 'LM' }).pair('h', B.iB, S.iB, 0, 0, { c: 'm', w: 2, lab: 'i*' });
+        if (!S.nos && isFinite(S.PQ)) K.extra('fn', isF(S, S.qd), [isF(B), isF(S)], 0, xm, { c: 4, lab: 'IS₂', at: 'start' }).extra('fn', lmF(S, S.qd), [lmF(B), lmF(S)], 0, xm, { c: 4, lab: 'LM₂' });
+        if (S.nos) K.pt('b', B.YB, B.iB, 'A', n(B.YB, 0), pc(B.iB, 2)).pt('s', S.YB, S.iB, 'B', n(S.YB, 0), pc(S.iB, 2));
+        else abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], v => n(v, 0), v => pc(v, 2), 'Y', 'i', md.any ? [{ k: md.l ? 'l' : 'k', x: xk, y: md.d ? S.iB : B.iB, lab: "A'", tip: "A': P עוד לא זז" }] : []);
         return K.svg();
       } }
     ],

@@ -4,11 +4,11 @@
    Curve names and point names are placed so that they do not cover each other. */
 (function () {
   'use strict';
-  const COL = { b: 'var(--gaxis)', s: 'var(--mk-s)', q: 'var(--g4)', k: 'var(--mk-k)' };
+  const COL = { b: 'var(--gaxis)', s: 'var(--mk-s)', q: 'var(--g4)', k: 'var(--mk-k)', m: 'var(--mk-m)', l: 'var(--mk-k)' };
   document.head.insertAdjacentHTML('beforeend', `<style>
-  :root{--mk-s:#c2187a;--mk-k:#0b7f86}
-  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--mk-s:#ff7ac0;--mk-k:#4fd1d9}}
-  :root[data-theme="dark"]{--mk-s:#ff7ac0;--mk-k:#4fd1d9}
+  :root{--mk-s:#c2187a;--mk-k:#0b7f86;--mk-m:#a8530a}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--mk-s:#ff7ac0;--mk-k:#4fd1d9;--mk-m:#fbb040}}
+  :root[data-theme="dark"]{--mk-s:#ff7ac0;--mk-k:#4fd1d9;--mk-m:#fbb040}
   .mk-bar{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px;margin:10px 0}
   .mk-leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px;align-items:center}
   .mk-leg span{display:inline-flex;align-items:center;gap:7px}
@@ -36,11 +36,11 @@
 
   const hid = (st, k) => !!(st.hide && st.hide[st.pi] && st.hide[st.pi][k]);
   const nice = s => String(s).replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '<sub>$1</sub>');
-  const newState = (o = {}) => ({ b: true, s: true, q: true, k: true, zoom: false, hide: {}, same: true, near: false, ...o });
+  const newState = (o = {}) => ({ b: true, s: true, q: true, k: true, m: true, l: true, zoom: false, hide: {}, same: true, near: false, ...o });
 
   function kit(o, st) {
     st.items = [];
-    const G = StPanel({ ...o, w: o.w || st.w, h: o.h || st.h, pb: o.pb || (st.h ? 58 : 70) });
+    const G = StPanel({ ...o, xn: o.xn || (st.w && st.w < 450 ? 4 : 6), w: o.w || st.w, h: o.h || st.h, pb: o.pb || (st.h ? (st.w && !st.same ? 76 : 58) : 70) });
     const [x0, xm, y0, ym] = G.box, L = G.pl, R = G.W - G.pr, T = G.pt0, Bt = G.H - G.pb;
     const inX = x => x >= x0 - 1e-9 && x <= xm + Math.abs(xm) * 1e-6, inY = y => y >= y0 - 1e-9 && y <= ym + Math.abs(ym) * 1e-6;
     const P = [], LB = [], boxes = [], samp = [], bare = [];
@@ -103,7 +103,7 @@
       one(type, f, a, b, q = {}) { put(sample(type, f, a, b), { w: 1.4, ...q }); return api; },
       area(pts, q) { G.area(pts, q); return api; },
       seg(x1, y1, x2, y2, q) { G.line(x1, y1, x2, y2, q); return api; },
-      /* k: 'b' origin, 'k' after the change while P has not moved yet, 's' after the change, 'q' long run */
+      /* k: 'b' origin, 'k' after the change while P has not moved yet ('m' a second such point, 'l' the same but after B), 's' after the change, 'q' long run */
       pt(k, x, y, lab, lx, ly, tip) { if (k === 'q' && st.noQ) return api; if (isFinite(x) && isFinite(y)) P.push({ k, x, y, lab, lx, ly, tip }); return api; },
       free(x, y, lab, q = {}) { G.pt(x, y, '', q); if (lab && inX(x) && inY(y)) { const a = [G.X(x), G.Y(y)]; api._free = (api._free || []).concat([{ a, lab, c: q.tc || q.c || 'a', tip: q.tip }]); boxes.push([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6]); } return api; },
       note(x, y, s, q) { G.label(x, y, s, q); return api; },
@@ -143,7 +143,7 @@
         G.hy = Y.map(e => e.y);
         Y.forEach(e => { const w = tw(e.t, 12) + 8; pill(Math.max(2, L - w - 3), e.y - 8, w, e.t, e.c); });
         // arrows between the points
-        const seq = o.noArrow ? [] : ['b', 'k', 's', 'q'].map(k => { const g = grp.find(z => z.m.some(p => p.k === k)); return g && { a: g.a, k, g }; }).filter(Boolean);
+        const seq = o.noArrow ? [] : ['b', 'm', 'k', 's', 'l', 'q'].map(k => { const g = grp.find(z => z.m.some(p => p.k === k)); return g && { a: g.a, k, g }; }).filter(Boolean);
         for (let k = 1; k < seq.length; k++) {
           const back = seq.slice(0, k - 1).some(z => z.g === seq[k].g); let a = seq[k - 1].a, b = seq[k].a; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 30) continue;
           const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], c = COL[seq[k].k];
