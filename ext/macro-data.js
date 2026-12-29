@@ -74,7 +74,7 @@
   /* ---------- the data card ---------- */
   D.dataHtml = (cfg, P, base, ds) => {
     if (!cfg.data) return '';
-    const a = cfg.data(P, ds), b = cfg.data(base, ds);
+    const a = cfg.data(P, ds, base), b = cfg.data(base, ds, base);
     return `<div class="dd">${a.map(([g, rows], i) => `${g ? `<h4>${g}</h4>` : ''}${rows.map(([l, x], j) => `<div class="r${b[i] && b[i][1][j] && b[i][1][j][1] !== x ? ' ch' : ''}"><span>${rich(l)}</span><span>${/[\u05d0-\u05ea]/.test(x) ? x : rich($(x))}</span></div>`).join('')}`).join('')}${ds && ds.note ? `<p class="small">${rich(ds.note)}</p>` : ''}</div>`;
   };
   /* ---------- the solution ---------- */
@@ -90,8 +90,8 @@
     const aft = c.view === 'a', tidy = L => L.map(([t, l, g]) => [t, l.filter(Boolean), g]).filter(z => z[1].length);
     const bar = `<div class="so-v" role="group" aria-label="איזה פתרון להציג"><button type="button" data-sv="b" class="${aft ? '' : 'on'}" aria-pressed="${!aft}">בלי שינוי</button><button type="button" data-sv="a" class="${aft ? 'on' : ''}" aria-pressed="${aft}">עם שינוי</button></div>`;
     if (aft && !c.two) return `<div class="so">${bar}<p>${c.pick ? 'בחר שינוי, או הזז סליידר למעלה:' : 'הזז סליידר למעלה, וכאן יופיע מה צריך לפתור.'}</p>${c.pick ? `<div class="dyn-bar">${c.pick}</div>` : ''}</div>`;
-    const old = tidy(cfg.sol(c.S0, c.P0, ds, false)); let L = old.map(z => [z]);
-    if (aft) L = tidy(cfg.sol(S, P, ds, true)).map(z => [z, old.find(o => solKey(o[0]) === solKey(z[0]))]).filter(([z, was]) => !(was && JSON.stringify(was) === JSON.stringify(z)));
+    const old = tidy(cfg.sol(c.S0, c.P0, ds, false, c.P0)); let L = old.map(z => [z]);
+    if (aft) L = tidy(cfg.sol(S, P, ds, true, c.P0)).map(z => [z, old.find(o => solKey(o[0]) === solKey(z[0]))]).filter(([z, was]) => !(was && JSON.stringify(was) === JSON.stringify(z)));
     let grp = '';
     const steps = L.map(([[t, l, g], was], i) => {
       const key = solKey(t), k = lastEq(l), r = k < 0 ? l[l.length - 1] : l[k], calc = l.slice(0, k < 0 ? l.length - 1 : k), tail = k < 0 ? '' : l.slice(k + 1).map(solLine).join(''), o = was ? was[1][lastEq(was[1])] : '';
@@ -179,24 +179,30 @@
     [`טווח קצר: W = ${v4(P.W)}, P = ${v4(P.P)}`, [E(`\\frac{W}{P} = ${v2(S.w)}`), 'התעסוקה לפי הביקוש לעבודה:', E(`L = ${v2(S.L)},  Y = ${v2(S.Y)}`)]]];
 
   /* 6 */
-  CF.gen.data = P => { const Z = CF.gen.compute(P), q = Z.q; return [goods(q), money(q), ['ייצור ועבודה', [['ייצור', prodF(q.As, q.Bp)], ['היצע עבודה', P.ls === 'v' ? 'L = ' + v2(Z.L0) : P.ls === 'h' ? 'W/P = ' + v2(Z.w0) : 'L_s = ' + sum([[q.s, '(W/P)']])], ['שכר בהסכם', 'W = ' + v4(q.W)]]]]; };
-  CF.gen.find = 'Y, P, W ו-i, קודם בטווח הקצר ואחר כך בטווח הארוך.';
+  // W is not a given: it is found from the equilibrium before the change. It is shown as data only when the wage itself was changed, or in the liquidity trap, where P and W cannot be found without it
+  const foundW = b => { if (!b) return false; const Z = CF.gen.compute(b); return isFinite(Z.WQ) && !Z.sB.trap && Math.abs(Z.WQ / Z.q.W - 1) < 1e-4; };
+  CF.gen.data = (P, ds, b) => { const Z = CF.gen.compute(P), q = Z.q; return [goods(q), money(q), ['ייצור ועבודה', [['ייצור', prodF(q.As, q.Bp)], ['היצע עבודה', P.ls === 'v' ? 'L = ' + v2(Z.L0) : P.ls === 'h' ? 'W/P = ' + v2(Z.w0) : 'L_s = ' + sum([[q.s, '(W/P)']])], ...(foundW(b) && P.W === b.W ? [] : [['שכר בהסכם', 'W = ' + v4(q.W)]])]]]; };
+  CF.gen.find = 'Y, P, W ו-i בשיווי משקל. אחרי שינוי: קודם בטווח הקצר, ואז בטווח הארוך.';
   // Y = A0 + sr·P meets Y = a + b/P
   const cross = (A0, sr, a, b, Pv, Yv) => { const m = +(A0 - a).toFixed(2), c = +b.toFixed(2), d = m * m + 4 * sr * c; return ['משווים בין שתי הנוסחאות:', E(`${sum([[A0], [sr, 'P']])} = ${v2(a)} + \\frac{${v2(b)}}{P}`), 'כופלים ב-P ומעבירים הכול לצד אחד:', E(`${sum([[sr, 'P^2'], [m, 'P'], [-c]])} = 0`), 'נוסחת השורשים. קודם השורש עצמו:', E(`\\sqrt{${v2(Math.abs(m))}^2 + 4·${v2(sr)}·${v2(c)}} = ${v2(Math.sqrt(d))}`), 'לוקחים את התשובה החיובית:', E(`P = \\frac{${v2(-m)} + ${v2(Math.sqrt(d))}}{2·${v2(sr)}} = ${v5(Pv)}`), 'מציבים את P ב-SRAS:', E(`Y = ${sum([[A0], [sr, '·' + v5(Pv)]])}`), E(`P = ${n(Pv, 3)},  Y = ${n(Yv, 0)}`)]; };
   window.SOLK = { E, sum, v2, v4, v5, pct, n, labStep, srStep, cross };
-  CF.gen.sol = (S, P, ds, aft) => {
+  CF.gen.sol = (S, P, ds, aft, b0) => {
+    const own = foundW(b0) && P.W === b0.W; // W was found, not given
     const q = S.q, lr = S.lr, ok = isFinite(S.PQ), [a, b] = adOf(q, S.sB), sr = +(q.Bp * q.Bp / 2 / q.W).toFixed(2), trap = S.sB.trap, b2 = +(q.As - a).toFixed(2), c2 = +b.toFixed(2), D1 = 'הביקוש המצרפי', K1 = 'טווח קצר (נקודה B)', Q1 = 'טווח ארוך (נקודה Q)';
     const g = (z, t) => [z[0], z[1], t], yT = E(`Y = \\frac{${v4(S.sB.A)}}{${v4(1 - S.sB.MPE)}} = ${v2(S.sB.K * S.sB.A)}`);
-    const L = [g(isStep(q, S.sB), D1), g(lmStep(q), D1), trap ? ['מחברים את IS ו-LM: עקומת AD', ['הריבית כבר 0 ולא יכולה לרדת. לכן P לא משפיע על Y, ו-AD אנכית. מציבים i = 0 ב-IS:', yT], D1] : g(adStep(q, S.sB), D1), g(srStep(q.As, q.Bp, q.W), K1)];
+    const L = [g(isStep(q, S.sB), D1), g(lmStep(q), D1), trap ? ['מחברים את IS ו-LM: עקומת AD', ['הריבית כבר 0 ולא יכולה לרדת. לכן P לא משפיע על Y, ו-AD אנכית. מציבים i = 0 ב-IS:', yT], D1] : g(adStep(q, S.sB), D1)];
+    const sr0 = srStep(q.As, q.Bp, q.W); if (own) sr0[1][0] = `בטווח הקצר W קבוע בהסכם, ברמה של שיווי המשקל שלפני השינוי: W = ${v4(q.W)}. הפירמה מעסיקה עד שהתפוקה השולית שווה לשכר הריאלי:`;
+    const last = own && !aft; if (!last) L.push(g(sr0, K1)); // without a change W is found first, and only then SRAS
     if (aft && !isFinite(S.PB)) L.push(['איפה SRAS פוגשת את AD: המחירים והתוצר', ['העקומות לא נפגשות עם המספרים האלה. החזר את הסליידר.'], K1]);
-    else if (aft) L.push(['איפה SRAS פוגשת את AD: המחירים והתוצר', trap ? ['AD אנכית, ולכן Y כבר ידוע. מציבים אותו ב-SRAS:', E(`P = \\frac{${v2(S.YB)}${q.As < 0 ? ' + ' : ' - '}${v4(Math.abs(q.As))}}{${v2(sr)}}`), E(`P = ${n(S.PB, 3)},  Y = ${n(S.YB, 0)}`)]
-        : cross(q.As, sr, a, b, S.PB, S.YB), K1],
+    else if (aft) L.push(['איפה SRAS פוגשת את AD: המחירים והתוצר', [...(own ? [`W עוד לא התעדכן. זה ה-W שמצאנו לפני השינוי: ${v4(q.W)}.`] : []), ...(trap ? ['AD אנכית, ולכן Y כבר ידוע. מציבים אותו ב-SRAS:', E(`P = \\frac{${v2(S.YB)}${q.As < 0 ? ' + ' : ' - '}${v4(Math.abs(q.As))}}{${v2(sr)}}`), E(`P = ${n(S.PB, 3)},  Y = ${n(S.YB, 0)}`)]
+        : cross(q.As, sr, a, b, S.PB, S.YB))], K1],
       ['הריבית בטווח הקצר', trap || !(S.sB.R > 0) ? [E(`i = ${pct(+S.iB.toFixed(4))}`)] : ['מציבים את Y ב-IS:', iOf(S.sB, S.YB, S.iB)], K1],
       ['שוק העבודה בטווח הקצר', ['השכר הריאלי:', E(`\\frac{W}{P} = \\frac{${v4(q.W)}}{${v5(S.PB)}} = ${n(S.wB, 2)}`), 'התעסוקה לפי הביקוש לעבודה:', E(`L = \\left(\\frac{${v4(q.Bp / 2)}}{${n(S.wB, 2)}}\\right)^2 = ${n(S.LB, 1)}`), E(`\\frac{W}{P} = ${n(S.wB, 1)},  L = ${n(S.LB, 1)}`)], K1]);
     L.push(S.lsk === 'n' ? g(labStep(lr.Bp, q.s, S.ws, S.Lf), Q1) : ['שוק העבודה: שכר ריאלי ותעסוקה', S.lsk === 'v' ? [`מספר העובדים קבוע: L = ${v2(S.L0)}. מציבים אותו ב-MPL:`, E(`\\frac{W}{P} = \\frac{${v4(lr.Bp / 2)}}{\\sqrt{${v2(S.L0)}}} = ${v2(S.ws)}`), E(`\\frac{W}{P} = ${v2(S.ws)},  L = ${v2(S.L0)}`)] : [`השכר הריאלי קבוע: ${v2(S.w0)}. מציבים אותו ב-MPL:`, E(`L = \\left(\\frac{${v4(lr.Bp / 2)}}{${v2(S.w0)}}\\right)^2 = ${v2(S.Lf)}`), E(`\\frac{W}{P} = ${v2(S.w0)},  L = ${v2(S.Lf)}`)], Q1],
       ['התוצר בטווח הארוך', [S.temp ? 'השינוי הטכנולוגי כבר נעלם. מציבים את L בפונקציית הייצור המקורית:' : 'מציבים את L בפונקציית הייצור:', E(`Y_F = ${sum([[lr.As], [lr.Bp, `·\\sqrt{${v2(S.Lf)}}`]])}`), E(`Y_F = ${v2(S.YF)}`)], Q1],
       ['המחירים והשכר בטווח הארוך', !ok ? ['AD ו-LRAS לא נפגשות, ולכן אין פתרון לטווח הארוך.'] : [...(S.sQ.trap ? ['AD אנכית ונמצאת בדיוק על LRAS. לכן P נשאר כמו בטווח הקצר:', E(`P = ${v4(S.PQ)}`)] : ['מציבים את $Y_F$ בנוסחת AD:', E(`${v2(S.YF)} = ${v2(a)} + \\frac{${v2(b)}}{P}`), E(`P = \\frac{${v2(b)}}{${v2(S.YF)}${a < 0 ? ' + ' : ' - '}${v2(Math.abs(a))}} = ${v4(S.PQ)}`)]), 'השכר הנומינלי הוא השכר הריאלי כפול P:', E(`W = ${v2(S.ws)}·${v4(S.PQ)} = ${v2(S.WQ)}`), E(`P = ${n(S.PQ, 3)},  W = ${n(S.WQ, 1)}`)], Q1],
       ['הריבית וההשקעה בטווח הארוך', !ok ? [] : [...(S.sB.R > 0 && !S.sQ.trap ? ['מציבים את $Y_F$ ב-IS:', iOf(S.sB, S.YF, S.iQ)] : []), 'מציבים את $Y_F$ ואת i בנוסחת ההשקעה:', E(`I = ${sum([[q.I0], [q.iy, '·' + v2(S.YF)], [-q.br, '·' + v4(S.iQ)]])}`), E(`i = ${pct(+S.iQ.toFixed(4))},  I = ${v2(S.sQ.I)}`)], Q1]);
+    if (last) L.push(g(sr0, K1));
     return L; };
   const three = (S, B, L, more = []) => [['תוצר ומחירים', [['תוצר Y', B.YB, S.YB, S.YQ, v => n(v, 0)], ['רמת מחירים P', B.PB, S.PB, S.PQ, v => n(v, 3)], ['ריבית i', B.iB, S.iB, S.iQ, v => pc(v, 2)], ['C + I', B.CIB, S.CIB, S.CIQ, v => n(v, 0)]]], ...more, ...(L ? [['שוק העבודה', [['שכר נומינלי W', B.q.W, S.q.W, S.WQ, v => n(v, 1)], ['שכר ריאלי W/P', B.wB, S.wB, S.wQ, v => n(v, 1)], ['תעסוקה L', B.LB, S.LB, L, v => n(v, 1)]]]] : [])];
   CF.gen.tab = (S, B) => three(S, B, S.Lf);
