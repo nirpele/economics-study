@@ -189,7 +189,11 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       VS = vs; vs.near = false;
       SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
       const sx = big < 0 ? 0 : (q$('.big .fs') || {}).scrollLeft || 0;
-      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig${pi === big ? ' big' : ''}"><div class="ft"><span>${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</span><button type="button" class="fz" data-big="${pi}" aria-pressed="${pi === big}">${pi === big ? '− הקטן' : '+ הגדל'}</button></div><div class="fs">${MK.draw(vs, () => pn.draw(S, B, P, base))}</div></div>`).join('');
+      const h0 = vs.h, figs = cfg.panels.map((pn, pi) => { // on a phone the enlarged graph is also taller, so the curves are further apart
+        vs.hasArr = false; if (pi === big && innerWidth < 640) vs.h = Math.max(h0, 380);
+        const svg = MK.draw(vs, () => pn.draw(S, B, P, base)); vs.h = h0;
+        return (pi === big ? MK.thin(svg) : svg) + '</div>' + (vs.hasArr ? MK.arrBtn(vs) : ''); });
+      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig${pi === big ? ' big' : ''}"><div class="ft"><span>${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</span><button type="button" class="fz" data-big="${pi}" aria-pressed="${pi === big}">${pi === big ? '− הקטן' : '+ הגדל'}</button></div><div class="fs">${figs[pi]}</div>`).join('');
       if (sx) q$('.big .fs').scrollLeft = sx;
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
@@ -290,7 +294,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     show(Math.max(0, l.findIndex(d => d.dataset.want)));
   };
   // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
-  window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
+  window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; vs.hasArr = false; try { return cfg.panels.map(pn => MK.draw(vs, () => pn.draw(S, B, P, base))); } finally { VS = v0; SAME = s0; } };
   // graph height, so that all the graphs of a model fit on one screen
   window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 900 ? (k > 2 ? 300 : 360) : k === 2 ? 285 : 245;
   // the "?" of a graph: how to read it, and what every symbol means

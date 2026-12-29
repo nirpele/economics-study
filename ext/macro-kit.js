@@ -21,6 +21,7 @@
   .mk-t{font-size:13.5px;color:var(--muted);margin-top:8px}
   .mk-tg{margin-top:4px}
   @media (max-width:520px){.mk-tg button{padding:5px 9px;font-size:13.5px;gap:4px}.mk-tg button svg{width:26px}}
+  .mk-ar{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:2px 8px}
   .mk-zn{font-size:13.5px;color:var(--muted);margin-top:6px}
   </style>`);
 
@@ -28,7 +29,7 @@
   const tw = (s, fs) => strip(s).replace(/[\u0300-\u036f]/g, '').length * fs * 0.6 + 2;
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-  const newState = (o = {}) => ({ b: true, s: true, q: true, zoom: false, same: true, near: false, ...o });
+  const newState = (o = {}) => ({ b: true, s: true, q: true, zoom: false, arr: true, same: true, near: false, ...o });
 
   function kit(o, st) {
     const G = StPanel({ ...o, h: o.h || st.h, pb: o.pb || (st.h ? 58 : 70) });
@@ -132,7 +133,7 @@
         // arrows between the points
         const seq = o.noArrow ? [] : ['b', 's', 'q'].map(k => { const g = grp.find(z => z.m.some(p => p.k === k)); return g && { a: g.a, k, g }; }).filter(Boolean);
         for (let k = 1; k < seq.length; k++) {
-          const back = seq.slice(0, k - 1).some(z => z.g === seq[k].g); let a = seq[k - 1].a, b = seq[k].a; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 30) continue;
+          const back = seq.slice(0, k - 1).some(z => z.g === seq[k].g); let a = seq[k - 1].a, b = seq[k].a; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < 30) continue; st.hasArr = true; if (!st.arr) continue;
           const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], c = COL[seq[k].k];
           if (back) { const f = [-u[1] * 7, u[0] * 7]; a = [a[0] + f[0], a[1] + f[1]]; b = [b[0] + f[0], b[1] + f[1]]; }
           const e = [b[0] - u[0] * 11, b[1] - u[1] * 11], n = [-u[1], u[0]];
@@ -187,6 +188,12 @@
     try { return fn(); } finally { window.__stFz = null; }
   }
 
+  /* an enlarged graph: only the space grows. The lines and the points get thinner, so that they do not grow with it.
+     Widths of 13 and up are the invisible touch areas */
+  const thin = svg => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => +w < 13 ? `stroke-width="${+(w * 0.55).toFixed(2)}"` : m).replace(/ r="6\.5"/g, ' r="4.5"');
+  // the button under a graph that shows or hides the arrows between the points; only for a graph that has arrows
+  const arrBtn = st => `<button type="button" class="mk-ar" data-mk="arr" aria-pressed="${st.arr}">${st.arr ? '➜ הסתר חצים' : '➜ הצג חצים'}</button>`;
+
   const ln = (dash, c) => `<svg viewBox="0 0 44 10" aria-hidden="true"><path d="M2 5H42" stroke="${c}" stroke-width="3.2" fill="none"${dash ? ' stroke-dasharray="8 6"' : ''} stroke-linecap="round"/></svg>`;
   const dot = (k) => `<svg viewBox="0 0 34 14" aria-hidden="true"><path d="M1 7H21" stroke="${COL[k]}" stroke-width="2" stroke-dasharray="3 4"/><circle cx="26" cy="7" r="5" fill="${k === 'b' ? COL.b : 'var(--panel)'}" stroke="${COL[k]}" stroke-width="2.4"/></svg>`;
   const bar = (o = {}) => `<div class="mk-bar"><div class="mk-leg"><span>${ln(0, 'var(--ink)')}<b>קו רציף</b> = המקור, לפני השינוי</span><span>${ln(1, 'var(--ink)')}<b>קו מקווקו</b> = אחרי השינוי</span></div>
@@ -197,5 +204,5 @@
   };
   const bind = (host, st, redraw) => host.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mk]'); if (!b || !host.contains(b)) return; st[b.dataset.mk] = !st[b.dataset.mk]; redraw(); });
 
-  window.MK = { kit, draw, bar, sync, bind, newState, COL };
+  window.MK = { kit, draw, thin, arrBtn, bar, sync, bind, newState, COL };
 })();
