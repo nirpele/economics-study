@@ -704,6 +704,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     }
     return out;
   };
+  // the two families of supply changes in the "what if" menu: a shift OF the production function, or a move ALONG it
+  const SUP = {
+    tech: MH.q('שיפור טכנולוגי', `<p>אותם עובדים מייצרים יותר, ולכן <b>העקומה עצמה זזה</b>. יש שני סוגים:</p><p><b>1. מעלה את MPL</b> (המספר שמכפיל את √L גדל): גם הביקוש לעבודה זז ימינה. בטווח הארוך L ו-W/P עולים.</p><p><b>2. קבוע</b> (רק המספר החופשי גדל): MPL לא משתנה, ולכן הביקוש לעבודה לא זז. בטווח הארוך L ו-W/P לא משתנים.</p><p>בשני הסוגים SRAS ו-LRAS זזות ימינה.</p>`),
+    mig: MH.q('הגירה', `<p>הטכנולוגיה לא השתנתה, ולכן פונקציית הייצור לא זזה. יש יותר עובדים, ולכן <b>זזים לאורך אותה עקומה</b>: L עולה, Y עולה ו-MPL יורדת.</p><p><b>בשוק העבודה:</b> היצע העבודה זז ימינה, ונעים לאורך הביקוש לעבודה. לכן W/P יורד.</p><p><b>טווח קצר:</b> שום דבר לא משתנה, כי W קבוע והמעסיקים קובעים כמה עובדים יש. SRAS לא זזה.</p><p><b>טווח ארוך:</b> LRAS זזה ימינה, P יורד, ו-W יורד באחוז גדול יותר מ-P.</p>`),
+    edge: MH.q('מקרי קצה', `<p>אותו שיפור טכנולוגי, כשמשהו אחר במשק מיוחד. במבחנים שבאתר לא מצאנו שאלה על המקרים האלה, ולכן כדאי להתחיל מהקבוצות שלמעלה.</p>`)
+  };
   CF.gen = {
     long: true,
     title: 'גרף דינמי: המודל הכללי במשק סגור: ביקוש והיצע ביחד',
@@ -729,8 +735,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     ],
     presets: [
       { g: 'שינויים בביקוש', t: 'G עולה ב-5,000', set: { G: 30000 } }, { t: 'M עולה ב-20%', set: { M: 77760 } }, { t: 'T עולה ב-5,000', set: { T0: 30000 } },
-      { g: 'שינויים בהיצע', t: 'השכר בהסכם עולה ל-170', set: { W: 170 } }, { t: 'שיפור שמעלה את MPL', set: { Bp: 4400 } }, { t: 'נסיגה: MPL יורד', set: { Bp: 3840 } }, { t: 'שיפור קבוע (+6,000)', set: { As: 40464 } }, { t: 'נסיגה קבועה (−6,000)', set: { As: 28464 } }, { t: 'הגירה: היצע העבודה גדל', set: { s: 2.6 } },
-      { g: 'מקרי קצה', t: 'שיפור זמני', from: { dur: 't' }, set: { Bp: 4400 } }, { t: 'שיפור כשהיצע העבודה אנכי', from: { ls: 'v' }, set: { Bp: 4400 } }, { t: 'שיפור כשהשכר הריאלי קבוע', from: { ls: 'h' }, set: { Bp: 4400 } },
+      { g: 'שיפור טכנולוגי: תזוזה <u>של</u> פונקציית הייצור' + SUP.tech, t: 'שיפור שמעלה את MPL', set: { Bp: 4400 } }, { t: 'נסיגה: MPL יורד', set: { Bp: 3840 } }, { t: 'שיפור קבוע (+6,000)', set: { As: 40464 } }, { t: 'נסיגה קבועה (−6,000)', set: { As: 28464 } },
+      { g: 'הגירה: תזוזה <u>על</u> פונקציית הייצור' + SUP.mig, t: 'הגירה: היצע העבודה גדל', set: { s: 2.6 } }, { t: 'הפוך (הזדקנות): היצע העבודה קטן', set: { s: 1.4 } },
+      { g: 'שינוי בשכר: רק SRAS זזה', t: 'השכר בהסכם עולה ל-170', set: { W: 170 } },
+      { g: 'שיפור טכנולוגי: מקרי קצה' + SUP.edge, t: 'שיפור זמני', from: { dur: 't' }, set: { Bp: 4400 } }, { t: 'שיפור כשהיצע העבודה אנכי', from: { ls: 'v' }, set: { Bp: 4400 } }, { t: 'שיפור כשהשכר הריאלי קבוע', from: { ls: 'h' }, set: { Bp: 4400 } },
       { t: 'שיפור במלכודת נזילות', from: { G: 15000, M: 90000 }, set: { Bp: 4400 } }, { t: 'נסיגה במלכודת נזילות', from: { G: 15000, M: 90000 }, set: { Bp: 3840 } }, { t: 'שיפור, ו-M גדל כדי ש-P לא ירד', set: () => ({ Bp: 4400, M: (gen6({ Bp: 4400 }).YF - 40000) * 1.2 * 0.9 }) }],
     compute: p => gen6(p),
     eqs: S => { const q = S.q, A = S.sB.A, R = S.sB.R, MPE = S.sB.MPE; const a = (A - R * q.L0 / q.h) * S.Kp, bco = R * q.M / q.h * S.Kp;
@@ -932,13 +940,13 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     // the size of a change is cut when it would push the interest rate to 0: the liquidity trap has its own cases
     const fit = mk => { for (const k of [1, 0.5, 0.25, 0.1]) { const l = mk(k); if (l.every(x => { const z = gen6({ ...b, ...x }); return isFinite(z.PQ) && !z.sB.trap && !z.sQ.trap; })) return l[0]; } return mk(0.1)[0]; };
     const G1 = fit(k => [{ G: b.G + rnd(0.05 * k * S.YF) }]).G, T1 = fit(k => [{ T0: b.T0 + rnd(0.05 * k * S.YF) }]).T0, M1 = fit(k => [{ M: b.M * (1 + 0.2 * k) }]).M, s1 = fit(k => [{ s: +(b.s * (1 + 0.3 * k)).toPrecision(4) }]).s;
-    const dA = fit(k => [{ As: rnd(0.06 * k * S.YF) + b.As }]).As - b.As, up = fit(k => { const v = r3(b.Bp * (1 + 0.074 * k)); return [{ Bp: v }, { Bp: v, ls: 'h' }, { Bp: v, ls: 'v' }]; }).Bp, dn = r3(b.Bp * 0.9375), W1 = r3(b.W * 1.107);
+    const dA = fit(k => [{ As: rnd(0.06 * k * S.YF) + b.As }]).As - b.As, up = fit(k => { const v = r3(b.Bp * (1 + 0.074 * k)); return [{ Bp: v }, { Bp: v, ls: 'h' }, { Bp: v, ls: 'v' }]; }).Bp, s0 = +(b.s * 0.7).toPrecision(4), dn = r3(b.Bp * 0.9375), W1 = r3(b.W * 1.107);
     // liquidity trap: at i = 0 the demand is exactly Y_F, and there is more money than people want to hold. The demand falls through G, and through I_0 when G is too small
     const cut = +(I.A - S.YF * (1 - I.MPE)).toFixed(6), G2 = b.G - cut >= 0.3 * b.G ? b.G - cut : +(b.G * (b.G + b.I0 - cut) / (b.G + b.I0)).toPrecision(2);
     const trap = { G: G2, I0: +(b.I0 - (cut - (b.G - G2))).toFixed(6), M: r3(1.13 * S.PQ * (b.L0 + b.k * S.YF)) };
     // M that keeps P where it was after the improvement
     const keepP = () => { const Y = gen6({ ...b, Bp: up }).YF, i = isI(I, Y); return { Bp: up, M: S.PQ * (b.L0 + b.k * Y - b.h * i) }; };
-    const V = { G: { 30000: G1 }, T0: { 30000: T1 }, M: { 77760: M1 }, W: { 170: W1 }, Bp: { 4400: up, 3840: dn }, As: { 40464: b.As + dA, 28464: b.As - dA }, s: { 2.6: s1 } };
+    const V = { G: { 30000: G1 }, T0: { 30000: T1 }, M: { 77760: M1 }, W: { 170: W1 }, Bp: { 4400: up, 3840: dn }, As: { 40464: b.As + dA, 28464: b.As - dA }, s: { 2.6: s1, 1.4: s0 } };
     const set = o => typeof o === 'function' ? keepP : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, V[k][v]]));
     const from = o => o && (o.G ? { ...o, ...trap } : o);
     const tx = (t, o) => t && t.replace('זו השאלה מחוברת 4.2 וממבחן תש"ף: ', '').replace(/30,000|4,096 ⇒ 4,400|s מ-2 ל-2\.6|ל-170|6,000|5,000|20%/g, m => ({ '30,000': f(G1), '4,096 ⇒ 4,400': `${f(b.Bp)} ⇒ ${f(up)}`, 's מ-2 ל-2.6': `s מ-${f(b.s)} ל-${f(s1)}`, 'ל-170': 'ל-' + f(W1), '6,000': f(dA), '5,000': f(o.T0 ? T1 - b.T0 : G1 - b.G), '20%': f((M1 / b.M - 1) * 100) + '%' }[m]));
