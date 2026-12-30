@@ -445,7 +445,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       { id: 'i', label: 'ריבית חודשית i (%)', min: 0.1, max: 3, step: 0.05, val: 0.5, fmt: v => v.toFixed(2) + '%' },
       { id: 'b', label: 'עמלת משיכה b', min: 0.5, max: 20, step: 0.5, val: 2, fmt: v => n(v, 1) },
       { id: 'd', label: 'כמה כסף יש בסוף יום…', min: 1, max: 30, step: 1, val: 16, fmt: v => 'יום ' + v }] }],
-    presets: [{ t: 'הריבית עולה ל-1%', set: { i: 1 } }, { t: 'ההכנסה פי 4', set: { Y: 28800 } }, { t: 'העמלה עולה ל-6', set: { b: 6 } }, { t: 'דוגמה ב\' (n* = 2.5)', from: { b: 3, Y: 7500, d: 21 }, set: {} }, { t: 'תשע"ז ב\' (n* = 4.5)', from: { Y: 20250, i: 1, b: 5, d: 15 }, set: {} }],
+    presets: null,
     compute(p) {
       const i = p.i / 100, TC = k => p.b * k + i * p.Y / (2 * k), ns = Math.sqrt(p.Y * i / (2 * p.b));
       const lo = Math.max(1, Math.floor(ns)), hi = Math.max(1, Math.ceil(ns)); const best = TC(hi) < TC(lo) - 1e-12 ? hi : lo;
@@ -482,12 +482,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         d: { h: 'היום שבודקים', s: 'בתוך כל תקופה הכסף יורד ב-Y/30 ביום ⇒ ביום משיכה הוא קופץ חזרה למעלה' }
       }[id]));
     },
-    tasks: [
-      { q: 'הריבית עולה מ-0.5% ל-1%. לאן יזוזו n ו-M̄?', set: { i: 1 }, vars: [['best', 'n'], ['Mbar', 'M̄']] },
-      { q: 'ההכנסה עולה פי 4 (ל-28,800). לאן יזוזו n ו-M̄?', set: { Y: 28800 }, vars: [['best', 'n'], ['Mbar', 'M̄']], why: 'n* פי 2 (מ-3 ל-6), ולכן M̄ = Y/2n עולה רק פי 2.' },
-      { q: 'העמלה עולה מ-2 ל-4.5. לאן יזוזו n ו-M̄?', set: { b: 4.5 }, vars: [['best', 'n'], ['Mbar', 'M̄']] },
-      { q: 'הריבית עולה רק מ-0.5% ל-0.6%. מה יקרה ל-n השלם?', set: { i: 0.6 }, vars: [['best', 'n'], ['ns', 'n* הרציף']], why: 'n* הרציף עלה, אבל השלם הקרוב עדיין 3. בגלל זה תמיד בודקים את TC של השלמים.' }
-    ]
+    tasks: null
   };
 
   /* =====================================================================

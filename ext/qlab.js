@@ -97,7 +97,7 @@
 
   let IDX = {};
   const findQ = (C, id) => {
-    const k = C.key; if (!IDX[k]) { const m = IDX[k] = {}; Object.values(C.questions).flat().forEach(q => { m[q.id] = q; }); Object.values(C.exams || {}).forEach(e => e.qs.forEach(q => { m[q.id] = { ...q, exam: 1 }; })); }
+    const k = C.key; if (!IDX[k]) { const m = IDX[k] = {}; Object.values(C.questions).flat().forEach(q => { m[q.id] = q.real ? { ...q, exam: 1 } : q; }); Object.values(C.exams || {}).forEach(e => e.qs.forEach(q => { m[q.id] = { ...q, exam: 1 }; })); }
     return IDX[k][id];
   };
   const doneKey = (ck, id) => 'ql:' + ck + ':' + id;
@@ -215,8 +215,8 @@
   const lessonOf = id => (EXL[window.COURSE.key] || {})[id] || (byQ()[id] || [[0]]).slice(-1)[0][0];
   const letters = s => String(s).replace(/<[^>]+>/g, '').replace(/[^\u05d0-\u05eaA-Za-z0-9]/g, '');
   function examTab(m, tabs, lid, toModel) {
-    const C = window.COURSE, ex = Object.entries(C.exams).flatMap(([e, v]) => v.qs.filter(q => lessonOf(q.id) === +lid).map(q => ({ q, e, t: v.navTitle.replace(/ \(.*$/, '') })));
-    const same = new Set(ex.map(z => letters(z.q.q).slice(0, 45))), pr = (C.questions[lid] || []).filter(q => !same.has(letters(q.q).slice(0, 45))).map(q => ({ q, e: '', t: '' }));
+    const C = window.COURSE, ex = Object.entries(C.exams).flatMap(([e, v]) => v.qs.filter(q => lessonOf(q.id) === +lid).map(q => ({ q, e, t: v.navTitle.replace(/ \(.*$/, '') }))).concat((C.questions[lid] || []).filter(q => q.real).map(q => ({ q, e: q.real, t: q.real })));
+    const same = new Set(ex.map(z => letters(z.q.q).slice(0, 45))), pr = (C.questions[lid] || []).filter(q => !q.real && !same.has(letters(q.q).slice(0, 45))).map(q => ({ q, e: '', t: '' }));
     const b = tabs.querySelector('[data-t="quiz"]'); b.textContent = `📝 שאלות ממבחנים (${ex.length})`;
     b.onclick = () => {
       tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { history.replaceState(null, '', `#/${C.key}/lesson/${lid}/quiz`); } catch (e) {}

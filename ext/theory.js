@@ -94,6 +94,7 @@
       $$('.tabs button', m).forEach(b => b.classList.toggle('on', b.dataset.t === t)); try { history.replaceState(null, '', `#/${C.key}/lesson/${L.id}/${t}`); } catch (e) {}
       tc.innerHTML = '';
       if (t === 'explain') tc.innerHTML = L.sec.map(s => `<h2>${rich(s.h)}</h2><p class="cl-key">${rich(s.k)}</p>${(s.r || []).map(r => `<details class="cl-r"><summary><span>${rich(r[0])}</span></summary><div class="box">${E(r[1])}</div></details>`).join('')}`).join('');
+      if (t === 'explain' && window.PRAC) window.PRAC.mount(tc, C.key, L.id);
       if (t === 'cards') cards(tc, deckOf(C, L));
       if (t === 'quiz') qs.forEach((q, i) => tc.appendChild(renderQuestion(q, i)));
       if (t === 'open') L.open.forEach((o, i) => tc.appendChild(openQ(o, i)));
