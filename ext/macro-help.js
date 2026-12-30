@@ -369,7 +369,7 @@
   };
 
   /* the same chain in a row, one step after another. A tap on a step opens its explanation */
-  const line = (steps, view) => chips(steps, s => view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>'), 1);
+  const line = (steps, view) => chips(steps, s => view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>').replace(/L_([ds])/g, '<bdi dir="ltr">L<sub>$1</sub></bdi>'), 1);
 
   /* the same chain as a list from top to bottom: one line per step, and a tap opens its explanation right under it */
   const flow = (steps, view) => `<ol class="fl">${steps.map((s, k) => { const v = view(s).replace(/Y_F/g, '<bdi dir="ltr">Y<sub>F</sub></bdi>'), e = mac() ? explain(s, k ? steps[k - 1] : '') : null; return `<li>${e ? `<details><summary><span>${v}</span><i>?</i></summary>${body(e)}</details>` : `<div class="t">${v}</div>`}</li>`; }).join('')}</ol>`;

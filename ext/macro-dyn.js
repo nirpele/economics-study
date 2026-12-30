@@ -36,12 +36,16 @@
   .sts label .mh-q{margin-inline-end:auto}
   .dyn-eq{background:var(--code);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px;line-height:1.9}
   .dyn-eq div{margin:2px 0}
-  .dyn-tip{position:absolute;z-index:40;max-width:260px;background:var(--ink);color:var(--panel);padding:8px 12px;border-radius:10px;font-size:14.5px;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
+  .dyn-tip{position:absolute;z-index:40;width:max-content;max-width:min(350px,calc(100vw - 16px));direction:rtl;text-align:right;background:var(--ink);color:var(--panel);padding:8px 12px;border-radius:10px;font-size:14.5px;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
   .dyn-tip b{display:block;margin-bottom:2px}
+  .dyn-tip .cal{direction:ltr;text-align:left;font-family:"Cambria Math","Times New Roman",serif;font-size:15.5px;line-height:1.5;margin:3px 0}
+  .dyn-tip .tw{margin-top:6px}.dyn-tip hr{border:0;border-top:1px solid currentColor;opacity:.35;margin:8px 0}
+  .dyn-un{direction:rtl;display:flex;flex-wrap:wrap;gap:8px 12px;border-top:1px solid var(--line);margin-top:6px;padding:8px 2px 4px}
+  .dyn-un .dyn-ch{margin:0;flex:1 1 100%;min-width:0;padding-inline-start:9px;border-inline-start:3px solid var(--pc,var(--idealine))}
   .dyn-tiph{font-size:13px;color:var(--muted);margin:-4px 4px 4px}
   .dyn-leg{font-size:14px;line-height:1.7;margin:6px 6px 2px;color:var(--ink)}
   .dyn-leg .k{font-weight:700;font-family:"Cambria Math","Times New Roman",serif}
-  .dyn-figs{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0}
+  .dyn-figs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:10px 0}
   .dyn .axnote{display:none!important}.dyn .dyn-figs{gap:4px}.dyn .dyn-fig{padding:2px 6px}
   .dyn-fig{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel)}
   .dyn-fig .ft{font-weight:600;font-size:15px;margin:2px 4px}
@@ -60,6 +64,7 @@
   .dyn-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
   .dyn-chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:15px;white-space:nowrap}
   .dyn-ch .dyn-chip{white-space:normal}.dyn-ch{margin:12px 0}
+  @media (max-width:640px){.dyn-un .dyn-row{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.dyn-un .dyn-row>*{flex:none}.dyn-un .dyn-chip{white-space:nowrap!important}}
   @media (max-width:640px){.dyn-ch .dyn-row{gap:5px 2px}.dyn-ch .dyn-chip{padding:3px 8px;font-size:14px;min-height:34px;gap:4px}.dyn-ch .dyn-chip i{width:15px;height:15px;font-size:11px;border:0;line-height:15px}.dyn-ch .dyn-sep{font-size:13px}}
   .dyn-chip.first{border-color:var(--accent);font-weight:700}
   .dyn-chip .u{color:var(--ok);font-weight:800}.dyn-chip .d{color:var(--bad);font-weight:800}
@@ -92,10 +97,11 @@
   const nm0 = () => SAME ? 'נקודת המוצא' : 'נקודת המוצא (לפני השינוי)';
   const nm1 = () => SAME ? 'שיווי המשקל (עוד לא שינית כלום)' : 'הנקודה החדשה (אחרי השינוי)';
   const tp = (name, pairs) => `<b>${name}</b>` + pairs.map(([k, v]) => `<div><bdi dir="ltr">${k} = ${v}</bdi></div>`).join('');
+  const tpw = (name, calc, why) => `<b>${name}</b>${calc.map(x => `<div class="cal">${x}</div>`).join('')}<div class="tw">${why}</div>`;
   // the state of the view (which guide lines are shown, zoom). mount() points it at the graph being drawn
   let VS = MK.newState();
   // origin and after-the-change points of a two-point graph
-  const ends = (K, bx, by, sx, sy, fx, fy, nx, ny) => K.pt('b', bx, by, VS.same ? 'E' : 'לפני', fx(bx), fy(by), tp(nm0(), [[nx, fx(bx)], [ny, fy(by)]])).pt('s', sx, sy, 'אחרי', fx(sx), fy(sy), tp(nm1(), [[nx, fx(sx)], [ny, fy(sy)]]));
+  const ends = (K, bx, by, sx, sy, fx, fy, nx, ny, nmA) => K.pt('b', bx, by, VS.same ? 'E' : 'לפני', fx(bx), fy(by), tp(nm0(), [[nx, fx(bx)], [ny, fy(by)]])).pt('s', sx, sy, nmA || 'אחרי', fx(sx), fy(sy), tp(nm1(), [[nx, fx(sx)], [ny, fy(sy)]]));
   const NA = 'A: נקודת המוצא (לפני השינוי)', NB = 'B: אחרי השינוי, בטווח הקצר', NQ = 'Q: בטווח הארוך';
   const sg = (v, d = 2) => v < 0 ? ` - ${n(-v, d)}` : ` + ${n(v, d)}`;
   const tol = (a, b) => 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -124,10 +130,29 @@
     const C = p.C0 + p.c * (Y - T0 - t * Y) - p.cr * i, I = p.I0 + iy * Y - p.br * i, N = N0 + m * Y;
     return { Y, i, mp, MPE, A, R, K, Kp, trap, C, I, N, NX: X - N, CI: C + I, Tx: T0 + t * Y, AEint: A - R * i };
   }
+  /* the point K: IS moved, and the interest rate has not reacted yet. Shown only when it is not the final point */
+  const kPt = (S, B) => { const y = S.K * (S.A - S.R * B.i); return !B.trap && Math.abs(y / B.Y - 1) > 1e-4 && Math.abs(y / S.Y - 1) > 1e-4 ? y : NaN; };
+  const putK = (K, S, B) => { const y = kPt(S, B); if (isFinite(y)) K.pt('m', y, B.i, 'K', n(y, 0), pc(B.i, 2), 'K'); return isFinite(y) && Math.abs(S.mp - B.mp) < 1e-9 && Math.abs(S.K - B.K) < 1e-9 ? "אחרי (\u2066K'\u2069)" : 'אחרי'; };
   const isI = (S, Y) => S.R > 0 ? (S.A - (1 - S.MPE) * Y) / S.R : NaN;
   const lmI = (p, S, Y) => Math.max(0, (p.L0 + p.k * Y - S.mp) / p.h);
 
   /* ---------- the widget engine ---------- */
+  /* the explanation of a point: opens with the mouse, or with a tap that keeps it open. The same box for the models and for the question pages */
+  const TP = document.createElement('div'); TP.className = 'dyn-tip'; TP.hidden = true; TP.setAttribute('role', 'tooltip'); document.body.appendChild(TP); let pinned = false;
+  const hideTip = () => { TP.hidden = true; pinned = false; };
+  const showTip = el => {
+    TP.innerHTML = el.dataset.tip; TP.hidden = false;
+    const c = (el.querySelector('circle') || el).getBoundingClientRect(), w = TP.offsetWidth, h = TP.offsetHeight, vw = document.documentElement.clientWidth, mid = c.left + c.width / 2;
+    const up = c.top - h - 12, dn = c.bottom + 12; let x = mid - w / 2, y = up >= 8 ? up : dn;
+    if (up < 8 && dn + h > innerHeight - 8) { if (mid + 20 + w < vw - 8) x = mid + 20; else if (mid - 20 - w > 8) x = mid - 20 - w; y = up < 8 && x === mid - w / 2 ? dn : Math.max(8, Math.min(innerHeight - h - 8, c.top - h / 2)); }
+    TP.style.left = Math.max(8, Math.min(vw - w - 8, x)) + scrollX + 'px'; TP.style.top = y + scrollY + 'px';
+  };
+  const ptOf = e => e.target.closest && e.target.closest('.dyn-figs [data-tip],.ql-fig [data-tip]');
+  document.addEventListener('mouseover', e => { const t = ptOf(e); if (t && !pinned) showTip(t); });
+  document.addEventListener('mouseout', e => { const t = ptOf(e); if (t && !pinned && !(e.relatedTarget && t.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener('click', e => { const t = ptOf(e); if (t) { showTip(t); pinned = true; } else hideTip(); });
+  window.addEventListener('hashchange', hideTip);
+
   function mount(host, cfg) {
     const key = Object.keys(CF).find(k => CF[k] === cfg) || '';
     const all = cfg.params.flatMap(g => g.items);
@@ -150,8 +175,8 @@
       ${cfg.presets ? `<details class="only0"><summary>🧪 מה קורה אם…</summary><div class="dyn-bar dyn-prs">${presetBar()}</div></details>` : ''}
       ${cfg.params.map((g, k) => `<details class="dyn-grp"><summary>🎚 ${g.t}</summary><div class="dyn-ctrls">${g.items.map(ctrl).join('')}</div></details>`).join('')}
       <div class="dyn-gt"><button class="btn" data-a="reset">↺ איפוס</button><button class="btn" data-a="rebase">📌 המשך מכאן</button> ${MH.q('המשך מכאן', '<p>המצב הנוכחי הופך ל"לפני" (הקו הרציף). השינוי הבא נמדד ממנו. שימושי כשבודקים שני שינויים בזה אחר זה.</p>')}</div>
-      <details class="dyn-sec" data-sec="figs"><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.</div></details><div class="dyn-tip" hidden></div>
-      <details class="dyn-sec dyn-chw" data-sec="chain"><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>
+      <details class="dyn-sec" data-sec="figs"><summary>📈 ${cfg.panels.length > 1 ? 'הגרפים' : 'הגרף'}</summary><div class="dyn-figs"></div><div class="dyn-cap">קו רציף: לפני. קו מקווקו: אחרי.${cfg.course ? '' : ' לחץ על נקודה בגרף (או עבור עליה עם העכבר) כדי לראות את החישוב וההיגיון.'}</div></details>
+      ${cfg.course ? '<details class="dyn-sec dyn-chw" data-sec="chain"><summary>➜ מודל החצים</summary><div class="dyn-chain"></div></details>' : ''}
       <details><summary>🧮 הפתרון, שלב אחר שלב</summary><div class="dyn-eq"></div></details>
       <details><summary>📊 המספרים</summary><div class="dyn-tab"></div></details>
       ${cfg.tasks ? `<details class="dyn-tasks only0"><summary>✍ תרגול: לאן כל משתנה יזוז?</summary><div class="dyn-tks">${tasksHtml()}</div></details>` : ''}</div>${cfg.forDs ? '<details class="dyn-sec dyn-qs" data-sec="qs" hidden><summary>📝 השאלות מהמבחן</summary><div class="dyn-ask"></div></details>' : ''}</div>`;
@@ -171,6 +196,11 @@
       const steps = c.s.split('⇒').map(x => x.trim()).filter(Boolean);
 return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}${MH.line(steps, x => subs(colorArrows(M(bx(stepFix(x))))))}${c.n ? `<div class="nt">${M(bx(c.n))}</div>` : ''}</div>`;
     }).join('');
+    // the arrow model of one graph, right under it: the stages in the order of the points on the graph, across the page. pn.flow is in macro-why.js
+    const arrowsUnder = (pn, pi, S, list) => {
+      const l = pn.flow ? pn.flow(S, B, P, base, list) : list.length ? (pi ? [] : list) : pi ? [] : cfg.idle(S);
+      return l && l.length ? `<div class="dyn-un">${l.map(c => chainHtml([c]).replace('class="dyn-ch"', `class="dyn-ch"${c.k ? ` style="--pc:${MK.COL[c.k]}"` : ''}`)).join('')}</div>` : '';
+    };
     const changed = () => all.filter(q => !q.opts && Math.abs(P[q.id] - base[q.id]) > 1e-12).map(q => ({ id: q.id, d: Math.sign(P[q.id] - base[q.id]) }));
     // the solution: all the steps one under the other, without the change or with it (macro-data.js)
     let sv = 'b', had = false; const opened = new Set();
@@ -186,21 +216,21 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const S = cfg.compute(P);
       q$('.dyn-data').innerHTML = window.MDYN.dataHtml(cfg, P, base, ds);
       VS = vs; vs.near = false;
-      SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); q$('.dyn-tip').hidden = true; pinned = null; vs.same = SAME;
+      SAME = !changed().length && all.every(q => !q.opts || String(P[q.id]) === String(base[q.id])); hideTip(); vs.same = SAME;
       const sx = big < 0 ? 0 : (q$('.big .fs') || {}).scrollLeft || 0;
       const vw = innerWidth, vh = innerHeight, cl = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)));
+      const ch = changed(), list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
       const figs = cfg.panels.map((pn, pi) => { // a graph opens large: about half of the screen's height, and most of it when enlarged. The drawing gets that shape, so the curves are far apart
-        const bg = pi === big; vs.pi = pi;
+        const bg = pi === big; vs.pi = pi; vs.why = pn.why ? pn.why(S, B, P, base) : null;
         if (vw < 640) { vs.w = bg ? 540 : 400; vs.h = bg ? cl(vh * 0.62, 400, 560) : cl(vh * 0.52, 340, 470); }
         else { vs.w = 760; vs.h = bg ? 460 : 400; }
         return MK.thin(MK.draw(vs, () => pn.draw(S, B, P, base)), vw < 640 && !bg ? 0.7 : 0.55) + '</div>' + MK.chips(vs); });
-      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig${pi === big ? ' big' : ''}"><div class="ft"><span>${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</span><button type="button" class="fz" data-big="${pi}" aria-pressed="${pi === big}">${pi === big ? '− הקטן' : '+ הגדל'}</button></div><div class="fs">${figs[pi]}</div>`).join('');
+      q$('.dyn-figs').innerHTML = cfg.panels.map((pn, pi) => `<div class="dyn-fig${pi === big ? ' big' : ''}"><div class="ft"><span>${pn.t.replace(/^(AD-AS|IS-LM)/, '<bdi dir="ltr" class="nogl">$1</bdi>')}${window.MDYN.help(key, pi)}</span><button type="button" class="fz" data-big="${pi}" aria-pressed="${pi === big}">${pi === big ? '− הקטן' : '+ הגדל'}</button></div><div class="fs">${figs[pi]}${cfg.course ? '' : arrowsUnder(pn, pi, S, list)}</div>`).join('') + (S.warn && !cfg.course ? `<div class="dyn-note">${M(S.warn)}</div>` : '');
       if (sx) q$('.big .fs').scrollLeft = sx;
       q$('.dyn-tab').innerHTML = window.MDYN.tabHtml(cfg, S, B, SAME);
       MK.sync(host, vs);
-      const ch = changed(); const list = ch.length ? cfg.chain(S, B, ch, P, base) : [];
       drawSol(S, list);
-      q$('.dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + solRes(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
+      if (cfg.course) q$('.dyn-chw .dyn-chain').innerHTML = `${ch.length ? chainHtml(list) + solRes(S) : `${chainHtml(cfg.idle(S))}`}${S.warn ? `<div class="dyn-note">${M(S.warn)}</div>` : ''}`;
       q$$('[data-pr]').forEach(b => b.classList.toggle('on', +b.dataset.pr === lastPreset));
       return S;
     };
@@ -237,21 +267,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       draw();
     });
     MK.bind(host, vs, () => draw());
-    let pinned = null;
-    const showTip = el => {
-      const tip = q$('.dyn-tip'); tip.innerHTML = el.dataset.tip; tip.hidden = false;
-      const r = host.getBoundingClientRect(), c = (el.querySelector('circle') || el).getBoundingClientRect();
-      const w = tip.offsetWidth, h = tip.offsetHeight, x = c.left + c.width / 2 - r.left, y = c.top - r.top;
-      tip.style.left = Math.max(4, Math.min(r.width - w - 4, x - w / 2)) + 'px';
-      tip.style.top = (y - h - 8 >= 0 ? y - h - 8 : c.bottom - r.top + 8) + 'px';
-    };
-    const ptOf = e => { const t = e.target.closest && e.target.closest('.dyn-figs [data-tip]'); return t && host.contains(t) ? t : null; };
-    host.addEventListener('mouseover', e => { const t = ptOf(e); if (t) showTip(t); });
-    host.addEventListener('mouseout', e => { const t = ptOf(e); if (t && !pinned && !(e.relatedTarget && t.contains(e.relatedTarget))) q$('.dyn-tip').hidden = true; });
     host.addEventListener('click', e => {
-      const tt = ptOf(e);
-      if (tt) { pinned = tt; showTip(tt); return; }
-      if (pinned || !q$('.dyn-tip').hidden) { pinned = null; q$('.dyn-tip').hidden = true; }
       const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       if (b.dataset.big !== undefined) { // one graph at a time is large; the others stay next to it
         big = +b.dataset.big === big ? -1 : +b.dataset.big; draw(); const f = q$$('.dyn-fig')[+b.dataset.big], sc = f.querySelector('.fs'); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
@@ -296,12 +312,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     show(Math.max(0, l.findIndex(d => d.dataset.want)));
   };
   // used by ext/qlab.js: draw the panels of a model in a given state, and the shared text helpers
-  window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map((pn, pi) => { vs.pi = pi; return MK.draw(vs, () => pn.draw(S, B, P, base)) + MK.chips(vs, { noZoom: 1 }); }); } finally { VS = v0; SAME = s0; } };
+  window.MDYN.figs = (cfg, S, B, P, base, vs, same) => { const v0 = VS, s0 = SAME; VS = vs; vs.same = SAME = same; vs.near = false; try { return cfg.panels.map((pn, pi) => { vs.pi = pi; vs.why = pn.why ? pn.why(S, B, P, base) : null; return MK.draw(vs, () => pn.draw(S, B, P, base)) + MK.chips(vs, { noZoom: 1 }); }); } finally { VS = v0; SAME = s0; } };
   // graph height, so that all the graphs of a model fit on one screen
   window.MDYN.hgt = k => k < 2 ? 340 : innerWidth >= 900 ? (k > 2 ? 300 : 360) : k === 2 ? 285 : 245;
   // the "?" of a graph: how to read it, and what every symbol means
-  window.MDYN.help = (key, i) => { const p = MH.panel(key, i), l = CF[key] && CF[key].panels[i].leg; return p || l ? MH.q('איך קוראים את הגרף הזה', (p ? '<p>' + p + '</p>' : '') + (l ? '<p><b>הסימנים בגרף</b> (₀ = לפני השינוי, ₁ = אחרי):</p>' + l.map(([k, v]) => `<div><bdi dir="ltr"><b>${k.replace(/[\u2066\u2069]/g, '')}</b></bdi> – ${v}</div>`).join('') : '')) : ''; };
-  window.MDYN.h = { T, n, pc, dirOf, AR, colorArrows, bx, stepFix, subs, ends, tp, bisect, vs: () => VS };
+  window.MDYN.help = (key, i) => { const p = MH.panel(key, i), l = CF[key] && CF[key].panels[i].leg; return p || l ? MH.q('איך קוראים את הגרף הזה', (p ? '<p>' + p + '</p>' : '') + (l ? '<p><b>הסימנים בגרף</b> (ליד כל עקומה כתוב אם היא לפני או אחרי השינוי, ולאיזה טווח):</p>' + l.map(([k, v]) => `<div><bdi dir="ltr"><b>${k.replace(/[\u2066\u2069]/g, '')}</b></bdi> – ${v}</div>`).join('') : '')) : ''; };
+  window.MDYN.h = { islm, kPt, T, n, pc, dirOf, AR, colorArrows, bx, stepFix, subs, ends, tp, bisect, vs: () => VS };
   window.MDYN.ready = tc => tc.querySelectorAll('.dynmount').forEach(el => { const c = CF[el.dataset.dyn]; if (c && !el.dataset.done) { el.dataset.done = 1; mount(el, c); } });
 
   /* =====================================================================
@@ -414,10 +430,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         return K.svg();
       } },
       { t: 'IS-LM', draw(S, B, p, b) {
-        const xm = Math.max(S.Y, B.Y, S.YF || 0) * 1.5, ym = Math.max(0.08, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
+        const xm = Math.max(S.Y, B.Y, S.YF || 0, (kPt(S, B) || 0) * 0.8) * 1.5, ym = Math.max(0.08, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
         const isp = s => Array.from({ length: 141 }, (_, k) => { const i = ym * k / 140; return [s.K * (s.A - s.R * i), i]; });
         (S.YF ? K.one('v', S.YF, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>' }) : K).pair('path', isp(B), isp(S), 0, 0, { c: 1, lab: 'IS' }).pair('fn', Y => lmI(b, B, Y), Y => lmI(p, S, Y), 0, xm, { c: 2, lab: 'LM' });
-        ends(K, B.Y, B.i, S.Y, S.i, v => n(v, 0), v => pc(v, 2), 'Y', 'i');
+        ends(K, B.Y, B.i, S.Y, S.i, v => n(v, 0), v => pc(v, 2), 'Y', 'i', putK(K, S, B));
         return K.svg();
       } }
     ],
@@ -515,10 +531,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       return `<div>IS: $${n(R, 0)}i = ${n(A, 0)} - ${n(1 - MPE, 2)}Y$ · LM: $${n(q.h, 0)}i = ${n(q.L0, 0)}${sg(q.k, 2)}Y - ${n(q.M, 0)}/P$</div><div>AD: $Y = ${n(a, 1)}${sg(bco, 1)}/P$ · בנקודה הנוכחית: $P = ${n(p.P, 2)}$, $Y = ${n(S.Y, 1)}$, $i = ${pc(S.i, 2)}$ · $K' = ${n(S.Kp, 3)}$</div>`; },
     panels: [
       { t: 'IS-LM ברמת המחירים הנוכחית', draw(S, B) {
-        const xm = Math.max(S.Y, B.Y) * 1.6, ym = Math.max(0.05, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
+        const xm = Math.max(S.Y, B.Y, (kPt(S, B) || 0) * 0.75) * 1.6, ym = Math.max(0.05, S.i * 2, B.i * 2); const K = MK.kit({ xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
         const isp = s => Array.from({ length: 141 }, (_, k) => { const i = ym * k / 140; return [s.K * (s.A - s.R * i), i]; });
         K.pair('path', isp(B), isp(S), 0, 0, { c: 1, lab: 'IS' }).pair('fn', Y => lmI(B.adA, B, Y), Y => lmI(S.adA, S, Y), 0, xm, { c: 2, lab: 'LM' });
-        ends(K, B.Y, B.i, S.Y, S.i, v => n(v, 0), v => pc(v, 2), 'Y', 'i');
+        ends(K, B.Y, B.i, S.Y, S.i, v => n(v, 0), v => pc(v, 2), 'Y', 'i', putK(K, S, B));
         return K.svg();
       } },
       { t: 'עקומת הביקוש המצרפי AD', draw(S, B, p) {
@@ -585,15 +601,15 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     panels: [
       { t: 'שוק העבודה', draw(S, B) {
         const wm = S.sq ? Math.max(S.w, B.w, S.ws, B.ws) * 1.8 : Math.max(520, S.w * 1.15, B.w * 1.15), lm = S.sq ? Math.max(S.L, B.L, S.Ls, B.Ls) * 1.8 : 140; const K = MK.kit({ xmax: lm, ymax: wm, xl: 'L', yl: 'W/P' }, VS);
-        K.pair('fx', B.ld, S.ld, S.sq ? wm / 60 : 0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' }).pair('fx', B.ls, S.ls, 0, wm, { c: 2, lab: 'L<tspan font-size="10">s</tspan>' });
+        K.pair('fx', B.ld, S.ld, S.sq ? wm / 60 : 0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start', sub: 'ביקוש לעבודה', sub1: S.temp ? 'רק בטווח הקצר' : 'אחרי השינוי' }).pair('fx', B.ls, S.ls, 0, wm, { c: 2, lab: 'L<tspan font-size="10">s</tspan>', sub: 'היצע עבודה', sub1: 'אחרי השינוי, טווח ארוך' });
         if (S.U > 1e-6) K.seg(S.L, S.w, S.Lsup, S.w, { c: 'r', w: 6 });
         ends(K, B.L, B.w, S.L, S.w, v => n(v, 1), v => n(v, 0), 'L', 'W/P');
-        K.pt('q', S.Ls, S.ws, 'E*', n(S.Ls, 1), n(S.ws, 0), tp('E*: תעסוקה מלאה, אחרי שהשכר מתעדכן', [['L', n(S.Ls, 2)], ['W/P', n(S.ws, 1)]]));
+        K.pt('q', S.Ls, S.ws, '\u2066E*\u2069', n(S.Ls, 1), n(S.ws, 0), tp('E*: תעסוקה מלאה, אחרי שהשכר מתעדכן', [['L', n(S.Ls, 2)], ['W/P', n(S.ws, 1)]]));
         return K.svg();
       } },
       { t: 'ההיצע המצרפי: SRAS ו-LRAS', draw(S, B) {
         const pm = S.sq ? Math.max(S.Pv, B.Pv) * 1.8 : Math.max(3.2, S.Pv * 1.2), hi = Math.max(S.YF, B.YF, S.Y, B.Y), lo = Math.min(S.YF, B.YF, S.Y, B.Y); const K = MK.kit({ xmin: S.sq ? lo * 0.5 : Math.max(0, Math.min(10000, lo * 0.8)), xmax: S.sq ? hi * 1.35 : Math.max(36000, hi * 1.2), ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, VS);
-        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' }).pair('fx', B.sras, S.sras, S.sq ? pm / 60 : 0.3, pm, { c: 2, lab: 'SRAS' }).extra('fx', S.srasQ, [B.sras, S.sras], S.sq ? pm / 60 : 0.3, pm, { c: 4, lab: 'SRAS₂' });
+        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', sub: 'טווח ארוך' }).pair('fx', B.sras, S.sras, S.sq ? pm / 60 : 0.3, pm, { c: 2, lab: 'SRAS', sub: 'טווח קצר', sub1: 'טווח קצר, אחרי השינוי' }).extra('fx', S.srasQ, [B.sras, S.sras], S.sq ? pm / 60 : 0.3, pm, { c: 4, id: 'SRASQ', lab: 'SRAS', sub: 'טווח ארוך' });
         ends(K, B.Y, B.Pv, S.Y, S.Pv, v => n(v, 0), v => n(v, 2), 'Y', 'P');
         K.pt('q', S.YF, S.Pv, 'ארוך', n(S.YF, 0), n(S.Pv, 2), tp('אחרי ש-W מתעדכן, באותה רמת מחירים', [['Y', n(S.YF, 0)], ['P', n(S.Pv, 2)], ['W', n(S.Wlr, 0)]]));
         return K.svg();
@@ -646,8 +662,8 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       f: L => q.As + q.Bp * Math.sqrt(L), ld: x => Math.pow(q.Bp / (2 * x), 2), warn: w.join('<br>') };
   };
   // the three points A (origin), B (short run), Q (long run)
-  const abq = (K, a, b, q, fx, fy, nx, ny, mids) => { K.pt('b', a[0], a[1], 'A', fx(a[0]), fy(a[1]), tp(NA, [[nx, fx(a[0])], [ny, fy(a[1])]]));
-    (mids || []).forEach(m => m && K.pt(m.k, m.x, m.y, m.lab, fx(m.x), fy(m.y), tp(m.tip, [[nx, fx(m.x)], [ny, fy(m.y)]]))); return K.pt('s', b[0], b[1], 'B', fx(b[0]), fy(b[1]), tp(NB, [[nx, fx(b[0])], [ny, fy(b[1])]])).pt('q', q[0], q[1], 'Q', fx(q[0]), fy(q[1]), tp(NQ, [[nx, fx(q[0])], [ny, fy(q[1])]])); };
+  const abq = (K, a, b, q, fx, fy, nx, ny, mids, kk) => { K.pt('b', a[0], a[1], 'A', fx(a[0]), fy(a[1]), tp(NA, [[nx, fx(a[0])], [ny, fy(a[1])]]));
+    (mids || []).forEach(m => m && K.pt(m.k, m.x, m.y, m.lab, fx(m.x), fy(m.y), tp(m.tip, [[nx, fx(m.x)], [ny, fy(m.y)]]))); return K.pt('s', b[0], b[1], kk ? "B (K'')" : 'B', fx(b[0]), fy(b[1]), tp(NB, [[nx, fx(b[0])], [ny, fy(b[1])]])).pt('q', q[0], q[1], kk ? "Q (K''')" : 'Q', fx(q[0]), fy(q[1]), tp(NQ, [[nx, fx(q[0])], [ny, fy(q[1])]])); };
   /* A': the first reaction, while P has not moved yet. d = the new AD at the old P; s = the new SRAS at the old P; l = only the long run moved (labor supply): the new Y_F at the old P */
   const mid = (S, B) => {
     const P0 = B.PB, W1 = S.q ? S.q.W : S.W, W0 = B.q ? B.q.W : B.W, far = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a / b - 1) > 1e-4;
@@ -660,6 +676,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       labor: s ? [pt('k', L, w, ts)] : d ? [pt('k', B.LB, B.wB, "A': הביקוש השתנה, אבל הפירמות עוד לא הגיבו")] : l ? [pt('l', S.Lf, S.ws, tl)] : [],
       prod: s ? [pt('k', L, Ys, ts)] : d ? [pt('k', B.LB, B.YB, "A': הביקוש השתנה, אבל הפירמות עוד לא הגיבו")] : l ? [pt('l', S.Lf, S.YF, tl)] : [] };
   };
+  /* the names of the curves: in words, by what each one stands for. A curve that returns to its place says so */
+  const eqv = (a, b) => Math.abs(a / b - 1) < 1e-6 || Math.abs(a - b) < 1e-9;
+  const nmS = (S, B, s0, s1) => { const P = B.PB, q = isFinite(S.WQ) ? (S.SRQ ? S.SRQ(P) : S.SR(P, S.WQ)) : NaN; return { sub: 'טווח קצר', sub0: eqv(q, s0(P)) ? 'לפני השינוי, וגם טווח ארוך' : 'לפני השינוי', sub1: eqv(q, s1(P)) ? 'אחרי השינוי: קצר וארוך' : 'טווח קצר, אחרי השינוי' }; };
+  /* a pure change of G or T: the four multipliers, each one measured from the computed Y. K: nothing offsets, K': the interest rate moved, K'': the prices moved too, K''': the long run */
+  const kays = (S, B) => { const a = S.q, b = B.q, dA = S.sB.A - B.sB.A; if (!a || !b || Math.abs(dA) < 1e-9 || ['c', 'cr', 'iy', 'br', 'k', 'h', 'L0', 'M', 'W', 'Bp', 'As', 's'].some(k => Math.abs(a[k] - b[k]) > 1e-9)) return null;
+    const r = v => { const x = (v - B.YB) / dA; return Math.abs(x) < 5e-4 ? 0 : x; }; return { dA, K: S.K, K1: r(S.AD(B.PB)), K2: r(S.YB), K3: r(S.YQ) }; };
   const yv = v => n(v, Math.abs(v) < 20000 ? 1 : 0);
   /* arrow model of a change in demand (G, T, M), split by the two offsets. The numbers are the computed Y of every stage */
   const demChain = (S, B, id, d, one) => {
@@ -704,6 +726,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     tech: MH.q('שיפור טכנולוגי', `<p>אותם עובדים מייצרים יותר, ולכן <b>העקומה עצמה זזה</b>. יש שני סוגים:</p><p><b>1. מעלה את MPL</b> (המספר שמכפיל את √L גדל): גם הביקוש לעבודה זז ימינה. בטווח הארוך L ו-W/P עולים.</p><p><b>2. קבוע</b> (רק המספר החופשי גדל): MPL לא משתנה, ולכן הביקוש לעבודה לא זז. בטווח הארוך L ו-W/P לא משתנים.</p><p>בשני הסוגים SRAS ו-LRAS זזות ימינה.</p>`),
     mig: MH.q('הגירה', `<p>הטכנולוגיה לא השתנתה, ולכן פונקציית הייצור לא זזה. יש יותר עובדים, ולכן <b>זזים לאורך אותה עקומה</b>: L עולה, Y עולה ו-MPL יורדת.</p><p><b>בשוק העבודה:</b> היצע העבודה זז ימינה, ונעים לאורך הביקוש לעבודה. לכן W/P יורד.</p><p><b>טווח קצר:</b> שום דבר לא משתנה, כי W קבוע והמעסיקים קובעים כמה עובדים יש. SRAS לא זזה.</p><p><b>טווח ארוך:</b> LRAS זזה ימינה, P יורד, ו-W יורד באחוז גדול יותר מ-P.</p><p><b>הזדקנות</b> היא אותו דבר בכיוון ההפוך: יש פחות עובדים, P עולה, ו-W עולה באחוז גדול יותר.</p>`)
   };
+  Object.assign(window.MDYN.h, { mid, kays, yv });
   CF.gen = {
     long: true,
     title: 'גרף דינמי: המודל הכללי במשק סגור: ביקוש והיצע ביחד',
@@ -739,10 +762,10 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         const md = mid(S, B), xs = md.adas.map(z => z.x);
         const K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, ...xs.map(x => x - 0.06 * B.YF))), xmax: Math.max(hi + pad, ...xs.map(x => x + 0.08 * B.YF)), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS);
         const s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
-        K.pair('fx', B.AD, S.AD, 0.15, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
-        if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
-        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' });
-        abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], yv, v => n(v, 3), 'Y', 'P', md.adas);
+        K.pair('fx', B.AD, S.AD, 0.15, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS', ...nmS(S, B, s0, s1) });
+        if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, id: 'SRASQ', lab: 'SRAS', sub: 'טווח ארוך' });
+        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', sub: 'טווח ארוך' });
+        const kk = kays(S, B); abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], yv, v => n(v, 3), 'Y', 'P', kk ? md.adas.map(z => ({ ...z, lab: "A' (K')" })) : md.adas, kk);
         return K.svg();
       } },
       { t: 'IS-LM: מה קורה לריבית', draw(S, B) {
@@ -753,25 +776,27 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         const [x0, xm] = near([B.YB, S.YB, S.YQ, ...mids.map(z => z.x)], 0.45, 0.12); let [y0, ym] = near([B.iB, S.iB, S.iQ, ...mids.map(z => z.y)], 0.9, 0.25); if (Math.min(B.iB, S.iB) < 1e-6) { y0 = 0; ym = Math.max(ym, 0.05); }
         const K = MK.kit({ xmin: x0, xmax: xm, ymin: y0, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS), l0 = Y => lmI(B.q, B.sB, Y), l1 = Y => lmI(S.q, S.sB, Y), lA = Y => lmI(S.q, sA, Y);
         const isp = s => Array.from({ length: 141 }, (_, k) => { const i = ym * k / 140; return [s.K * (s.A - s.R * i), i]; });
-        K.pair('path', isp(B.sB), isp(S.sB), 0, 0, { c: 1, lab: 'IS' }).pair('fn', l0, l1, 0, xm, { c: 2, lab: 'LM' });
-        if (md.d) K.extra('fn', lA, [l0, l1], 0, xm, { c: 'var(--mk-k)', w: 2, lab: "LM'" });
-        if (isFinite(S.PQ)) K.extra('fn', Y => lmI(S.q, S.sQ, Y), [l0, l1], 0, xm, { c: 4, lab: 'LM₂' });
+        const lm = (q, s) => [q.k / q.h, (q.L0 - s.mp) / q.h], one = (a, b) => eqv(a[0], b[0]) && Math.abs(a[1] - b[1]) < 1e-9, L0 = lm(B.q, B.sB), L1 = lm(S.q, S.sB), LA = lm(S.q, sA), LQ = isFinite(S.PQ) ? lm(S.q, S.sQ) : null, isQ = l => LQ && one(LQ, l);
+        const nmL = { sub0: ['לפני השינוי', one(LA, L0) && md.d && 'טווח קצר לפני שינוי P', isQ(L0) && 'טווח ארוך'].filter(Boolean).slice(-2).join(', וגם '), sub1: (one(LA, L1) ? 'טווח קצר' : 'טווח קצר אחרי שינוי P') + (isQ(L1) ? ', וגם טווח ארוך' : ''), subN: LQ && !isQ(L0) ? 'טווח קצר, לא זזה' : '' };
+        K.pair('path', isp(B.sB), isp(S.sB), 0, 0, { c: 1, lab: 'IS' }).pair('fn', l0, l1, 0, xm, { c: 2, lab: 'LM', ...nmL });
+        if (md.d) K.extra('fn', lA, [l0, l1], 0, xm, { c: 'var(--mk-k)', w: 2, id: 'LMA', lab: 'LM', sub: 'טווח קצר לפני שינוי P' + (isQ(LA) ? ', וגם טווח ארוך' : '') });
+        if (isFinite(S.PQ)) K.extra('fn', Y => lmI(S.q, S.sQ, Y), [l0, l1], 0, xm, { c: 4, id: 'LMQ', lab: 'LM', sub: 'טווח ארוך' });
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, w: 1.6, lab: 'Y<tspan font-size="9">F</tspan>' });
-        abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], yv, v => pc(v, 2), 'Y', 'i', mids);
+        const kk = kays(S, B); if (kk) mids.forEach(z => { if (z.k === 'k') z.lab = "A' (K')"; }); abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], yv, v => pc(v, 2), 'Y', 'i', mids, kk);
         return K.svg();
       } },
       { t: 'שוק העבודה', draw(S, B) {
         const ma = mid(S, B).labor[0] || {}, ws = [B.wB, S.wB, S.wQ, ma.y].filter(isFinite), Ls = [B.LB, S.LB, S.LQ, ma.x].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65, top = Math.max(...Ls);
         const K = MK.kit({ xmin: Math.max(0, Math.min(...Ls) - top * 0.5), xmax: top * 1.55, ymin: w0, ymax: wm, xl: 'L', yl: 'W/P' }, VS), lb = 'L<tspan font-size="10">s</tspan>';
-        K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' });
-        if (S.lsk === 'v') K.one('v', S.L0, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', S.w0, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.pair('fx', x => B.q.s * x, x => S.q.s * x, w0, wm, { c: 2, lab: lb });
+        K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start', sub: 'ביקוש לעבודה', sub1: S.temp ? 'רק בטווח הקצר' : 'אחרי השינוי' });
+        if (S.lsk === 'v') K.one('v', S.L0, 0, 0, { c: 2, w: 2.8, lab: lb, sub: 'היצע עבודה' }); else if (S.lsk === 'h') K.one('h', S.w0, 0, 0, { c: 2, w: 2.8, lab: lb, sub: 'היצע עבודה' }); else K.pair('fx', x => B.q.s * x, x => S.q.s * x, w0, wm, { c: 2, lab: lb, sub: 'היצע עבודה', sub1: 'אחרי השינוי, טווח ארוך' });
         abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, Math.abs(v) < 20 ? 2 : 1), 'L', 'W/P', mid(S, B).labor);
         return K.svg();
       } },
       { t: 'פונקציית הייצור', draw(S, B) {
         const Ls = [B.LB, S.LB, S.LQ, (mid(S, B).prod[0] || {}).x].filter(isFinite), top = Math.max(...Ls), l0 = Math.max(0, Math.min(...Ls) - top * 0.6), l1 = top * 1.6, ys = [B.f(l0), S.f(l0), B.f(l1), S.f(l1)];
         const K = MK.kit({ xmin: l0, xmax: l1, ymin: Math.min(...ys), ymax: Math.max(...ys) * 1.02, xl: 'L', yl: 'Y' }, VS);
-        K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)' });
+        K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)', sub: 'פונקציית הייצור', sub1: S.temp ? 'רק בטווח הקצר' : 'אחרי השינוי' });
         abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), yv, 'L', 'Y', mid(S, B).prod);
         return K.svg();
       } }
@@ -866,23 +891,23 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         const xs = mid(S, B).adas.map(z => z.x), K = MK.kit({ xmin: Math.min(lo - pad, ...xs.map(x => x * 0.95)), xmax: Math.max(hi + pad, ...xs.map(x => x * 1.05)), ymin: Math.min(...pts) * 0.55, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.q.W), s1 = Pv => S.SR(Pv, S.q.W);
         // with a vertical AD the two solid lines stand on each other: draw LRAS wide and AD on top of it
         K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', w: S.trap ? 7 : 2.8 });
-        K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
-        if (isFinite(S.PQ)) K.extra('fx', S.SRQ, [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
+        K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS', ...nmS(S, B, s0, s1) });
+        if (isFinite(S.PQ)) K.extra('fx', S.SRQ, [s0, s1], 0.05, pm, { c: 4, id: 'SRASQ', lab: 'SRAS', sub: 'טווח ארוך' });
         abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P', mid(S, B).adas);
         return K.svg();
       } },
       { t: 'פונקציית הייצור: מה הטכנולוגיה שינתה', draw(S, B) {
         const Ls = [B.LB, S.LB, S.LQ].filter(isFinite), l0 = Math.max(0, Math.min(...Ls) - 170), l1 = Math.max(...Ls) + 170;
         const ys = [B.f(l0), S.f(l0), B.f(l1), S.f(l1)], K = MK.kit({ xmin: l0, xmax: l1, ymin: Math.min(...ys), ymax: Math.max(...ys) * 1.02, xl: 'L', yl: 'Y' }, VS);
-        K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)' });
+        K.pair('fn', B.f, S.f, l0, l1, { c: 2, lab: 'Y(L)', sub: 'פונקציית הייצור', sub1: S.temp ? 'רק בטווח הקצר' : 'אחרי השינוי' });
         abq(K, [B.LB, B.YB], [S.LB, S.YB], [S.LQ, S.YQ], v => n(v, 1), yv, 'L', 'Y', mid(S, B).prod);
         return K.svg();
       } },
       { t: 'שוק העבודה', draw(S, B) {
         const ma = mid(S, B).labor[0] || {}, ws = [B.wB, S.wB, S.wQ, ma.y].filter(isFinite), Ls = [B.LB, S.LB, S.LQ, ma.x].filter(isFinite), wm = Math.max(...ws) * 1.35, w0 = Math.min(...ws) * 0.65;
         const K = MK.kit({ xmin: Math.max(0, Math.min(...Ls) - 130), xmax: Math.max(...Ls) + 150, ymin: w0, ymax: wm, xl: 'L', yl: 'W/P' }, VS);
-        K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start' });
-        const lb = 'L<tspan font-size="10">s</tspan>'; if (S.lsk === 'v') K.one('v', 256, 0, 0, { c: 2, w: 2.8, lab: lb }); else if (S.lsk === 'h') K.one('h', 128, 0, 0, { c: 2, w: 2.8, lab: lb }); else K.one('fx', v => 2 * v, w0, wm, { c: 2, w: 2.8, lab: lb });
+        K.pair('fx', B.ld, S.ld, w0, wm, { c: 1, lab: 'L<tspan font-size="10">d</tspan>', at: 'start', sub: 'ביקוש לעבודה', sub1: S.temp ? 'רק בטווח הקצר' : 'אחרי השינוי' });
+        const lb = 'L<tspan font-size="10">s</tspan>'; if (S.lsk === 'v') K.one('v', 256, 0, 0, { c: 2, w: 2.8, lab: lb, sub: 'היצע עבודה' }); else if (S.lsk === 'h') K.one('h', 128, 0, 0, { c: 2, w: 2.8, lab: lb, sub: 'היצע עבודה' }); else K.one('fx', v => 2 * v, w0, wm, { c: 2, w: 2.8, lab: lb, sub: 'היצע עבודה' });
         abq(K, [B.LB, B.wB], [S.LB, S.wB], [S.LQ, S.wQ], v => n(v, 1), v => n(v, Math.abs(v) < 20 ? 2 : 1), 'L', 'W/P', mid(S, B).labor);
         return K.svg();
       } }
@@ -1022,7 +1047,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       const part = (s, f) => Array.from({ length: 41 }, (_, k) => [s.H * k / 40, f(s.H * k / 40)]);
       K.pair('path', part(B, B.up), part(S, S.up), 0, 0, { c: 1, lab: 'עליון', lab0: 'עליון לפני', lab1: 'עליון אחרי', at: 'mid' }).pair('path', part(B, B.lo), part(S, S.lo), 0, 0, { c: 3, lab: 'תחתון', lab0: 'תחתון לפני', lab1: 'תחתון אחרי', at: 'mid' }).pair('path', part(B, B.mid), part(S, S.mid), 0, 0, { c: 'm', w: 1.7, lab: 'אמצע', lab0: 'אמצע לפני', lab1: 'אמצע אחרי', at: 'mid' });
       const yr = v => n(v, 1) + ' שנים', e3 = v => n(v, 3);
-      [['b', B], ['s', S]].forEach(([k, s]) => { K.pt(k, s.H, s.upH, '', yr(s.H), e3(s.upH), tp('הגבול העליון בסוף התקופה', [['E', e3(s.upH)]])); K.pt(k, s.H, s.loH, '', yr(s.H), e3(s.loH), tp('הגבול התחתון בסוף התקופה', [['E', e3(s.loH)]])); K.pt(k, 0, s.E0, '', null, 'היום ' + n(s.E0, 2), tp('השער היום', [['E', e3(s.E0)]])); });
+      [['b', B], ['s', S]].forEach(([k, s]) => { K.pt(k, s.H, s.upH, '', yr(s.H), e3(s.upH), tpw('הגבול העליון בסוף התקופה', [`${e3(s.midH)}·(1 + ${n(s.up(0) / s.mid(0) - 1, 3)}) = ${e3(s.upH)}`, `${e3(s.upH)}/${n(s.E0, 2)} − 1 = ${pc(s.dep, 2)}`], 'קודם מגדילים את שער האמצע לפי השיפוע, ואז מוסיפים את הרוחב. היחס לשער של היום הוא הפיחות המרבי.')); K.pt(k, s.H, s.loH, '', yr(s.H), e3(s.loH), tpw('הגבול התחתון בסוף התקופה', [`${e3(s.midH)}·(1 − ${n(1 - s.lo(0) / s.mid(0), 3)}) = ${e3(s.loH)}`, `1 − ${e3(s.loH)}/${n(s.E0, 2)} = ${pc(s.app, 2)}`], 'קודם מגדילים את שער האמצע לפי השיפוע, ואז מורידים את הרוחב. היחס לשער של היום הוא הייסוף המרבי.')); K.pt(k, 0, s.E0, '', null, 'היום ' + n(s.E0, 2), tp('השער היום', [['E', e3(s.E0)]])); });
         return K.svg();
     } }],
     rows: [['שיפוע', 's', v => pc(v, 1)], ['אמצע בסוף', 'midH', v => n(v, 4)], ['גבול עליון בסוף', 'upH', v => n(v, 4)], ['גבול תחתון בסוף', 'loH', v => n(v, 4)], ['פיחות מרבי מהיום', 'dep', v => pc(v, 3)], ['ייסוף מרבי מהיום', 'app', v => pc(v, 3)]],
@@ -1060,11 +1085,12 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
       return { ra, rb, la, lb, inv: ra > rb + 1e-9 ? 1 : ra < rb - 1e-9 ? -1 : 0, bor: la < lb - 1e-9 ? 1 : la > lb + 1e-9 ? -1 : 0, diff: ra - rb };
     },
     eqs: (S, p) => `<div>השקעה (במונחי מטבע a): ב-a $= ${n(p.ia, 2)} - ${n(p.ra, 2)} = ${n(S.ra, 2)}\\%$ · ב-b $= ${n(p.ib, 2)}${sg(p.e, 2)} - ${n(p.rb, 2)} = ${n(S.rb, 2)}\\%$ ⇒ <b>משקיעים ב-${S.inv > 0 ? 'a' : S.inv < 0 ? 'b' : 'כל מקום (אדישים)'}</b></div><div>הלוואה (בלי פרמיה): ב-a $= ${n(S.la, 2)}\\%$ · ב-b $= ${n(S.lb, 2)}\\%$ ⇒ <b>לווים ב-${S.bor > 0 ? 'a' : S.bor < 0 ? 'b' : 'כל מקום'}</b></div>`,
-    panels: [{ t: 'התשואות (גבוה = טוב למשקיע, נמוך = טוב ללווה)', draw(S, B) {
+    panels: [{ t: 'התשואות (גבוה = טוב למשקיע, נמוך = טוב ללווה)', draw(S, B, p, b0) {
       const ym = Math.max(2, S.la, S.lb, S.ra, S.rb, B.la, B.lb) * 1.25, y0 = Math.min(0, S.ra, S.rb, S.lb) * 1.2;
       const G = StPanel({ xmin: 0, xmax: 4.4, ymin: y0, ymax: ym, xl: 'איפה', yl: 'תשואה %', xn: 1, xtf: () => '' });
+      const how = (nm, v, q) => (/השקעה/.test(nm) ? / a/.test(nm) ? `${n(q.ia, 2)} − ${n(q.ra, 2)}` : `${n(q.ib, 2)} + ${n(q.e, 2)} − ${n(q.rb, 2)}` : / a/.test(nm) ? `${n(q.ia, 2)}` : `${n(q.ib, 2)} + ${n(q.e, 2)}`) + ` = ${n(v, 2)}%`;
       // before = solid outline, after = dashed outline
-      const box = (x0, x1, v, c, dash, nm) => { G.area([[x0, 0], [x0, v], [x1, v], [x1, 0]], { c, op: dash ? 0.18 : 0.45, tip: tp(nm, [['ערך', n(v, 2) + '%']]) }); G.path([[x0, 0], [x0, v], [x1, v], [x1, 0]], { c, w: dash ? 3 : 2.4, dash: dash ? 1 : 0 }); G.label((x0 + x1) / 2, Math.max(v, 0), n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -7, fs: 12.5 }); };
+      const box = (x0, x1, v, c, dash, nm) => { G.area([[x0, 0], [x0, v], [x1, v], [x1, 0]], { c, op: dash ? 0.18 : 0.45, tip: tpw(nm, [how(nm, v, /לפני/.test(nm) && b0 ? b0 : p)], /השקעה/.test(nm) ? 'משקיע מחשב הכול במטבע של a, ומוריד את פרמיית הסיכון. הוא בוחר את העמוד הגבוה.' : 'לווה מחשב הכול במטבע של a. הסיכון לא משנה לו. הוא בוחר את העמוד הנמוך.') }); G.path([[x0, 0], [x0, v], [x1, v], [x1, 0]], { c, w: dash ? 3 : 2.4, dash: dash ? 1 : 0 }); G.label((x0 + x1) / 2, Math.max(v, 0), n(v, 2) + '%', { c: 'a', anchor: 'middle', dy: -7, fs: 12.5 }); };
       const bar = (x, v, c, lab, nm, w0) => { if (Math.abs(v - w0) < 1e-9) box(x - 0.3, x + 0.3, v, c, 0, nm); else { box(x - 0.4, x - 0.03, w0, c, 0, nm + ' (לפני)'); box(x + 0.03, x + 0.4, v, c, 1, nm + ' (אחרי)'); } G.label(x, 0, lab, { c: 'a', anchor: 'middle', dy: -8, fs: 15 }); };
       bar(0.6, S.ra, 1, 'a', 'תשואה להשקעה במדינה a', B.ra); bar(1.6, S.rb, 2, 'b', 'תשואה להשקעה במדינה b', B.rb); bar(2.8, S.la, 3, 'a', 'עלות הלוואה במדינה a', B.la); bar(3.8, S.lb, 4, 'b', 'עלות הלוואה במדינה b', B.lb);
       G.label(1.1, ym, 'השקעה', { c: 'a', anchor: 'middle', dy: 14 }); G.label(3.3, ym, 'הלוואה', { c: 'a', anchor: 'middle', dy: 14 });
@@ -1142,9 +1168,9 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         if (S.nos) { const pm = Math.max(S.PB, B.PB) * 2, xm = Math.max(S.YB, B.YB) * 1.9, K = MK.kit({ xmax: xm, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS); K.pair('fx', B.AD, S.AD, pm / 40, pm, { c: 1, lab: 'AD', at: 'start' }); ends(K, B.YB, B.PB, S.YB, S.PB, v => n(v, 0), v => n(v, 2), 'Y', 'P'); return K.svg(); }
         const pts = [S.PB, B.PB, S.PQ].filter(isFinite), pm = Math.max(...pts) * 1.45, lo = Math.min(S.YF, B.YF, S.YB, B.YB), hi = Math.max(S.YF, B.YF, S.YB, B.YB), pad = Math.max(0.14 * B.YF, (hi - lo) * 1.1);
         const xs = mid(S, B).adas.map(z => z.x), K = MK.kit({ xmin: Math.max(0, Math.min(lo - pad, ...xs.map(x => x * 0.95))), xmax: Math.max(hi + pad, ...xs.map(x => x * 1.05)), ymin: Math.min(...pts) * 0.5, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(2) }, VS), s0 = Pv => B.SR(Pv, B.W), s1 = Pv => S.SR(Pv, S.W);
-        K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS' });
-        if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, lab: 'SRAS₂' });
-        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS' });
+        K.pair('fx', B.AD, S.AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', s0, s1, 0.05, pm, { c: 2, lab: 'SRAS', ...nmS(S, B, s0, s1) });
+        if (isFinite(S.WQ)) K.extra('fx', Pv => S.SR(Pv, S.WQ), [s0, s1], 0.05, pm, { c: 4, id: 'SRASQ', lab: 'SRAS', sub: 'טווח ארוך' });
+        K.pair('v', B.YF, S.YF, 0, 0, { c: 3, lab: 'LRAS', sub: 'טווח ארוך' });
         abq(K, [B.YB, B.PB], [S.YB, S.PB], [S.YQ, S.PQ], v => n(v, 0), v => n(v, 3), 'Y', 'P', mid(S, B).adas);
         return K.svg();
       } },
@@ -1153,7 +1179,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
         const K = MK.kit({ xmin: Math.max(0, Math.min(...ys) - hw * 0.7), xmax: xm, ymax: ym, xl: 'Y', yl: 'i', ytf: v => (v * 100).toFixed(1) + '%' }, VS);
         const isF = (s, b = s.b) => Y => (s.co.A0 + s.Gv - s.co.oneMPE * Y + s.co.xq * b.q) / s.co.Rr, lmF = (s, b = s.b) => Y => (s.co.L0 + s.co.k * Y - b.M / b.P) / s.co.hh;
         K.pair('fn', isF(B), isF(S), 0, xm, { c: 1, lab: 'IS', at: 'start' }).pair('fn', lmF(B), lmF(S), 0, xm, { c: 2, lab: 'LM' }).pair('h', B.iB, S.iB, 0, 0, { c: 'm', w: 2, lab: 'i*' });
-        if (!S.nos && isFinite(S.PQ)) K.extra('fn', isF(S, S.qd), [isF(B), isF(S)], 0, xm, { c: 4, lab: 'IS₂', at: 'start' }).extra('fn', lmF(S, S.qd), [lmF(B), lmF(S)], 0, xm, { c: 4, lab: 'LM₂' });
+        if (!S.nos && isFinite(S.PQ)) K.extra('fn', isF(S, S.qd), [isF(B), isF(S)], 0, xm, { c: 4, id: 'ISQ', lab: 'IS', sub: 'טווח ארוך', at: 'start' }).extra('fn', lmF(S, S.qd), [lmF(B), lmF(S)], 0, xm, { c: 4, id: 'LMQ', lab: 'LM', sub: 'טווח ארוך' });
         if (S.nos) K.pt('b', B.YB, B.iB, 'A', n(B.YB, 0), pc(B.iB, 2)).pt('s', S.YB, S.iB, 'B', n(S.YB, 0), pc(S.iB, 2));
         else abq(K, [B.YB, B.iB], [S.YB, S.iB], [S.YQ, S.iQ], v => n(v, 0), v => pc(v, 2), 'Y', 'i', md.any ? [{ k: md.l ? 'l' : 'k', x: xk, y: md.d ? S.iB : B.iB, lab: "A'", tip: "A': P עוד לא זז" }] : []);
         return K.svg();
@@ -1223,14 +1249,14 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     ],
     labor: [
       [['L<sub>d</sub>', 'הביקוש לעבודה (d = demand): כמה עובדים הפירמות רוצות'], ['L<sub>s</sub>', 'היצע העבודה (s = supply): כמה אנשים רוצים לעבוד'], ['W/P', 'השכר הריאלי'], ['E*', 'תעסוקה מלאה: הנקודה שמגיעים אליה אחרי שהשכר מתעדכן'], ['הקו האדום', 'אבטלה: יותר אנשים רוצים לעבוד ממה שהפירמות רוצות']],
-      [['SRAS', 'ההיצע המצרפי בטווח הקצר (Short Run Aggregate Supply), כשהשכר W קבוע'], ['LRAS', 'ההיצע המצרפי בטווח הארוך (Long Run): קו אנכי בתעסוקה מלאה'], ['SRAS₂', 'SRAS אחרי שהשכר W התעדכן'], ['ארוך', 'הנקודה אחרי שהשכר W התעדכן']]
+      [['SRAS', 'ההיצע המצרפי בטווח הקצר (Short Run Aggregate Supply), כשהשכר W קבוע'], ['LRAS', 'ההיצע המצרפי בטווח הארוך (Long Run): קו אנכי בתעסוקה מלאה'], ['SRAS, טווח ארוך', 'SRAS אחרי שהשכר W התעדכן'], ['ארוך', 'הנקודה אחרי שהשכר W התעדכן']]
     ],
     gen: [
-      [['AD', 'הביקוש המצרפי'], ['SRAS', 'ההיצע המצרפי בטווח הקצר'], ['SRAS₂', 'ההיצע בטווח הקצר אחרי שהשכר W התעדכן'], ['LRAS', 'ההיצע בטווח הארוך (תעסוקה מלאה)'], ['A', 'נקודת המוצא'], ['B', 'אחרי השינוי, בטווח הקצר'], ['Q', 'בטווח הארוך']],
-      [['IS', 'שיווי משקל בשוק המוצרים'], ['LM₀, LM₁', 'שוק הכסף ברמת המחירים של A ושל B'], ['LM₂', 'שוק הכסף ברמת המחירים של Q'], ['A, B, Q', 'אותן נקודות כמו בגרף AD-AS']]
+      [['AD', 'הביקוש המצרפי'], ['SRAS', 'ההיצע המצרפי בטווח הקצר'], ['SRAS, טווח ארוך', 'SRAS אחרי שהשכר W התעדכן'], ['LRAS', 'ההיצע בטווח הארוך (תעסוקה מלאה)'], ['A', 'נקודת המוצא'], ['B', 'אחרי השינוי, בטווח הקצר'], ['Q', 'בטווח הארוך']],
+      [['IS', 'שיווי משקל בשוק המוצרים'], ['LM, לפני שינוי P', 'שוק הכסף אחרי המדיניות, ברמת המחירים של A'], ['LM, אחרי שינוי P', 'שוק הכסף ברמת המחירים של B'], ['LM, טווח ארוך', 'שוק הכסף ברמת המחירים של Q'], ['A, B, Q', 'אותן נקודות כמו בגרף AD-AS'], ['K', 'המכפיל המלא, כשהריבית עוד לא הגיבה'], ["K'", 'אחרי הקיזוז של הריבית (הנקודה A\')'], ["K''", 'אחרי הקיזוז של המחירים (הנקודה B)'], ["K'''", 'הטווח הארוך (הנקודה Q)']]
     ],
     tech: [
-      [['AD', 'הביקוש המצרפי. שינוי טכנולוגי לא מזיז אותו'], ['SRAS₀', 'ההיצע לפני השינוי'], ['SRAS₁', 'מיד אחרי השינוי הטכנולוגי, כש-W עוד קבוע'], ['SRAS₂', 'אחרי שגם W התעדכן'], ['LRAS', 'התוצר בתעסוקה מלאה'], ['A, B, Q', 'המוצא, הטווח הקצר והטווח הארוך']],
+      [['AD', 'הביקוש המצרפי. שינוי טכנולוגי לא מזיז אותו'], ['SRAS, לפני השינוי', 'ההיצע לפני השינוי'], ['SRAS, טווח קצר', 'מיד אחרי השינוי הטכנולוגי, כש-W עוד קבוע'], ['SRAS, טווח ארוך', 'אחרי שגם W התעדכן'], ['LRAS', 'התוצר בתעסוקה מלאה'], ['A, B, Q', 'המוצא, הטווח הקצר והטווח הארוך']],
       [['Y(L)', 'כמה תוצר מייצר כל מספר של עובדים'], ['A, B, Q', 'אותן נקודות כמו בגרף AD-AS']],
       [['L<sub>d</sub>', 'הביקוש לעבודה: MPL = W/P'], ['L<sub>s</sub>', 'היצע העבודה'], ['A, B, Q', 'אותן נקודות. B תמיד על L<sub>d</sub>, כי בטווח הקצר התעסוקה נקבעת לפי הפירמות']]
     ],
@@ -1238,7 +1264,7 @@ return `<div class="dyn-ch">${c.h ? `<div class="ttl">${M(bx(c.h))}</div>` : ''}
     band: [[['E', 'שער החליפין'], ['עליון / תחתון', 'גבולות הרצועה: השער חייב להישאר ביניהם'], ['אמצע', 'השער המרכזי של הרצועה']]],
     parity: [[['a, b', 'שתי המדינות'], ['השקעה', 'כמה מרוויח מי ששם כסף בכל מדינה'], ['הלוואה', 'כמה עולה ללוות בכל מדינה']]],
     open: [
-      [['AD', 'הביקוש המצרפי'], ['SRAS', 'ההיצע המצרפי בטווח הקצר'], ['SRAS₂', 'ההיצע בטווח הקצר אחרי שהשכר התעדכן'], ['LRAS', 'ההיצע בטווח הארוך'], ['A', 'נקודת המוצא'], ['B', 'אחרי השינוי, בטווח הקצר'], ['Q', 'בטווח הארוך']],
+      [['AD', 'הביקוש המצרפי'], ['SRAS', 'ההיצע המצרפי בטווח הקצר'], ['SRAS, טווח ארוך', 'SRAS אחרי שהשכר W התעדכן'], ['LRAS', 'ההיצע בטווח הארוך'], ['A', 'נקודת המוצא'], ['B', 'אחרי השינוי, בטווח הקצר'], ['Q', 'בטווח הארוך']],
       [['IS', 'שיווי משקל בשוק המוצרים'], ['LM', 'שיווי משקל בשוק הכסף: <span class="ltr" dir="ltr">(M/P)ˢ</span> = <span class="ltr" dir="ltr">(M/P)ᵈ</span>'], ['i*', 'הריבית בעולם. עם תנועות הון חופשיות הריבית במשק שווה לה'], ['A, B', 'אותן נקודות כמו בגרף AD-AS']]
     ]
   };

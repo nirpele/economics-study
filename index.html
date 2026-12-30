@@ -3634,7 +3634,7 @@ function labADAS(host) {
     const st = host._mk; st.same = !tech && !dem;
     $('#aFig', host).innerHTML = MK.draw(st, () => {
       const lo2 = Math.min(YF, YB, 100000), hi2 = Math.max(YF, YB, 100000), pm = Math.max(2, PQ * 1.3), K2 = MK.kit({ xmin: Math.max(0, lo2 - 35000), xmax: hi2 + 35000, ymax: pm, xl: 'Y', yl: 'P', ytf: v => v.toFixed(1) }, st);
-      K2.pair('fx', AD0, AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', SR0, SR, 0.05, pm, { c: 2, lab: 'SRAS' }).extra('fx', SRw(WQ), [SR0, SR], 0.05, pm, { c: 4, lab: 'SRAS₂' }).pair('v', 100000, YF, 0, 0, { c: 3, lab: 'LRAS' });
+      K2.pair('fx', AD0, AD, 0.1, pm, { c: 1, lab: 'AD', at: 'start' }).pair('fx', SR0, SR, 0.05, pm, { c: 2, lab: 'SRAS' }).extra('fx', SRw(WQ), [SR0, SR], 0.05, pm, { c: 4, id: 'SRASQ', lab: 'SRAS', sub: 'טווח ארוך' }).pair('v', 100000, YF, 0, 0, { c: 3, lab: 'LRAS', sub: 'טווח ארוך' });
       K2.pt('b', 100000, 1.2, 'A', '100,000', '1.2').pt('s', YB, PB, 'B', fmt(YB, 0), fmt(PB, 3)).pt('q', YF, PQ, 'Q', fmt(YF, 0), fmt(PQ, 3));
       return K2.svg();
     }); MK.sync(host, st);
@@ -7094,9 +7094,10 @@ function gameSPSS(host) {
 </script>
 <script src="ext/prices-more.js"></script>
 <script src="ext/macro-exams.js?v=20261222g"></script>
-<script src="ext/macro-kit.js?v=20261229zb"></script>
-<script src="ext/macro-help.js?v=20261229zb"></script>
-<script src="ext/macro-dyn.js?v=20261230c"></script>
+<script src="ext/macro-kit.js?v=20261230d"></script>
+<script src="ext/macro-help.js?v=20261230d"></script>
+<script src="ext/macro-dyn.js?v=20261230d"></script>
+<script src="ext/macro-why.js?v=20261230d"></script>
 <script src="ext/macro-data.js?v=20261230a"></script>
 <script src="ext/qlab.js?v=20261230a"></script>
 <script src="ext/macro-qlab.js?v=20261230b"></script>

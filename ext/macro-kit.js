@@ -26,6 +26,7 @@
   .mk-ch button.on{background:var(--panel);color:var(--ink);text-decoration:none;opacity:1;font-weight:600}
   .mk-ch button.zm{text-decoration:none;opacity:1}.mk-ch button.zm.on{border-color:var(--brand);color:var(--brand)}
   .mk-ch svg{width:20px!important;height:6px!important;flex:none;margin:0!important}.mk-ch svg.pt{width:12px!important;height:12px!important}.mk-ch button:not(.on) svg{opacity:.45}
+  .mk-ch small{font-size:12px;font-weight:500}
   .mk-ch sub{font-size:.75em;line-height:0}
   .mk-zn{font-size:13.5px;color:var(--muted);margin-top:6px}
   </style>`);
@@ -75,17 +76,23 @@
         if (prev) { const n = Math.max(1, Math.ceil(Math.hypot(a[0] - prev[0], a[1] - prev[1]) / 7)); for (let k = 0; k <= n; k++) { const z = [prev[0] + (a[0] - prev[0]) * k / n, prev[1] + (a[1] - prev[1]) * k / n]; if (z[0] >= L && z[0] <= R + 1 && z[1] >= T - 1 && z[1] <= Bt + 1) { ins.push(z); own.push(z); } } }
         prev = a;
       });
-      if (q.lab && ins.length) { const k = strip(q.id || q.lab).replace(/["'<>&]/g, '') + (q.dash ? 1 : 0); if (!st.items.some(z => z.k === k)) st.items.push({ k, t: nice(q.lab), c: stCol(q.c), dash: q.dash }); if (hid(st, k)) return; }
+      if (q.lab && ins.length) { const k = strip(q.id || q.lab).replace(/["'<>&]/g, '') + (q.dash ? 1 : 0); if (!st.items.some(z => z.k === k)) st.items.push({ k, t: nice(q.lab), sub: q.sub, c: stCol(q.c), dash: q.dash }); if (hid(st, k)) return; }
       G.path(pts, { c: q.c, w: q.w, dash: q.dash, tip: q.tip }); own.forEach(z => samp.push(z));
-      if (q.lab && ins.length) LB.push({ ins, text: q.lab, c: q.c, at: q.at, fs: q.fs || 14, tip: q.tip }); else if (ins.length) bare.push({ ins });
+      if (q.lab && ins.length) LB.push({ ins, text: q.lab, sub: q.sub, c: q.c, at: q.at, fs: q.fs || 14, tip: q.tip }); else if (ins.length) bare.push({ ins });
     };
     const api = {
       G, st,
       /* the same curve before (fB, solid) and after (fS, dashed). When it did not move, only the solid line is drawn. */
       pair(type, fB, fS, a, b, q = {}) {
         const A = sample(type, fB, a, b), S = sample(type, fS, a, b), same = st.same || equal(A, S) || !S;
-        q = { ...q, id: q.lab };
-        if (same) put(A || S, { ...q, w: q.w || 2.8 });
+        q = { ...q, id: q.id || q.lab };
+        // macro: every curve says in words what it is (before, after, short run, long run) instead of a small number
+        const wd = q.lab && !q.lab0 && window.COURSE && window.COURSE.key === 'macro';
+        if (same) put(A || S, { ...q, w: q.w || 2.8, sub: !wd ? '' : st.same ? q.sub : q.subN || (q.sub ? q.sub + ', לא זזה' : 'לא זזה') });
+        else if (wd) {
+          put(A, { ...q, w: q.w || 2.8, sub: q.sub0 || 'לפני השינוי' });
+          put(S, { ...q, w: (q.w || 2.8) + 0.4, dash: 1, sub: q.sub1 || 'אחרי השינוי', tip: q.tip1 || q.tip });
+        }
         else {
           put(A, { ...q, w: q.w || 2.8, lab: q.lab && (q.lab0 || q.lab + '₀') });
           put(S, { ...q, w: (q.w || 2.8) + 0.4, dash: 1, lab: q.lab && (q.lab1 || q.lab + '₁'), tip: q.tip1 || q.tip });
@@ -155,13 +162,14 @@
         // the points: the origin is full, a point after the change is hollow
         const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         grp.forEach(g => {
-          const p = g.m[0], tip = g.m.map(z => z.tip).filter(Boolean).slice(0, 1).join('');
+          const p = g.m[0], why = st.why || {}, tip = Object.keys(why).length ? g.m.map(z => why[z.k] || z.tip).filter(Boolean).join('<hr>') : g.m.map(z => z.tip).filter(Boolean).slice(0, 1).join('');
           const c = COL[p.k], full = p.k === 'b';
           G.over(`<g class="mk-pt" data-k="${g.m.map(z => z.k).join('')}"${tip ? ` data-tip="${esc(tip)}"` : ''}><circle cx="${g.a[0]}" cy="${g.a[1]}" r="6.5" fill="${full ? c : 'var(--panel)'}" stroke="${full ? 'var(--panel)' : c}" stroke-width="${full ? 1.5 : 3}"/><circle cx="${g.a[0]}" cy="${g.a[1]}" r="15" fill="transparent"/></g>`);
         });
-        // names
-        const place = (text, fs, cands, c, tip, own) => {
-          const w = tw(text, fs), h = fs; let best = null;
+        // names. A curve can have a second, smaller line under its name
+        const SF = 11.5;
+        const place = (text, fs, cands, c, tip, own, sub) => {
+          const w = Math.max(tw(text, fs), sub ? tw(sub, SF) : 0), h = fs + (sub ? SF + 2 : 0); let best = null;
           cands.forEach(([cx, cy, pen]) => {
             const bx = [cx - w / 2 - 2, cy - h / 2 - 2, cx + w / 2 + 2, cy + h / 2 + 2]; let s = pen;
             if (bx[0] < L + 2 || bx[2] > G.W - 1 || bx[1] < T - 20 || bx[3] > Bt - 2) s += 400;
@@ -172,17 +180,17 @@
           });
           if (!best) return;
           boxes.push(best.bx);
-          G.over(`<text x="${best.cx.toFixed(1)}" y="${(best.cy + fs * 0.35).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${stCol(c)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${text}</text>`);
+          G.over(`<text x="${best.cx.toFixed(1)}" y="${(best.cy + fs * 0.35 - (sub ? (SF + 2) / 2 : 0)).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${stCol(c)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${text}</text>${sub ? `<text x="${best.cx.toFixed(1)}" y="${(best.cy + h / 2 - 2).toFixed(1)}" text-anchor="middle" direction="rtl" font-size="${SF}" font-weight="600" fill="${stCol(c)}">${sub}</text>` : ''}`);
         };
         const round = (a, w, r) => [[a[0] + r + w / 2, a[1] - 12, 0], [a[0] - r - w / 2, a[1] - 12, 1], [a[0] + r + w / 2, a[1] + 13, 1], [a[0] - r - w / 2, a[1] + 13, 1], [a[0], a[1] - 19, 2], [a[0], a[1] + 20, 2], [a[0] + r + w / 2 + 6, a[1], 2], [a[0] - r - w / 2 - 6, a[1], 2], [a[0] + r + w / 2 + 14, a[1] - 24, 4], [a[0] - r - w / 2 - 14, a[1] - 24, 4], [a[0] + r + w / 2 + 14, a[1] + 26, 4], [a[0] - r - w / 2 - 14, a[1] + 26, 4]];
         grp.forEach(g => { const t = [...new Set(g.m.map(z => z.lab).filter(Boolean))].join(' = '); if (t) place(t, 15, round(g.a, tw(t, 15), 8).map(c => { const d = z => Math.hypot(z.a[0] - c[0], (z.a[1] - c[1]) * 1.3), me = d(g); return [c[0], c[1], c[2] + (grp.some(z => z !== g && d(z) < me + 8) ? 60 : 0)]; }), COL[g.m[0].k]); });
         (api._free || []).forEach(f => place(f.lab, 13, round(f.a, tw(f.lab, 13), 7), f.c, f.tip));
         LB.forEach(l => {
-          const w = tw(l.text, l.fs), n = l.ins.length, C = [];
+          const w = Math.max(tw(l.text, l.fs), l.sub ? tw(l.sub, SF) : 0), n = l.ins.length, C = [], u = l.sub ? 7 : 0;
           const fr = l.at === 'start' ? [0.01, 0.07, 0.14, 0.99, 0.92, 0.25, 0.75, 0.5] : l.at === 'mid' ? [0.5, 0.4, 0.6, 0.3, 0.7, 0.9, 0.1] : [0.99, 0.93, 0.86, 0.01, 0.08, 0.75, 0.25, 0.5];
           fr.forEach((f, i) => { const z = l.ins[Math.min(n - 1, Math.floor(f * n))];
-            [[w / 2 + 7, 0], [-w / 2 - 7, 0], [w / 2 + 5, -11], [-w / 2 - 5, -11], [w / 2 + 5, 12], [-w / 2 - 5, 12], [0, -13], [0, 14]].forEach((d, j) => C.push([z[0] + d[0], z[1] + d[1], i * 1.6 + j * 0.1 + (z[1] > Bt - 4 && l.ins[0][0] !== l.ins[n - 1][0] ? 60 : 0)])); });
-          place(l.text, l.fs, C, l.c, l.tip, l.ins);
+            [[w / 2 + 7, 0], [-w / 2 - 7, 0], [w / 2 + 5, -11 - u], [-w / 2 - 5, -11 - u], [w / 2 + 5, 12 + u], [-w / 2 - 5, 12 + u], [0, -13 - u], [0, 14 + u]].forEach((d, j) => C.push([l.sub ? Math.max(L + w / 2 + 5, Math.min(G.W - w / 2 - 4, z[0] + d[0])) : z[0] + d[0], l.sub ? Math.max(T - 12 + SF, z[1] + d[1]) : z[1] + d[1], i * 1.6 + j * 0.1 + (z[1] > Bt - 4 && l.ins[0][0] !== l.ins[n - 1][0] ? 60 : 0)])); });
+          place(l.text, l.fs, C, l.c, l.tip, l.ins, l.sub);
         });
         return G.svg();
       }
@@ -209,7 +217,7 @@
     const off = k => hid(st, k), it = st.items || [], pts = it.some(z => z.pt);
     const b = (k, on, h, c = '') => `<button type="button" class="${on ? 'on' : ''}${c}" data-ch="${k}" data-pi="${st.pi}" aria-pressed="${on}">${h}</button>`;
     const sw = z => z.pt ? `<svg viewBox="0 0 12 12" class="pt" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="${z.pt === 'b' ? z.c : 'none'}" stroke="${z.c}" stroke-width="2"/></svg>` : `<svg viewBox="0 0 22 6" aria-hidden="true"><path d="M1 3H21" stroke="${z.c}" stroke-width="2.4"${z.dash ? ' stroke-dasharray="5 3"' : ''}/></svg>`;
-    return it.length ? `<div class="mk-ch" role="group" aria-label="מה להציג בגרף">${it.map(z => b(z.k, !off(z.k), `${sw(z)}<bdi>${z.t}</bdi>`)).join('')}${pts ? b('~', !off('~'), 'קווי עזר') : ''}${pts && !o.noZoom ? b('+', !!off('+'), '🔍 קרוב לנקודות', ' zm') : ''}</div>` : '';
+    return it.length ? `<div class="mk-ch" role="group" aria-label="מה להציג בגרף">${it.map(z => b(z.k, !off(z.k), `${sw(z)}<bdi>${z.t}</bdi>${z.sub ? `<small dir="rtl">${z.sub}</small>` : ''}`)).join('')}${pts ? b('~', !off('~'), 'קווי עזר') : ''}${pts && !o.noZoom ? b('+', !!off('+'), '🔍 קרוב לנקודות', ' zm') : ''}</div>` : '';
   };
   const flip = (st, d) => { const h = st.hide[d.pi] = st.hide[d.pi] || {}; h[d.ch] = !h[d.ch]; };
 
