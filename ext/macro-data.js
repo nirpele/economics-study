@@ -106,10 +106,10 @@
   };
   /* ---------- the numbers ---------- */
   D.tabHtml = (cfg, S, B, same) => {
-    const G = cfg.tab ? cfg.tab(S, B) : [['', cfg.rows.map(([l, k, f]) => [l, B[k], S[k], f])]], three = G[0][1][0].length === 5;
+    const G = cfg.tab ? cfg.tab(S, B) : [['', cfg.rows.map(([l, k, f]) => [l, B[k], S[k], f])]], four = G[0][1][0].length === 6, three = four || G[0][1][0].length === 5;
     const cell = (v, was, f) => { if (typeof v === 'number' && !isFinite(v)) return '<td>–</td>'; const d = was === undefined ? 0 : dirOf(v, was); return `<td><b>${f(v)}</b>${d ? ` <span class="${d > 0 ? 'u' : 'd'}">${AR(d)}</span>` : ''}</td>`; };
-    const head = same ? '<th>עכשיו</th>' : three ? '<th>לפני<small>A</small></th><th>טווח קצר<small>B</small></th><th>טווח ארוך<small>Q</small></th>' : '<th>לפני</th><th>אחרי</th>';
-    return `<table><thead><tr><th></th>${head}</tr></thead><tbody>${G.map(([g, rows]) => `${g ? `<tr class="gr"><th colspan="${same ? 2 : three ? 4 : 3}">${g}</th></tr>` : ''}${rows.map(r => { const f = r[r.length - 1], h = three && !same ? '' : MH.row(r[0]); return `<tr><th><span class="tl"><span>${rich(r[0])}</span>${h ? MH.q(r[0].replace(/<[^>]+>/g, ''), '<p>' + h + '</p>') : ''}</span></th>${same ? cell(r[1], undefined, f) : `<td>${typeof r[1] === 'number' && !isFinite(r[1]) ? '–' : f(r[1])}</td>${cell(r[2], r[1], f)}${three ? cell(r[3], r[1], f) : ''}`}</tr>`; }).join('')}`).join('')}</tbody></table>`;
+    const head = same ? '<th>עכשיו</th>' : four ? '<th>לפני<small>A</small></th><th>קצר, P ישן<small dir="ltr">A\'</small></th><th>קצר, P חדש<small>B</small></th><th>טווח ארוך<small>Q</small></th>' : three ? '<th>לפני<small>A</small></th><th>טווח קצר<small>B</small></th><th>טווח ארוך<small>Q</small></th>' : '<th>לפני</th><th>אחרי</th>';
+    return `<table><thead><tr><th></th>${head}</tr></thead><tbody>${G.map(([g, rows]) => `${g ? `<tr class="gr"><th colspan="${same ? 2 : four ? 5 : three ? 4 : 3}">${g}</th></tr>` : ''}${rows.map(r => { const f = r[r.length - 1], h = three && !same ? '' : MH.row(r[0]); return `<tr><th><span class="tl"><span>${rich(r[0])}</span>${h ? MH.q(r[0].replace(/<[^>]+>/g, ''), '<p>' + h + '</p>') : ''}</span></th>${same ? cell(r[1], undefined, f) : `<td>${typeof r[1] === 'number' && !isFinite(r[1]) ? '–' : f(r[1])}</td>${cell(r[2], r[1], f)}${three ? cell(r[3], r[1], f) : ''}${four ? cell(r[4], r[1], f) : ''}`}</tr>`; }).join('')}`).join('')}</tbody></table>${!same && cfg.tabNote ? cfg.tabNote(S, B) : ''}`;
   };
 
   /* ---------- closed economy: shared data and steps ---------- */
@@ -205,7 +205,10 @@
     if (last) L.push(g(sr0, K1));
     return L; };
   const three = (S, B, L, more = []) => [['תוצר ומחירים', [['תוצר Y', B.YB, S.YB, S.YQ, v => n(v, 0)], ['רמת מחירים P', B.PB, S.PB, S.PQ, v => n(v, 3)], ['ריבית i', B.iB, S.iB, S.iQ, v => pc(v, 2)], ['C + I', B.CIB, S.CIB, S.CIQ, v => n(v, 0)]]], ...more, ...(L ? [['שוק העבודה', [['שכר נומינלי W', B.q.W, S.q.W, S.WQ, v => n(v, 1)], ['שכר ריאלי W/P', B.wB, S.wB, S.wQ, v => n(v, 1)], ['תעסוקה L', B.LB, S.LB, L, v => n(v, 1)]]]] : [])];
-  CF.gen.tab = (S, B) => three(S, B, S.Lf);
+  // the general model: also A', the short run while P is still the old one
+  CF.gen.tab = (S, B) => { const o = D.h.atOld(S, B); if (!o.m.any) return three(S, B, S.Lf); const w = v => n(v, Math.abs(v) < 20 ? 2 : 1);
+    return [['תוצר ומחירים', [['תוצר Y', B.YB, o.Y, S.YB, S.YQ, v => n(v, 0)], ['רמת מחירים P', B.PB, o.P, S.PB, S.PQ, v => n(v, 3)], ['ריבית i', B.iB, o.i, S.iB, S.iQ, v => pc(v, 2)], ['C + I', B.CIB, o.CI, S.CIB, S.CIQ, v => n(v, 0)]]], ['שוק העבודה', [['שכר נומינלי W', B.q.W, o.W, S.q.W, S.WQ, w], ['שכר ריאלי W/P', B.wB, o.w, S.wB, S.wQ, w], ['תעסוקה L', B.LB, o.L, S.LB, S.Lf, v => n(v, 1)]]]]; };
+  CF.gen.tabNote = (S, B) => { const m = D.h.mid(S, B); return m.s && !m.d ? `<p class="small">Y ו-L בעמודה <bdi dir="ltr">A'</bdi> הם מה שהפירמות רוצות. הביקוש שם עוד ${n(B.YB, 0)}.</p>` : ''; };
   CF.tech.tab = (S, B) => three(S, B, isFinite(S.LQ) ? S.LQ : NaN);
   CF.tech.data = P => { const S = CF.tech.compute(P), q = S.q; return [['ייצור ועבודה', [['ייצור', prodF(q.As, q.Bp)], ['היצע עבודה', P.ls === 'v' ? 'L = 256' : P.ls === 'h' ? 'W/P = 128' : 'L_s = 2(W/P)'], ['שכר בהסכם', 'W = 153.6']]], ['הביקוש המצרפי', [['AD', P.dem === 'v' ? 'Y = ' + v2(S.AD(1.2)) : adF(q, S.sB)]]]]; };
   CF.tech.find = 'שכר ריאלי, תעסוקה, תוצר ומחירים, בטווח הקצר ובטווח הארוך.';
@@ -252,7 +255,7 @@
   ].map(b => { b.p = { ...m0, ...b.p }; const S = CF.gen.compute({ ...b.p, ...b.y, W: 100 }); b.PQ = +S.PQ.toFixed(6); b.WQ = +S.WQ.toFixed(6); return b; });
   const labL = { A: 'פריון: המספר שליד L^0.5', add: 'שינוי טכנולוגי קבוע: תוספת לתוצר', s: 'היצע עבודה: L_s = s·(W/P)' };
   const lab = (id, t, ex, qs, As, Bp, s, W, P) => ({ id, t, ex, qs, hide: ['a'], lab: labL, note: 'W ו-P כתובים בכל שאלה.', p: { form: 's', add: As, A: Bp, a: 0, s, W, P } });
-  DS.gen = BOARD.map(b => ({ id: b.id, t: b.t, ex: 1, qs: b.all, p: { ...b.p, ...b.y, W: b.WQ, o: b.y } })); // o: technology and labor supply before any change
+  DS.gen = BOARD.map(b => ({ id: b.id, t: b.t, ex: 1, qs: b.all, three: b.id === 'a82', p: { ...b.p, ...b.y, W: b.WQ, o: b.y } })); // o: technology and labor supply before any change
   DS.ad = BOARD.map(b => ({ id: b.id, t: b.t, ex: 1, qs: b.ad, p: { ...b.p, P: b.PQ } })).concat([{ id: 'm4', t: 'חוברת 3.1', qs: ['m4-1'], p: { ...m0, C0: 2000, c: 0.6, T0: 1000, cr: 1000, I0: 600, iy: 0.2, br: 5000, G: 1000, L0: 120, k: 0.03, h: 300, M: 140, P: 1 } }]);
   DS.labor = BOARD.map(b => lab(b.id, b.t, 1, b.lab, b.y.As, b.y.Bp, b.y.s, ...b.sr)).concat([lab('m54', 'מצגת 5, תשע"ז ב\'', 0, ['m5-4'], 33250, 1800, 101.25, 10, 0.5), lab('mxl5', 'תרגול בסגנון מבחן', 0, ['mxl-5-1', 'mxl-5-2'], 6000, 200, 25, 20, 1.6)]);
   DS.islm = [{ id: 'm25', t: 'חוברת 1.1', qs: ['m2-5'], p: { C0: 200, c: 0.8, t: 0.1, cr: 300, I0: 700, iy: 0.06, br: 1700, G: 200, X: 150, N0: 450, m: 0.28, L0: 150, k: 0.2, h: 2200, M: 250, P: 1.25, YF: 0 } }];

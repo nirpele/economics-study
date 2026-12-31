@@ -36,6 +36,9 @@
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
   const hid = (st, k) => !!(st.hide && st.hide[st.pi] && st.hide[st.pi][k]);
+  /* one stage at a time (st.stage): 'k' short run at the old P, 's' short run at the new P, 'q' long run. Curves and points of the other stages are left out */
+  const STG = { k: { off: ['SRASQ1', 'LRAS1', 'LM1', 'LMQ1', 'YF1', 'Ls1'], pts: 'bmk' }, s: { off: ['SRASQ1', 'LRAS1', 'LMQ1', 'LMA1', 'YF1', 'Ls1'], pts: 'bks' }, q: { off: ['LMA1'], pts: 'bslq' } };
+  const offC = (st, k) => !!(st.stage && STG[st.stage].off.includes(k)), offP = (st, k) => !!(st.stage && !STG[st.stage].pts.includes(k));
   const nice = s => String(s).replace(/<tspan[^>]*>(.*?)<\/tspan>/g, '<sub>$1</sub>');
   const newState = (o = {}) => ({ b: true, s: true, q: true, k: true, m: true, l: true, zoom: false, hide: {}, same: true, near: false, ...o });
 
@@ -76,7 +79,7 @@
         if (prev) { const n = Math.max(1, Math.ceil(Math.hypot(a[0] - prev[0], a[1] - prev[1]) / 7)); for (let k = 0; k <= n; k++) { const z = [prev[0] + (a[0] - prev[0]) * k / n, prev[1] + (a[1] - prev[1]) * k / n]; if (z[0] >= L && z[0] <= R + 1 && z[1] >= T - 1 && z[1] <= Bt + 1) { ins.push(z); own.push(z); } } }
         prev = a;
       });
-      if (q.lab && ins.length) { const k = strip(q.id || q.lab).replace(/["'<>&]/g, '') + (q.dash ? 1 : 0); if (!st.items.some(z => z.k === k)) st.items.push({ k, t: nice(q.lab), sub: q.sub, c: stCol(q.c), dash: q.dash }); if (hid(st, k)) return; }
+      if (q.lab && ins.length) { const k = strip(q.id || q.lab).replace(/["'<>&]/g, '') + (q.dash ? 1 : 0); if (offC(st, k)) return; if (!st.items.some(z => z.k === k)) st.items.push({ k, t: nice(q.lab), sub: q.sub, c: stCol(q.c), dash: q.dash }); if (hid(st, k)) return; }
       G.path(pts, { c: q.c, w: q.w, dash: q.dash, tip: q.tip }); own.forEach(z => samp.push(z));
       if (q.lab && ins.length) LB.push({ ins, text: q.lab, sub: q.sub, c: q.c, at: q.at, fs: q.fs || 14, tip: q.tip }); else if (ins.length) bare.push({ ins });
     };
@@ -115,7 +118,7 @@
       free(x, y, lab, q = {}) { G.pt(x, y, '', q); if (lab && inX(x) && inY(y)) { const a = [G.X(x), G.Y(y)]; api._free = (api._free || []).concat([{ a, lab, c: q.tc || q.c || 'a', tip: q.tip }]); boxes.push([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6]); } return api; },
       note(x, y, s, q) { G.label(x, y, s, q); return api; },
       svg() {
-        const all = (st.same ? P.filter(p => p.k === 'b') : P).filter(p => inX(p.x) && inY(p.y));
+        const all = (st.same ? P.filter(p => p.k === 'b') : P.filter(p => !offP(st, p.k))).filter(p => inX(p.x) && inY(p.y));
         all.forEach(p => { if (p.lab && !st.items.some(z => z.k === '.' + p.k)) st.items.push({ k: '.' + p.k, t: nice(p.lab), c: COL[p.k], pt: p.k }); });
         const pts = all.filter(p => !hid(st, '.' + p.k));
         st.rec = (st.rec || []).concat([{ box: G.box, pts: P.map(p => [p.x, p.y]) }]);
